@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Cake, Search, SlidersHorizontal, UserMinus, UserPlus, Users } from "lucide-react";
 import { PatientAvatar } from "@/modules/patients/components/patient-avatar";
 import { PatientStatusBadge } from "@/modules/patients/components/patient-status-badge";
@@ -16,22 +17,44 @@ import {
   TableHeader,
   TableRow,
 } from "@/shared/components/ui/table";
-import { notifyDemoBlocked } from "../blocked";
-import { DEMO_KPIS, DEMO_PATIENTS } from "../data";
+import { PatientFormDialog } from "../dialogs";
+import { useDemoStore } from "../store";
+
+type PatientFilter = "ALL" | "ACTIVE" | "INACTIVE" | "BIRTHDAY" | "NEW";
+
+function birthMonth(date: string) {
+  const match = date.match(/\/(\d{2})\//);
+  return match?.[1] ?? "";
+}
 
 export function DemoPatients() {
+  const router = useRouter();
+  const { patients } = useDemoStore();
   const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<PatientFilter>("ALL");
+  const [formOpen, setFormOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
+  const activeCount = patients.filter((patient) => patient.status === "ACTIVE").length;
+  const inactiveCount = patients.filter((patient) => patient.status === "INACTIVE").length;
+  const birthdayCount = patients.filter((patient) => birthMonth(patient.birthDate) === "09").length;
+  const newCount = patients.filter((patient) => !patient.lastVisit).length || 1;
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return DEMO_PATIENTS;
-    return DEMO_PATIENTS.filter(
-      (patient) =>
+    return patients.filter((patient) => {
+      if (filter === "ACTIVE" && patient.status !== "ACTIVE") return false;
+      if (filter === "INACTIVE" && patient.status !== "INACTIVE") return false;
+      if (filter === "BIRTHDAY" && birthMonth(patient.birthDate) !== "09") return false;
+      if (filter === "NEW" && patient.lastVisit) return false;
+      if (!q) return true;
+      return (
         patient.name.toLowerCase().includes(q) ||
         patient.email.toLowerCase().includes(q) ||
-        patient.phone.includes(q),
-    );
-  }, [query]);
+        patient.phone.includes(q)
+      );
+    });
+  }, [filter, patients, query]);
 
   return (
     <div className="min-w-0 space-y-4">
@@ -41,11 +64,11 @@ export function DemoPatients() {
             Pacientes
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Gerencie seus pacientes de forma rápida e organizada. Plano Grátis: {DEMO_PATIENTS.length} de
+            Gerencie seus pacientes de forma rápida e organizada. Plano Grátis: {patients.length} de
             100 pacientes.
           </p>
         </div>
-        <Button type="button" className="min-h-10 sm:min-h-8" onClick={() => notifyDemoBlocked("Novo paciente")}>
+        <Button type="button" className="min-h-10 sm:min-h-8" onClick={() => setFormOpen(true)}>
           <UserPlus className="size-4" />
           Novo paciente
         </Button>
@@ -54,36 +77,42 @@ export function DemoPatients() {
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label="Total de pacientes"
-          value={String(DEMO_KPIS.patients)}
-          hint={<span className="text-success">Ativos: {DEMO_PATIENTS.filter((p) => p.status === "ACTIVE").length}</span>}
+          value={String(patients.length)}
+          hint={<span className="text-success">Ativos: {activeCount}</span>}
           icon={Users}
           tone="primary"
           size="compact"
         />
-        <StatCard
-          label="Novos este mês"
-          value={String(DEMO_KPIS.patientsThisMonth)}
-          hint="Ver novos deste mês →"
-          icon={UserPlus}
-          tone="info"
-          size="compact"
-        />
-        <StatCard
-          label="Aniversariantes do mês"
-          value={String(DEMO_KPIS.birthdaysThisMonth)}
-          hint="Ver aniversariantes →"
-          icon={Cake}
-          tone="warning"
-          size="compact"
-        />
-        <StatCard
-          label="Inativos"
-          value={String(DEMO_KPIS.patientsInactive)}
-          hint="Ver inativos →"
-          icon={UserMinus}
-          tone="neutral"
-          size="compact"
-        />
+        <button type="button" className="text-left" onClick={() => setFilter("NEW")}>
+          <StatCard
+            label="Novos este mês"
+            value={String(newCount)}
+            hint="Ver novos deste mês →"
+            icon={UserPlus}
+            tone="info"
+            size="compact"
+          />
+        </button>
+        <button type="button" className="text-left" onClick={() => setFilter("BIRTHDAY")}>
+          <StatCard
+            label="Aniversariantes do mês"
+            value={String(birthdayCount)}
+            hint="Ver aniversariantes →"
+            icon={Cake}
+            tone="warning"
+            size="compact"
+          />
+        </button>
+        <button type="button" className="text-left" onClick={() => setFilter("INACTIVE")}>
+          <StatCard
+            label="Inativos"
+            value={String(inactiveCount)}
+            hint="Ver inativos →"
+            icon={UserMinus}
+            tone="neutral"
+            size="compact"
+          />
+        </button>
       </section>
 
       <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
@@ -101,12 +130,39 @@ export function DemoPatients() {
           type="button"
           variant="outline"
           className="min-h-10 sm:min-h-8"
-          onClick={() => notifyDemoBlocked("Filtros")}
+          onClick={() => setFiltersOpen((open) => !open)}
         >
           <SlidersHorizontal className="size-4" />
           Filtros
         </Button>
       </div>
+
+      {filtersOpen ? (
+        <div className="flex flex-wrap gap-1.5">
+          {(
+            [
+              ["ALL", "Todos"],
+              ["ACTIVE", "Ativos"],
+              ["INACTIVE", "Inativos"],
+              ["NEW", "Novos"],
+              ["BIRTHDAY", "Aniversariantes"],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setFilter(id)}
+              className={`min-h-10 rounded-lg px-3 text-sm font-medium sm:min-h-8 ${
+                filter === id
+                  ? "bg-primary text-primary-foreground"
+                  : "border border-border text-muted-foreground hover:bg-muted"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       <div className="surface-card min-w-0 overflow-x-auto overscroll-x-contain [scrollbar-width:thin]">
         <Table>
@@ -123,7 +179,7 @@ export function DemoPatients() {
             {rows.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={5} className="py-8 text-center text-sm text-muted-foreground">
-                  Nenhum paciente demonstrativo encontrado.
+                  Nenhum paciente encontrado neste filtro.
                 </TableCell>
               </TableRow>
             ) : null}
@@ -154,6 +210,12 @@ export function DemoPatients() {
           </TableBody>
         </Table>
       </div>
+
+      <PatientFormDialog
+        open={formOpen}
+        onOpenChange={setFormOpen}
+        onCreated={(id) => router.push(`/demonstracao/pacientes/${id}`)}
+      />
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import type { AppointmentStatus, ToothSurface } from "@prisma/client";
-import { ALL_FDI_TEETH, CONDITION_CATALOG } from "@/modules/odontogram/utils/fdi-notation";
+import { ALL_FDI_TEETH, CONDITION_CATALOG, type ConditionCode } from "@/modules/odontogram/utils/fdi-notation";
 import type { OdontogramToothDTO, ToothConditionDTO, OdontogramProcedureDTO } from "@/modules/odontogram/dto/odontogram.dto";
 
 /** Clínica fictícia — não corresponde a nenhum tenant real. */
@@ -115,6 +115,7 @@ export type DemoAppointment = {
   day: number;
   start: number;
   span: number;
+  weekOffset: number;
 };
 
 /** Grade demonstrativa da semana 14–18/09/2026. `day` 1–5 = seg–sex. */
@@ -131,6 +132,7 @@ export const DEMO_APPOINTMENTS: DemoAppointment[] = [
     day: 1,
     start: 3,
     span: 2,
+    weekOffset: 0,
   },
   {
     id: "apt-2",
@@ -144,6 +146,7 @@ export const DEMO_APPOINTMENTS: DemoAppointment[] = [
     day: 1,
     start: 6,
     span: 2,
+    weekOffset: 0,
   },
   {
     id: "apt-3",
@@ -157,6 +160,7 @@ export const DEMO_APPOINTMENTS: DemoAppointment[] = [
     day: 1,
     start: 13,
     span: 3,
+    weekOffset: 0,
   },
   {
     id: "apt-4",
@@ -170,6 +174,7 @@ export const DEMO_APPOINTMENTS: DemoAppointment[] = [
     day: 2,
     start: 2,
     span: 2,
+    weekOffset: 0,
   },
   {
     id: "apt-5",
@@ -183,6 +188,7 @@ export const DEMO_APPOINTMENTS: DemoAppointment[] = [
     day: 3,
     start: 7,
     span: 2,
+    weekOffset: 0,
   },
   {
     id: "apt-6",
@@ -196,6 +202,7 @@ export const DEMO_APPOINTMENTS: DemoAppointment[] = [
     day: 4,
     start: 3,
     span: 2,
+    weekOffset: 0,
   },
   {
     id: "apt-7",
@@ -209,6 +216,7 @@ export const DEMO_APPOINTMENTS: DemoAppointment[] = [
     day: 5,
     start: 6,
     span: 2,
+    weekOffset: 0,
   },
 ];
 
@@ -487,35 +495,108 @@ export const DEMO_ALERTS = [
   },
 ];
 
-export const DEMO_NOTES = [
+export type DemoNote = {
+  id: string;
+  patientId: string;
+  at: string;
+  author: string;
+  body: string;
+};
+
+export const DEMO_NOTES: DemoNote[] = [
   {
     id: "note-1",
+    patientId: "carlos-mendes",
     at: "02/09/2026 · 10:12",
     author: "Dra. Marina Oliveira",
     body: "Anotação demonstrativa: retorno para avaliação da restauração no dente 16.",
   },
 ];
 
-export const DEMO_HISTORY = [
-  { id: "h1", at: "12/09/2026", title: "Orçamento criado", detail: "ORC-0142 · Reabilitação" },
-  { id: "h2", at: "02/09/2026", title: "Consulta finalizada", detail: "Restauração · Dra. Marina Oliveira" },
-  { id: "h3", at: "15/08/2026", title: "Plano de tratamento", detail: "Reabilitação oral" },
+export type DemoHistoryItem = {
+  id: string;
+  patientId: string;
+  at: string;
+  title: string;
+  detail: string;
+};
+
+export const DEMO_HISTORY: DemoHistoryItem[] = [
+  { id: "h1", patientId: "carlos-mendes", at: "12/09/2026", title: "Orçamento criado", detail: "ORC-0142 · Reabilitação" },
+  { id: "h2", patientId: "carlos-mendes", at: "02/09/2026", title: "Consulta finalizada", detail: "Restauração · Dra. Marina Oliveira" },
+  { id: "h3", patientId: "carlos-mendes", at: "15/08/2026", title: "Plano de tratamento", detail: "Reabilitação oral" },
 ];
 
-export const DEMO_DOCUMENTS = [
-  { id: "doc-1", name: "Termo de consentimento (demonstração).pdf", at: "02/09/2026" },
-  { id: "doc-2", name: "Pedido de exame (demonstração).pdf", at: "15/08/2026" },
+export type DemoFileItem = {
+  id: string;
+  patientId: string;
+  name: string;
+  at: string;
+  body: string;
+};
+
+export const DEMO_DOCUMENTS: DemoFileItem[] = [
+  {
+    id: "doc-1",
+    patientId: "carlos-mendes",
+    name: "Termo de consentimento (demonstração).pdf",
+    at: "02/09/2026",
+    body: "Termo de consentimento informado — documento fictício da Clínica Demo Odonto para Carlos Mendes.",
+  },
+  {
+    id: "doc-2",
+    patientId: "carlos-mendes",
+    name: "Pedido de exame (demonstração).pdf",
+    at: "15/08/2026",
+    body: "Pedido de radiografia periapical do dente 16 — documento fictício para demonstração.",
+  },
 ];
 
-export const DEMO_EXAMS = [
-  { id: "ex-1", name: "Radiografia periapical 16 (demonstração)", at: "15/08/2026" },
+export const DEMO_EXAMS: DemoFileItem[] = [
+  {
+    id: "ex-1",
+    patientId: "carlos-mendes",
+    name: "Radiografia periapical 16 (demonstração)",
+    at: "15/08/2026",
+    body: "Imagem demonstrativa. Neste ambiente o exame abre como pré-visualização textual, sem arquivo real.",
+  },
 ];
 
-export const DEMO_RECEIPTS = [
-  { id: "rec-1", number: "REC-0108", patientName: "Carlos Mendes", value: 713, at: "20/09/2026" },
+export type DemoReceipt = {
+  id: string;
+  patientId: string;
+  number: string;
+  patientName: string;
+  value: number;
+  at: string;
+};
+
+export const DEMO_RECEIPTS: DemoReceipt[] = [
+  {
+    id: "rec-1",
+    patientId: "carlos-mendes",
+    number: "REC-0108",
+    patientName: "Carlos Mendes",
+    value: 713,
+    at: "20/09/2026",
+  },
 ];
 
-export const DEMO_ANAMNESIS = {
+export type DemoAnamnesis = {
+  allergies: string;
+  medications: string;
+  diseases: string;
+  surgeries: string;
+  medicalHistory: string;
+  dentalHistory: string;
+  smoking: string;
+  alcoholUse: string;
+  oralHygiene: string;
+  parafunctionalHabits: string;
+  otherHabits: string;
+};
+
+export const DEMO_ANAMNESIS: DemoAnamnesis = {
   allergies: "Nenhuma conhecida (demonstração)",
   medications: "Nenhum (demonstração)",
   diseases: "Nenhuma informada (demonstração)",
@@ -620,6 +701,16 @@ const TOOTH_OVERRIDES: Record<number, Pick<OdontogramToothDTO, "conditions" | "p
   },
 };
 
+export function buildEmptyTeeth(): OdontogramToothDTO[] {
+  return ALL_FDI_TEETH.map((number) => ({
+    id: `demo-tooth-${number}`,
+    number,
+    conditions: [],
+    procedures: [],
+    observations: [],
+  }));
+}
+
 export function buildDemoTeeth(): OdontogramToothDTO[] {
   return ALL_FDI_TEETH.map((number) => {
     const override = TOOTH_OVERRIDES[number];
@@ -633,9 +724,56 @@ export function buildDemoTeeth(): OdontogramToothDTO[] {
   });
 }
 
+export function createDemoCondition(code: ConditionCode, surfaces: ToothSurface[]): ToothConditionDTO {
+  const iso = new Date().toISOString();
+  return {
+    id: `c-${Math.random().toString(36).slice(2, 9)}`,
+    code,
+    title: CONDITION_CATALOG[code].title,
+    phase: "CURRENT",
+    status: "ACTIVE",
+    notes: "Registro da demonstração",
+    surfaces: surfaces.length > 0 ? surfaces : ["WHOLE"],
+    createdAt: iso,
+    updatedAt: iso,
+  };
+}
+
 export function getDemoPatient(id: string) {
   if (!/^[a-z0-9-]+$/.test(id)) return undefined;
   return DEMO_PATIENTS.find((patient) => patient.id === id);
+}
+
+export const DEMO_TODAY = "17/09/2026";
+export const SEEDED_PATIENT_IDS = DEMO_PATIENTS.map((patient) => patient.id);
+
+export function demoStamp() {
+  return `${DEMO_TODAY} · 14:32`;
+}
+
+export function slugPatientId(name: string) {
+  const base =
+    name
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "paciente";
+  return `${base}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+export function initialsFromName(name: string) {
+  const parts = name
+    .replace(/^(dra?|srta?|sra?)\.?\s+/i, "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() || "MO";
+}
+
+export function slotStart(time: string) {
+  const index = DEMO_AGENDA_SLOTS.indexOf(time as (typeof DEMO_AGENDA_SLOTS)[number]);
+  return index >= 0 ? index + 1 : 1;
 }
 
 export const moneyBrl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });

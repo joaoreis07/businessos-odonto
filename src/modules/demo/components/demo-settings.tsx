@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
   Building2,
@@ -16,9 +16,11 @@ import { PLAN_CATALOG } from "@/modules/billing/plan-catalog";
 import { PageHeader } from "@/shared/components/page-header";
 import { SectionCard } from "@/shared/components/section-card";
 import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
 import { cn } from "@/shared/lib/utils";
-import { notifyDemoBlocked } from "../blocked";
 import { DEMO_CLINIC } from "../data";
+import { ProfileDialog } from "../dialogs";
+import { useDemoStore } from "../store";
 
 const CATEGORIES = [
   { id: "geral", label: "Geral", icon: Building2 },
@@ -48,7 +50,14 @@ function InfoNote({ children }: { children: ReactNode }) {
 }
 
 export function DemoSettings() {
+  const { clinicName, userName, saveClinic } = useDemoStore();
   const [active, setActive] = useState<CategoryId>("geral");
+  const [name, setName] = useState(clinicName);
+  const [profileOpen, setProfileOpen] = useState(false);
+
+  useEffect(() => {
+    setName(clinicName);
+  }, [clinicName]);
 
   return (
     <div className="min-w-0 space-y-4">
@@ -85,15 +94,18 @@ export function DemoSettings() {
       {active === "geral" ? (
         <SectionCard title="Clínica" description="Dados cadastrais">
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Nome" value={DEMO_CLINIC.name} />
+            <div>
+              <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">Nome</p>
+              <Input className="mt-1.5" value={name} onChange={(event) => setName(event.target.value)} />
+            </div>
             <Field label="Plano" value={DEMO_CLINIC.planLabel} />
             <Field label="Cidade" value={DEMO_CLINIC.city} />
-            <Field label="Administrador" value={DEMO_CLINIC.userName} />
+            <Field label="Administrador" value={userName} />
           </div>
           <Button
             type="button"
             className="mt-4 min-h-10 sm:min-h-8"
-            onClick={() => notifyDemoBlocked("Salvar configurações")}
+            onClick={() => saveClinic(name)}
           >
             Salvar
           </Button>
@@ -115,7 +127,7 @@ export function DemoSettings() {
               variant="outline"
               size="sm"
               className="mt-3 min-h-10 sm:min-h-8"
-              onClick={() => notifyDemoBlocked("Perfil")}
+              onClick={() => setProfileOpen(true)}
             >
               Abrir meu perfil
             </Button>
@@ -202,6 +214,8 @@ export function DemoSettings() {
           </Button>
         </SectionCard>
       ) : null}
+
+      <ProfileDialog open={profileOpen} onOpenChange={setProfileOpen} />
     </div>
   );
 }

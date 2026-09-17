@@ -8,8 +8,9 @@ import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { budgetStatusLabel, budgetStatusTone } from "@/modules/budgets/utils/budget-status";
 import { cn } from "@/shared/lib/utils";
-import { notifyDemoBlocked } from "../blocked";
-import { DEMO_BUDGETS, moneyBrl, type DemoBudgetStatus } from "../data";
+import { moneyBrl, type DemoBudgetStatus } from "../data";
+import { BudgetFormDialog } from "../dialogs";
+import { useDemoStore } from "../store";
 
 const TABS = [
   ["OPEN", "Abertos"],
@@ -23,16 +24,15 @@ function isOpen(status: DemoBudgetStatus) {
 }
 
 export function DemoBudgets({ patientId }: { patientId?: string }) {
+  const { budgets } = useDemoStore();
   const [tab, setTab] = useState<(typeof TABS)[number][0]>(patientId ? "ALL" : "OPEN");
   const [query, setQuery] = useState("");
+  const [formOpen, setFormOpen] = useState(false);
+  const source = patientId ? budgets.filter((row) => row.patientId === patientId) : budgets;
   const [openId, setOpenId] = useState<string | null>(() => {
-    const first = patientId
-      ? DEMO_BUDGETS.find((row) => row.patientId === patientId)
-      : DEMO_BUDGETS.find((row) => isOpen(row.status));
+    const first = source.find((row) => (patientId ? true : isOpen(row.status)));
     return first?.id ?? null;
   });
-
-  const source = patientId ? DEMO_BUDGETS.filter((row) => row.patientId === patientId) : DEMO_BUDGETS;
   const awaiting = source.filter((row) => row.status === "SENT").length;
   const approved = source.filter((row) => row.status === "APPROVED" || row.status === "COMPLETED").length;
   const rejected = source.filter((row) => row.status === "REJECTED").length;
@@ -59,7 +59,7 @@ export function DemoBudgets({ patientId }: { patientId?: string }) {
         title="Orçamentos"
         description="Propostas clínicas com dente, face e procedimento."
         actions={
-          <Button type="button" className="min-h-10 sm:min-h-8" onClick={() => notifyDemoBlocked("Novo orçamento")}>
+          <Button type="button" className="min-h-10 sm:min-h-8" onClick={() => setFormOpen(true)}>
             <FilePlus2 className="size-4" />
             Novo orçamento
           </Button>
@@ -160,6 +160,8 @@ export function DemoBudgets({ patientId }: { patientId?: string }) {
           );
         })}
       </div>
+
+      <BudgetFormDialog open={formOpen} onOpenChange={setFormOpen} patientId={patientId} />
     </div>
   );
 }

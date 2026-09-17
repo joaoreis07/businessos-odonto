@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -24,22 +24,20 @@ import { GENDER_LABELS, MARITAL_LABELS } from "@/modules/patients/utils/patient.
 import { PatientAvatar } from "@/modules/patients/components/patient-avatar";
 import { PatientStatusBadge } from "@/modules/patients/components/patient-status-badge";
 import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
 import { SectionCard } from "@/shared/components/section-card";
 import { STATUS_META } from "@/modules/agenda/utils/agenda.utils";
 import { cn } from "@/shared/lib/utils";
-import { notifyDemoBlocked } from "../blocked";
+import { DEMO_ANAMNESIS, moneyBrl, type DemoAnamnesis, type DemoFileItem, type DemoPatient } from "../data";
 import {
-  DEMO_ANAMNESIS,
-  DEMO_APPOINTMENTS,
-  DEMO_DOCUMENTS,
-  DEMO_EXAMS,
-  DEMO_HISTORY,
-  DEMO_NOTES,
-  DEMO_RECEIPTS,
-  getDemoPatient,
-  moneyBrl,
-} from "../data";
+  ContactDialog,
+  NamePromptDialog,
+  NoteDialog,
+  PatientFormDialog,
+  PreviewDialog,
+} from "../dialogs";
+import { useDemoStore } from "../store";
 import { DemoBudgets } from "./demo-budgets";
 import { DemoFinance } from "./demo-finance";
 import { DemoOdontogram } from "./demo-odontogram";
@@ -74,14 +72,50 @@ function Field({ label, value }: { label: string; value?: string | null }) {
   );
 }
 
+function EditableField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label className="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-3 border-b border-border/60 py-2 last:border-0">
+      <span className="text-xs text-muted-foreground">{label}</span>
+      <Input value={value} onChange={(event) => onChange(event.target.value)} className="h-9" />
+    </label>
+  );
+}
+
 export function DemoPatientRecord({ id }: { id: string }) {
-  const patient = getDemoPatient(id);
+  const store = useDemoStore();
+  const patient = store.getPatient(id);
   const [tab, setTab] = useState<TabValue>("resumo");
+  const [editOpen, setEditOpen] = useState(false);
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [contact, setContact] = useState<"whatsapp" | "phone" | "email" | null>(null);
+  const [preview, setPreview] = useState<{ title: string; body: string } | null>(null);
+  const [docOpen, setDocOpen] = useState(false);
+  const [examOpen, setExamOpen] = useState(false);
+  const [anamnesis, setAnamnesis] = useState<DemoAnamnesis>(
+    () => store.anamnesis[id] ?? { ...DEMO_ANAMNESIS },
+  );
+
+  useEffect(() => {
+    setAnamnesis(store.anamnesis[id] ?? { ...DEMO_ANAMNESIS });
+  }, [id, store.anamnesis]);
 
   const appointments = useMemo(
-    () => DEMO_APPOINTMENTS.filter((item) => item.patientId === id),
-    [id],
+    () => store.appointments.filter((item) => item.patientId === id),
+    [id, store.appointments],
   );
+  const notes = store.notes.filter((item) => item.patientId === id);
+  const history = store.history.filter((item) => item.patientId === id);
+  const documents = store.documents.filter((item) => item.patientId === id);
+  const exams = store.exams.filter((item) => item.patientId === id);
+  const receipts = store.receipts.filter((item) => item.patientId === id);
 
   if (!patient) {
     return (
@@ -99,59 +133,12 @@ export function DemoPatientRecord({ id }: { id: string }) {
 
   return (
     <div className="min-w-0 space-y-4">
-      <div className="flex min-w-0 flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div className="flex min-w-0 items-start gap-3">
-          <Button asChild variant="outline" size="icon" className="mt-0.5 shrink-0" aria-label="Voltar para pacientes">
-            <Link href="/demonstracao/pacientes">
-              <ArrowLeft className="size-4" />
-            </Link>
-          </Button>
-          <PatientAvatar name={patient.name} className="size-12" />
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-[22px] font-semibold tracking-[-0.035em] text-foreground sm:text-[26px]">
-                {patient.name}
-              </h2>
-              <PatientStatusBadge isActive={patient.status === "ACTIVE"} status={patient.status} />
-            </div>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {GENDER_LABELS[patient.gender]} · {patient.birthDate} · CPF •••.•••.•••-••
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="min-h-10 border-success/40 text-success hover:bg-success/10 md:min-h-8"
-            onClick={() => notifyDemoBlocked("WhatsApp")}
-          >
-            <MessageCircle className="size-3.5" />
-            WhatsApp
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="min-h-10 border-primary/40 text-primary hover:bg-primary/10 md:min-h-8"
-            onClick={() => notifyDemoBlocked("Ligar")}
-          >
-            <Phone className="size-3.5" />
-            Ligar
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="min-h-10 md:min-h-8"
-            onClick={() => notifyDemoBlocked("Editar paciente")}
-          >
-            <Pencil className="size-3.5" />
-            Editar
-          </Button>
-        </div>
-      </div>
+      <PatientHeader
+        patient={patient}
+        onWhatsApp={() => setContact("whatsapp")}
+        onCall={() => setContact("phone")}
+        onEdit={() => setEditOpen(true)}
+      />
 
       <Tabs value={tab} onValueChange={(value) => setTab(value as TabValue)} className="min-w-0">
         <div className="min-w-0 overflow-x-auto overscroll-x-contain border-b border-border [scrollbar-width:thin]">
@@ -190,7 +177,7 @@ export function DemoPatientRecord({ id }: { id: string }) {
         <TabsContent value="agenda" className="mt-4">
           <SectionCard title="Agenda">
             {appointments.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Nenhuma consulta demonstrativa neste paciente.</p>
+              <p className="text-sm text-muted-foreground">Nenhuma consulta neste paciente.</p>
             ) : (
               <ul className="space-y-2">
                 {appointments.map((item) => (
@@ -223,69 +210,64 @@ export function DemoPatientRecord({ id }: { id: string }) {
         </TabsContent>
 
         <TabsContent value="documentos" className="mt-4">
-          <SectionCard title="Documentos">
-            <ul className="space-y-2">
-              {DEMO_DOCUMENTS.map((doc) => (
-                <li key={doc.id} className="flex items-center justify-between gap-3">
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm text-foreground">{doc.name}</span>
-                    <span className="text-xs text-muted-foreground">{doc.at}</span>
-                  </span>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    className="min-h-10 sm:min-h-8"
-                    onClick={() => notifyDemoBlocked("Abrir documento")}
-                  >
-                    Abrir
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          </SectionCard>
+          <FileList
+            title="Documentos"
+            empty="Nenhum documento neste paciente."
+            items={documents}
+            actionLabel="Enviar documento"
+            onAction={() => setDocOpen(true)}
+            onOpen={(item) => setPreview({ title: item.name, body: item.body })}
+          />
         </TabsContent>
 
         <TabsContent value="anotacoes" className="mt-4">
           <SectionCard
             title="Anotações"
             action={
-              <Button type="button" size="sm" className="min-h-10 sm:min-h-8" onClick={() => notifyDemoBlocked("Nova anotação")}>
+              <Button type="button" size="sm" className="min-h-10 sm:min-h-8" onClick={() => setNoteOpen(true)}>
                 Nova anotação
               </Button>
             }
           >
-            <ul className="space-y-3">
-              {DEMO_NOTES.map((note) => (
-                <li key={note.id} className="rounded-lg border border-border px-3 py-2.5">
-                  <p className="text-xs text-muted-foreground">
-                    {note.at} · {note.author}
-                  </p>
-                  <p className="mt-1 text-sm text-foreground">{note.body}</p>
-                </li>
-              ))}
-            </ul>
+            {notes.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Nenhuma anotação ainda.</p>
+            ) : (
+              <ul className="space-y-3">
+                {notes.map((note) => (
+                  <li key={note.id} className="rounded-lg border border-border px-3 py-2.5">
+                    <p className="text-xs text-muted-foreground">
+                      {note.at} · {note.author}
+                    </p>
+                    <p className="mt-1 text-sm text-foreground">{note.body}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
           </SectionCard>
         </TabsContent>
 
         <TabsContent value="historico" className="mt-4">
           <SectionCard title="Histórico">
-            <ol className="space-y-3">
-              {DEMO_HISTORY.map((item) => (
-                <li key={item.id} className="flex gap-3">
-                  <span className="w-24 shrink-0 text-xs text-muted-foreground">{item.at}</span>
-                  <span>
-                    <span className="block text-sm font-medium text-foreground">{item.title}</span>
-                    <span className="text-xs text-muted-foreground">{item.detail}</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
+            {history.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Nenhum evento neste paciente.</p>
+            ) : (
+              <ol className="space-y-3">
+                {history.map((item) => (
+                  <li key={item.id} className="flex gap-3">
+                    <span className="w-24 shrink-0 text-xs text-muted-foreground">{item.at}</span>
+                    <span>
+                      <span className="block text-sm font-medium text-foreground">{item.title}</span>
+                      <span className="text-xs text-muted-foreground">{item.detail}</span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )}
           </SectionCard>
         </TabsContent>
 
         <TabsContent value="odontograma" className="mt-4">
-          <DemoOdontogram patientName={patient.name} />
+          <DemoOdontogram patientId={patient.id} patientName={patient.name} />
         </TabsContent>
 
         <TabsContent value="anamnese" className="mt-4">
@@ -296,7 +278,7 @@ export function DemoPatientRecord({ id }: { id: string }) {
                 type="button"
                 size="sm"
                 className="min-h-10 sm:min-h-8"
-                onClick={() => notifyDemoBlocked("Salvar anamnese")}
+                onClick={() => store.saveAnamnesis(patient.id, anamnesis)}
               >
                 Salvar anamnese
               </Button>
@@ -305,64 +287,44 @@ export function DemoPatientRecord({ id }: { id: string }) {
             <div className="grid gap-6 md:grid-cols-2">
               <div>
                 <h3 className="text-sm font-semibold text-foreground">Saúde</h3>
-                <dl className="mt-2">
-                  <Field label="Alergias" value={DEMO_ANAMNESIS.allergies} />
-                  <Field label="Medicamentos em uso" value={DEMO_ANAMNESIS.medications} />
-                  <Field label="Doenças / condições" value={DEMO_ANAMNESIS.diseases} />
-                  <Field label="Cirurgias anteriores" value={DEMO_ANAMNESIS.surgeries} />
-                  <Field label="Histórico médico" value={DEMO_ANAMNESIS.medicalHistory} />
-                  <Field label="Histórico odontológico" value={DEMO_ANAMNESIS.dentalHistory} />
-                </dl>
+                <div className="mt-2">
+                  <EditableField label="Alergias" value={anamnesis.allergies} onChange={(value) => setAnamnesis((current) => ({ ...current, allergies: value }))} />
+                  <EditableField label="Medicamentos em uso" value={anamnesis.medications} onChange={(value) => setAnamnesis((current) => ({ ...current, medications: value }))} />
+                  <EditableField label="Doenças / condições" value={anamnesis.diseases} onChange={(value) => setAnamnesis((current) => ({ ...current, diseases: value }))} />
+                  <EditableField label="Cirurgias anteriores" value={anamnesis.surgeries} onChange={(value) => setAnamnesis((current) => ({ ...current, surgeries: value }))} />
+                  <EditableField label="Histórico médico" value={anamnesis.medicalHistory} onChange={(value) => setAnamnesis((current) => ({ ...current, medicalHistory: value }))} />
+                  <EditableField label="Histórico odontológico" value={anamnesis.dentalHistory} onChange={(value) => setAnamnesis((current) => ({ ...current, dentalHistory: value }))} />
+                </div>
               </div>
               <div>
                 <h3 className="text-sm font-semibold text-foreground">Hábitos</h3>
-                <dl className="mt-2">
-                  <Field label="Tabagismo" value={DEMO_ANAMNESIS.smoking} />
-                  <Field label="Consumo de álcool" value={DEMO_ANAMNESIS.alcoholUse} />
-                  <Field label="Higiene oral" value={DEMO_ANAMNESIS.oralHygiene} />
-                  <Field label="Hábitos parafuncionais" value={DEMO_ANAMNESIS.parafunctionalHabits} />
-                  <Field label="Outros hábitos" value={DEMO_ANAMNESIS.otherHabits} />
-                </dl>
+                <div className="mt-2">
+                  <EditableField label="Tabagismo" value={anamnesis.smoking} onChange={(value) => setAnamnesis((current) => ({ ...current, smoking: value }))} />
+                  <EditableField label="Consumo de álcool" value={anamnesis.alcoholUse} onChange={(value) => setAnamnesis((current) => ({ ...current, alcoholUse: value }))} />
+                  <EditableField label="Higiene oral" value={anamnesis.oralHygiene} onChange={(value) => setAnamnesis((current) => ({ ...current, oralHygiene: value }))} />
+                  <EditableField label="Hábitos parafuncionais" value={anamnesis.parafunctionalHabits} onChange={(value) => setAnamnesis((current) => ({ ...current, parafunctionalHabits: value }))} />
+                  <EditableField label="Outros hábitos" value={anamnesis.otherHabits} onChange={(value) => setAnamnesis((current) => ({ ...current, otherHabits: value }))} />
+                </div>
               </div>
             </div>
           </SectionCard>
         </TabsContent>
 
         <TabsContent value="exames" className="mt-4">
-          <SectionCard
+          <FileList
             title="Exames"
-            action={
-              <Button type="button" size="sm" className="min-h-10 sm:min-h-8" onClick={() => notifyDemoBlocked("Enviar exame")}>
-                Enviar exame
-              </Button>
-            }
-          >
-            <ul className="space-y-2">
-              {DEMO_EXAMS.map((exam) => (
-                <li key={exam.id} className="flex items-center justify-between gap-3">
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm text-foreground">{exam.name}</span>
-                    <span className="text-xs text-muted-foreground">{exam.at}</span>
-                  </span>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    className="min-h-10 sm:min-h-8"
-                    onClick={() => notifyDemoBlocked("Abrir exame")}
-                  >
-                    Abrir
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          </SectionCard>
+            empty="Nenhum exame neste paciente."
+            items={exams}
+            actionLabel="Enviar exame"
+            onAction={() => setExamOpen(true)}
+            onOpen={(item) => setPreview({ title: item.name, body: item.body })}
+          />
         </TabsContent>
 
         <TabsContent value="recibos" className="mt-4">
           <SectionCard title="Recibos">
             <ul className="space-y-2">
-              {DEMO_RECEIPTS.filter((item) => item.patientName === patient.name).map((item) => (
+              {receipts.map((item) => (
                 <li key={item.id} className="flex items-center justify-between gap-3">
                   <span className="min-w-0">
                     <span className="block font-mono text-sm text-primary">{item.number}</span>
@@ -375,19 +337,174 @@ export function DemoPatientRecord({ id }: { id: string }) {
                     size="sm"
                     variant="outline"
                     className="min-h-10 sm:min-h-8"
-                    onClick={() => notifyDemoBlocked("Abrir recibo")}
+                    onClick={() =>
+                      setPreview({
+                        title: item.number,
+                        body: `Recibo ${item.number} de ${item.patientName} no valor de ${moneyBrl.format(item.value)} em ${item.at}. Documento fictício da demonstração.`,
+                      })
+                    }
                   >
                     Abrir
                   </Button>
                 </li>
               ))}
-              {DEMO_RECEIPTS.filter((item) => item.patientName === patient.name).length === 0 ? (
-                <p className="text-sm text-muted-foreground">Nenhum recibo demonstrativo neste paciente.</p>
+              {receipts.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Nenhum recibo neste paciente.</p>
               ) : null}
             </ul>
           </SectionCard>
         </TabsContent>
       </Tabs>
+
+      <PatientFormDialog open={editOpen} onOpenChange={setEditOpen} patient={patient} />
+      <NoteDialog open={noteOpen} onOpenChange={setNoteOpen} patientId={patient.id} />
+      <ContactDialog
+        open={contact !== null}
+        onOpenChange={(open) => {
+          if (!open) setContact(null);
+        }}
+        patient={patient}
+        channel={contact ?? "whatsapp"}
+      />
+      <PreviewDialog
+        open={preview !== null}
+        onOpenChange={(open) => {
+          if (!open) setPreview(null);
+        }}
+        title={preview?.title ?? ""}
+        body={preview?.body ?? ""}
+      />
+      <NamePromptDialog
+        open={docOpen}
+        onOpenChange={setDocOpen}
+        title="Enviar documento"
+        description="O arquivo fica só nesta demonstração."
+        label="Nome do documento"
+        placeholder="Termo de consentimento.pdf"
+        onSubmit={(name) => store.addDocument(patient.id, name)}
+      />
+      <NamePromptDialog
+        open={examOpen}
+        onOpenChange={setExamOpen}
+        title="Enviar exame"
+        description="O exame abre como pré-visualização fictícia."
+        label="Nome do exame"
+        placeholder="Radiografia panorâmica"
+        onSubmit={(name) => store.addExam(patient.id, name)}
+      />
     </div>
+  );
+}
+
+function PatientHeader({
+  patient,
+  onWhatsApp,
+  onCall,
+  onEdit,
+}: {
+  patient: DemoPatient;
+  onWhatsApp: () => void;
+  onCall: () => void;
+  onEdit: () => void;
+}) {
+  return (
+    <div className="flex min-w-0 flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+      <div className="flex min-w-0 items-start gap-3">
+        <Button asChild variant="outline" size="icon" className="mt-0.5 shrink-0" aria-label="Voltar para pacientes">
+          <Link href="/demonstracao/pacientes">
+            <ArrowLeft className="size-4" />
+          </Link>
+        </Button>
+        <PatientAvatar name={patient.name} className="size-12" />
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-[22px] font-semibold tracking-[-0.035em] text-foreground sm:text-[26px]">
+              {patient.name}
+            </h2>
+            <PatientStatusBadge isActive={patient.status === "ACTIVE"} status={patient.status} />
+          </div>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {GENDER_LABELS[patient.gender]} · {patient.birthDate} · CPF •••.•••.•••-••
+          </p>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="min-h-10 border-success/40 text-success hover:bg-success/10 md:min-h-8"
+          onClick={onWhatsApp}
+        >
+          <MessageCircle className="size-3.5" />
+          WhatsApp
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="min-h-10 border-primary/40 text-primary hover:bg-primary/10 md:min-h-8"
+          onClick={onCall}
+        >
+          <Phone className="size-3.5" />
+          Ligar
+        </Button>
+        <Button type="button" variant="outline" size="sm" className="min-h-10 md:min-h-8" onClick={onEdit}>
+          <Pencil className="size-3.5" />
+          Editar
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function FileList({
+  title,
+  empty,
+  items,
+  actionLabel,
+  onAction,
+  onOpen,
+}: {
+  title: string;
+  empty: string;
+  items: DemoFileItem[];
+  actionLabel: string;
+  onAction: () => void;
+  onOpen: (item: DemoFileItem) => void;
+}) {
+  return (
+    <SectionCard
+      title={title}
+      action={
+        <Button type="button" size="sm" className="min-h-10 sm:min-h-8" onClick={onAction}>
+          {actionLabel}
+        </Button>
+      }
+    >
+      {items.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{empty}</p>
+      ) : (
+        <ul className="space-y-2">
+          {items.map((item) => (
+            <li key={item.id} className="flex items-center justify-between gap-3">
+              <span className="min-w-0">
+                <span className="block truncate text-sm text-foreground">{item.name}</span>
+                <span className="text-xs text-muted-foreground">{item.at}</span>
+              </span>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="min-h-10 sm:min-h-8"
+                onClick={() => onOpen(item)}
+              >
+                Abrir
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </SectionCard>
   );
 }

@@ -1,13 +1,15 @@
 "use client";
 
+import { useState } from "react";
 import { Plus } from "lucide-react";
 import { PageHeader } from "@/shared/components/page-header";
 import { SectionCard } from "@/shared/components/section-card";
 import { StatCard } from "@/shared/components/stat-card";
 import { Button } from "@/shared/components/ui/button";
 import { cn } from "@/shared/lib/utils";
-import { notifyDemoBlocked } from "../blocked";
-import { DEMO_TREATMENTS, type DemoTreatmentItemStatus } from "../data";
+import { type DemoTreatmentItemStatus } from "../data";
+import { BudgetFormDialog, TreatmentFormDialog } from "../dialogs";
+import { useDemoStore } from "../store";
 
 function itemStatusLabel(status: DemoTreatmentItemStatus) {
   return {
@@ -25,13 +27,15 @@ function itemStatusPill(status: DemoTreatmentItemStatus) {
 }
 
 export function DemoTreatments({ patientId }: { patientId?: string }) {
-  const plans = patientId
-    ? DEMO_TREATMENTS.filter((plan) => plan.patientId === patientId)
-    : DEMO_TREATMENTS;
+  const { treatments } = useDemoStore();
+  const [planOpen, setPlanOpen] = useState(false);
+  const [budgetPlanId, setBudgetPlanId] = useState<string | null>(null);
+  const plans = patientId ? treatments.filter((plan) => plan.patientId === patientId) : treatments;
   const items = plans.flatMap((plan) => plan.items);
   const pending = items.filter((item) => item.status === "PLANNED").length;
   const progress = items.filter((item) => item.status === "IN_PROGRESS").length;
   const done = items.filter((item) => item.status === "COMPLETED").length;
+  const budgetPlan = plans.find((plan) => plan.id === budgetPlanId);
 
   return (
     <div className="min-w-0 space-y-4">
@@ -39,7 +43,7 @@ export function DemoTreatments({ patientId }: { patientId?: string }) {
         title="Tratamentos"
         description="Planos clínicos, dentes, faces e progresso."
         actions={
-          <Button type="button" className="min-h-10 sm:min-h-8" onClick={() => notifyDemoBlocked("Novo plano")}>
+          <Button type="button" className="min-h-10 sm:min-h-8" onClick={() => setPlanOpen(true)}>
             <Plus className="size-4" />
             Novo plano
           </Button>
@@ -52,6 +56,10 @@ export function DemoTreatments({ patientId }: { patientId?: string }) {
         <StatCard label="Em andamento" value={String(progress).padStart(2, "0")} tone="info" size="compact" />
         <StatCard label="Realizados" value={String(done).padStart(2, "0")} tone="success" size="compact" />
       </section>
+
+      {plans.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Nenhum plano neste paciente. Crie um para testar o fluxo.</p>
+      ) : null}
 
       {plans.map((plan) => (
         <SectionCard
@@ -88,13 +96,25 @@ export function DemoTreatments({ patientId }: { patientId?: string }) {
               variant="outline"
               size="sm"
               className="min-h-10 sm:min-h-8"
-              onClick={() => notifyDemoBlocked("Criar orçamento")}
+              onClick={() => setBudgetPlanId(plan.id)}
             >
               Criar orçamento
             </Button>
           </div>
         </SectionCard>
       ))}
+
+      <TreatmentFormDialog open={planOpen} onOpenChange={setPlanOpen} patientId={patientId} />
+      <BudgetFormDialog
+        open={budgetPlanId !== null}
+        onOpenChange={(open) => {
+          if (!open) setBudgetPlanId(null);
+        }}
+        patientId={budgetPlan?.patientId}
+        title={budgetPlan?.name}
+        procedure={budgetPlan?.items[0]?.procedure}
+        teeth={budgetPlan?.items[0]?.teeth}
+      />
     </div>
   );
 }

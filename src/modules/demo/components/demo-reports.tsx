@@ -9,13 +9,12 @@ import { StatCard } from "@/shared/components/stat-card";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/shared/components/ui/chart";
 import { cn } from "@/shared/lib/utils";
 import {
-  DEMO_FINANCE,
-  DEMO_KPIS,
   DEMO_MONTHLY_SERIES,
   DEMO_TOP_PROCEDURES,
   DEMO_WEEK_COUNTS,
   moneyBrl,
 } from "../data";
+import { useDemoStore } from "../store";
 
 const TABS = [
   { id: "overview", label: "Visão geral" },
@@ -31,9 +30,17 @@ const receiptsConfig = { received: { label: "Recebimentos", color: "var(--primar
 const appointmentsConfig = { appointments: { label: "Consultas", color: "var(--chart-2)" } };
 
 export function DemoReports() {
+  const { finance, patients, appointments } = useDemoStore();
   const [tab, setTab] = useState<TabId>("overview");
-  const weekSeries = DEMO_WEEK_COUNTS.map((day) => ({ label: day.label, appointments: day.count }));
-  const billed = DEMO_FINANCE.total;
+  const weekSeries = DEMO_WEEK_COUNTS.map((day, index) => ({
+    label: day.label,
+    appointments:
+      index < 5
+        ? appointments.filter((item) => item.weekOffset === 0 && item.day === index + 1 && item.status !== "CANCELED")
+            .length
+        : 0,
+  }));
+  const billed = finance.total;
 
   function share(value: number) {
     return `${Math.round((value / billed) * 100)}%`;
@@ -67,31 +74,31 @@ export function DemoReports() {
         <section className="grid grid-cols-1 gap-3 min-[390px]:grid-cols-2 lg:grid-cols-4">
           <StatCard
             label="Contratado"
-            value={moneyBrl.format(DEMO_FINANCE.total)}
+            value={moneyBrl.format(finance.total)}
             icon={CircleDollarSign}
             tone="primary"
             size="compact"
           />
           <StatCard
             label="Recebido"
-            value={moneyBrl.format(DEMO_FINANCE.received)}
-            hint={share(DEMO_FINANCE.received)}
+            value={moneyBrl.format(finance.received)}
+            hint={share(finance.received)}
             icon={Wallet}
             tone="success"
             size="compact"
           />
           <StatCard
             label="Em aberto"
-            value={moneyBrl.format(DEMO_FINANCE.open)}
-            hint={share(DEMO_FINANCE.open)}
+            value={moneyBrl.format(finance.open)}
+            hint={share(finance.open)}
             icon={FileText}
             tone="warning"
             size="compact"
           />
           <StatCard
             label="Atrasado"
-            value={moneyBrl.format(DEMO_FINANCE.overdue)}
-            hint={share(DEMO_FINANCE.overdue)}
+            value={moneyBrl.format(finance.overdue)}
+            hint={share(finance.overdue)}
             icon={CalendarDays}
             tone="danger"
             size="compact"
@@ -103,14 +110,17 @@ export function DemoReports() {
         <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <StatCard
             label="Pacientes cadastrados"
-            value={String(DEMO_KPIS.patients)}
+            value={String(patients.length)}
             icon={Users}
             tone="primary"
             size="compact"
           />
           <StatCard
             label="Consultas hoje"
-            value={String(DEMO_KPIS.appointmentsToday)}
+            value={String(
+              appointments.filter((item) => item.weekOffset === 0 && item.day === 1 && item.status !== "CANCELED")
+                .length,
+            )}
             icon={CalendarDays}
             tone="info"
             size="compact"

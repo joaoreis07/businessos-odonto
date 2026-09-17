@@ -32,9 +32,10 @@ import {
 } from "@/shared/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/shared/components/ui/sheet";
 import { cn } from "@/shared/lib/utils";
-import { notifyDemoBlocked } from "../blocked";
-import { DEMO_ALERTS, DEMO_CLINIC, DEMO_PATIENTS } from "../data";
+import { DEMO_ALERTS, DEMO_CLINIC } from "../data";
+import { ProfileDialog } from "../dialogs";
 import { DEMO_MODULE_ITEMS, DEMO_NAV_ITEMS, isDemoNavActive } from "../nav";
+import { DemoStoreProvider, useDemoStore } from "../store";
 import { DemoCtaBar } from "./demo-banner";
 
 function NavLinks({ onNavigate, touch = false }: { onNavigate?: () => void; touch?: boolean }) {
@@ -67,21 +68,22 @@ function NavLinks({ onNavigate, touch = false }: { onNavigate?: () => void; touc
   );
 }
 
-function SidebarFooter() {
+function SidebarFooter({ onProfile }: { onProfile: () => void }) {
+  const { userName, userInitials } = useDemoStore();
   return (
     <div className="mt-auto pt-3">
       <button
         type="button"
-        onClick={() => notifyDemoBlocked("Perfil")}
+        onClick={onProfile}
         className="flex min-h-11 w-full items-center gap-3 rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 py-2.5 text-left transition hover:bg-white/[0.08]"
       >
         <Avatar className="size-9">
           <AvatarFallback className="bg-primary text-xs font-semibold text-white">
-            {DEMO_CLINIC.userInitials}
+            {userInitials}
           </AvatarFallback>
         </Avatar>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium text-white">{DEMO_CLINIC.userName}</span>
+          <span className="block truncate text-sm font-medium text-white">{userName}</span>
           <span className="block truncate text-xs text-sidebar-foreground">{DEMO_CLINIC.roleLabel}</span>
         </span>
         <ChevronsUpDown className="size-3.5 shrink-0 text-sidebar-foreground" />
@@ -90,19 +92,19 @@ function SidebarFooter() {
   );
 }
 
-function DemoSidebar() {
+function DemoSidebar({ onProfile }: { onProfile: () => void }) {
   return (
     <aside className="app-sidebar fixed inset-y-0 z-40 hidden w-60 flex-col border-r border-sidebar-border bg-sidebar px-3 py-5 text-sidebar-foreground lg:flex">
       <div className="px-2">
         <Brand light />
       </div>
       <NavLinks />
-      <SidebarFooter />
+      <SidebarFooter onProfile={onProfile} />
     </aside>
   );
 }
 
-function DemoMobileNav() {
+function DemoMobileNav({ onProfile }: { onProfile: () => void }) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -143,7 +145,7 @@ function DemoMobileNav() {
         </div>
         <NavLinks onNavigate={close} touch />
         <div onClick={close}>
-          <SidebarFooter />
+          <SidebarFooter onProfile={onProfile} />
         </div>
       </SheetContent>
     </Sheet>
@@ -153,6 +155,7 @@ function DemoMobileNav() {
 function DemoCommandPalette() {
   const [open, setOpen] = useState(false);
   const router = useRouter();
+  const { patients } = useDemoStore();
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -211,7 +214,7 @@ function DemoCommandPalette() {
           })}
         </CommandGroup>
         <CommandGroup heading="Pacientes">
-          {DEMO_PATIENTS.map((patient) => (
+          {patients.map((patient) => (
             <CommandItem
               key={patient.id}
               value={`${patient.name} ${patient.email}`}
@@ -238,7 +241,8 @@ function DemoCommandPalette() {
   );
 }
 
-function DemoHeader() {
+function DemoHeader({ onProfile }: { onProfile: () => void }) {
+  const { clinicName, userName, userInitials } = useDemoStore();
   function openSearch() {
     window.dispatchEvent(new Event("businessos:open-command-palette"));
   }
@@ -246,7 +250,7 @@ function DemoHeader() {
   return (
     <>
       <header className="app-header sticky top-0 z-30 flex h-[calc(3.5rem+env(safe-area-inset-top))] min-w-0 items-center gap-2 border-b border-border bg-card px-3 pt-[env(safe-area-inset-top)] sm:gap-3 sm:px-4 lg:px-8">
-        <DemoMobileNav />
+        <DemoMobileNav onProfile={onProfile} />
 
         <button
           type="button"
@@ -275,11 +279,11 @@ function DemoHeader() {
               <button
                 type="button"
                 className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-foreground outline-none transition hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring md:h-9 md:w-auto md:gap-2 md:px-3"
-                aria-label={`Clínica ${DEMO_CLINIC.name}`}
+                aria-label={`Clínica ${clinicName}`}
               >
                 <Building2 className="size-4 text-primary" />
                 <span className="hidden max-w-[160px] truncate text-sm font-medium md:inline">
-                  {DEMO_CLINIC.name}
+                  {clinicName}
                 </span>
                 <ChevronDown className="hidden size-3.5 text-muted-foreground md:inline" />
               </button>
@@ -287,7 +291,7 @@ function DemoHeader() {
             <DropdownMenuContent align="end" className="w-[min(16rem,calc(100vw-1.5rem))]">
               <DropdownMenuLabel className="font-normal">
                 <p className="text-xs text-muted-foreground">Clínica atual</p>
-                <p className="truncate text-sm font-medium">{DEMO_CLINIC.name}</p>
+                <p className="truncate text-sm font-medium">{clinicName}</p>
                 <p className="mt-1 text-xs text-muted-foreground">Dados demonstrativos</p>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
@@ -333,19 +337,19 @@ function DemoHeader() {
               >
                 <Avatar className="size-8">
                   <AvatarFallback className="bg-primary text-xs font-semibold text-white">
-                    {DEMO_CLINIC.userInitials}
+                    {userInitials}
                   </AvatarFallback>
                 </Avatar>
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-[min(13rem,calc(100vw-1.5rem))]">
               <DropdownMenuLabel className="font-normal">
-                <p className="truncate text-sm font-medium">{DEMO_CLINIC.userName}</p>
+                <p className="truncate text-sm font-medium">{userName}</p>
                 <p className="text-xs text-muted-foreground">{DEMO_CLINIC.roleLabel}</p>
-                <p className="mt-1 truncate text-xs text-muted-foreground md:hidden">{DEMO_CLINIC.name}</p>
+                <p className="mt-1 truncate text-xs text-muted-foreground md:hidden">{clinicName}</p>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem className="min-h-10" onSelect={() => notifyDemoBlocked("Perfil")}>
+              <DropdownMenuItem className="min-h-10" onSelect={onProfile}>
                 Perfil
               </DropdownMenuItem>
               <DropdownMenuItem asChild className="min-h-10">
@@ -362,6 +366,16 @@ function DemoHeader() {
 
 export function DemoShell({ children }: { children: React.ReactNode }) {
   return (
+    <DemoStoreProvider>
+      <DemoShellInner>{children}</DemoShellInner>
+    </DemoStoreProvider>
+  );
+}
+
+function DemoShellInner({ children }: { children: React.ReactNode }) {
+  const [profileOpen, setProfileOpen] = useState(false);
+
+  return (
     <div className="min-h-screen bg-background text-foreground">
       <a
         href="#demo-conteudo"
@@ -369,12 +383,13 @@ export function DemoShell({ children }: { children: React.ReactNode }) {
       >
         Ir para o conteúdo
       </a>
-      <DemoSidebar />
+      <DemoSidebar onProfile={() => setProfileOpen(true)} />
       <div className="app-content min-w-0 lg:pl-60">
-        <DemoHeader />
+        <DemoHeader onProfile={() => setProfileOpen(true)} />
         <div className="border-b border-border bg-brand-50/40 px-3 py-2 sm:px-4 lg:px-8">
           <p className="text-xs leading-5 text-muted-foreground sm:text-sm">
-            Demonstração com dados fictícios. Nada aqui altera clínicas, pacientes ou o financeiro reais.
+            Demonstração com dados fictícios. Você pode cadastrar, agendar e alterar tudo nesta sessão —
+            nada é gravado em clínicas reais.
           </p>
         </div>
         <main
@@ -385,6 +400,7 @@ export function DemoShell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
       <DemoCtaBar />
+      <ProfileDialog open={profileOpen} onOpenChange={setProfileOpen} />
     </div>
   );
 }

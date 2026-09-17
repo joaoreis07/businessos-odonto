@@ -7,8 +7,8 @@ import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { financeStatusLabel, financeStatusTone, paymentMethodLabel } from "@/modules/finance/utils/finance-status";
 import { cn } from "@/shared/lib/utils";
-import { notifyDemoBlocked } from "../blocked";
-import { DEMO_FINANCE, DEMO_INSTALLMENTS, moneyBrl } from "../data";
+import { moneyBrl } from "../data";
+import { useDemoStore } from "../store";
 
 const TABS = [
   ["ALL", "Todos"],
@@ -18,12 +18,13 @@ const TABS = [
 ] as const;
 
 export function DemoFinance({ patientId }: { patientId?: string }) {
+  const { finance, installments, receiveInstallment } = useDemoStore();
   const [tab, setTab] = useState<(typeof TABS)[number][0]>("ALL");
   const [query, setQuery] = useState("");
 
   const source = patientId
-    ? DEMO_INSTALLMENTS.filter((row) => row.patientId === patientId)
-    : DEMO_INSTALLMENTS;
+    ? installments.filter((row) => row.patientId === patientId)
+    : installments;
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -53,7 +54,7 @@ export function DemoFinance({ patientId }: { patientId?: string }) {
       <section className="grid grid-cols-1 gap-3 min-[390px]:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label="Total"
-          value={moneyBrl.format(DEMO_FINANCE.total)}
+          value={moneyBrl.format(finance.total)}
           hint="Contratado"
           icon={Wallet}
           tone="primary"
@@ -62,7 +63,7 @@ export function DemoFinance({ patientId }: { patientId?: string }) {
         />
         <StatCard
           label="Recebido"
-          value={moneyBrl.format(DEMO_FINANCE.received)}
+          value={moneyBrl.format(finance.received)}
           icon={CheckCircle2}
           tone="success"
           size="compact"
@@ -70,7 +71,7 @@ export function DemoFinance({ patientId }: { patientId?: string }) {
         />
         <StatCard
           label="Em aberto"
-          value={moneyBrl.format(DEMO_FINANCE.open)}
+          value={moneyBrl.format(finance.open)}
           icon={Clock}
           tone="warning"
           size="compact"
@@ -78,7 +79,7 @@ export function DemoFinance({ patientId }: { patientId?: string }) {
         />
         <StatCard
           label="Atrasado"
-          value={moneyBrl.format(DEMO_FINANCE.overdue)}
+          value={moneyBrl.format(finance.overdue)}
           icon={AlertCircle}
           tone="danger"
           size="compact"
@@ -149,7 +150,7 @@ export function DemoFinance({ patientId }: { patientId?: string }) {
                   size="sm"
                   variant="outline"
                   className="min-h-10 lg:mt-1 lg:min-h-8"
-                  onClick={() => notifyDemoBlocked("Registrar pagamento")}
+                  onClick={() => receiveInstallment(row.id)}
                 >
                   Receber
                 </Button>
@@ -159,7 +160,7 @@ export function DemoFinance({ patientId }: { patientId?: string }) {
         ))}
         <div className="flex items-center justify-between gap-2 border-t border-border surface-subtle px-4 py-3">
           <span className="text-sm text-muted-foreground">Saldo em aberto</span>
-          <span className="text-sm font-semibold text-foreground">{moneyBrl.format(DEMO_FINANCE.open)}</span>
+          <span className="text-sm font-semibold text-foreground">{moneyBrl.format(finance.open)}</span>
         </div>
       </div>
     </div>

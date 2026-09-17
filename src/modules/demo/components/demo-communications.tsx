@@ -15,21 +15,24 @@ import {
   TableHeader,
   TableRow,
 } from "@/shared/components/ui/table";
-import { notifyDemoBlocked } from "../blocked";
-import { DEMO_PATIENTS } from "../data";
+import { ContactDialog } from "../dialogs";
+import { useDemoStore } from "../store";
 
 export function DemoCommunications() {
+  const { patients } = useDemoStore();
   const [query, setQuery] = useState("");
+  const [contact, setContact] = useState<{ id: string; channel: "whatsapp" | "phone" | "email" } | null>(null);
   const items = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return DEMO_PATIENTS;
-    return DEMO_PATIENTS.filter(
+    if (!q) return patients;
+    return patients.filter(
       (patient) =>
         patient.name.toLowerCase().includes(q) ||
         patient.email.toLowerCase().includes(q) ||
         patient.phone.includes(q),
     );
-  }, [query]);
+  }, [patients, query]);
+  const selected = patients.find((patient) => patient.id === contact?.id);
 
   return (
     <div className="min-w-0 space-y-4">
@@ -112,7 +115,7 @@ export function DemoCommunications() {
                       size="sm"
                       variant="outline"
                       className="min-h-10 sm:min-h-8"
-                      onClick={() => notifyDemoBlocked("WhatsApp")}
+                      onClick={() => setContact({ id: patient.id, channel: "whatsapp" })}
                     >
                       <MessageCircle className="size-3.5" />
                       WhatsApp
@@ -122,7 +125,7 @@ export function DemoCommunications() {
                       size="sm"
                       variant="outline"
                       className="min-h-10 sm:min-h-8"
-                      onClick={() => notifyDemoBlocked("Ligar")}
+                      onClick={() => setContact({ id: patient.id, channel: "phone" })}
                     >
                       <Phone className="size-3.5" />
                       Ligar
@@ -132,7 +135,7 @@ export function DemoCommunications() {
                       size="sm"
                       variant="outline"
                       className="min-h-10 sm:min-h-8"
-                      onClick={() => notifyDemoBlocked("E-mail")}
+                      onClick={() => setContact({ id: patient.id, channel: "email" })}
                     >
                       <Mail className="size-3.5" />
                       E-mail
@@ -144,6 +147,15 @@ export function DemoCommunications() {
           </TableBody>
         </Table>
       </div>
+
+      <ContactDialog
+        open={contact !== null}
+        onOpenChange={(open) => {
+          if (!open) setContact(null);
+        }}
+        patient={selected}
+        channel={contact?.channel ?? "whatsapp"}
+      />
     </div>
   );
 }

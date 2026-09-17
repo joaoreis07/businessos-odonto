@@ -6,36 +6,96 @@ import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { STATUS_META } from "@/modules/agenda/utils/agenda.utils";
 import { cn } from "@/shared/lib/utils";
-import { notifyDemoBlocked } from "../blocked";
-import {
-  DEMO_AGENDA_DAYS,
-  DEMO_AGENDA_SLOTS,
-  DEMO_APPOINTMENTS,
-  DEMO_PROFESSIONALS,
-} from "../data";
+import { DEMO_AGENDA_SLOTS, DEMO_PROFESSIONALS, type DemoAppointment } from "../data";
+import { AppointmentFormDialog } from "../dialogs";
+import { useDemoStore } from "../store";
+
+const WEEKDAYS = ["seg", "ter", "qua", "qui", "sex"] as const;
+const WEEK_BASE = new Date(2026, 8, 14);
+
+function agendaDays(weekOffset: number, appointments: DemoAppointment[]) {
+  return WEEKDAYS.map((label, index) => {
+    const date = new Date(WEEK_BASE);
+    date.setDate(WEEK_BASE.getDate() + weekOffset * 7 + index);
+    const day = index + 1;
+    const count = appointments.filter(
+      (item) => item.weekOffset === weekOffset && item.day === day,
+    ).length;
+    return {
+      day,
+      count,
+      label: `${label}, ${String(date.getDate()).padStart(2, "0")}/${String(date.getMonth() + 1).padStart(2, "0")}`,
+    };
+  });
+}
 
 export function DemoAgenda() {
+  const { appointments } = useDemoStore();
   const [view, setView] = useState<"day" | "week">("week");
   const [query, setQuery] = useState("");
+  const [weekOffset, setWeekOffset] = useState(0);
+  const [selectedDay, setSelectedDay] = useState(1);
+  const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<DemoAppointment | undefined>();
+  const [defaults, setDefaults] = useState<Partial<DemoAppointment>>();
 
-  const appointments = useMemo(() => {
+  const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return DEMO_APPOINTMENTS;
-    return DEMO_APPOINTMENTS.filter(
+    const scoped = appointments.filter((item) => item.weekOffset === weekOffset);
+    if (!q) return scoped;
+    return scoped.filter(
       (item) =>
         item.patientName.toLowerCase().includes(q) || item.procedure.toLowerCase().includes(q),
     );
-  }, [query]);
+  }, [appointments, query, weekOffset]);
 
-  const visible = view === "day" ? appointments.filter((item) => item.day === 1) : appointments;
-  const days = view === "day" ? [DEMO_AGENDA_DAYS[0]] : DEMO_AGENDA_DAYS;
+  const days = view === "day" ? agendaDays(weekOffset, appointments).filter((day) => day.day === selectedDay) : agendaDays(weekOffset, appointments);
+  const visible = view === "day" ? filtered.filter((item) => item.day === selectedDay) : filtered;
   const slots = DEMO_AGENDA_SLOTS.slice(0, -1);
+
+  function goToday() {
+    setWeekOffset(0);
+    setSelectedDay(1);
+    setView("day");
+  }
+
+  function goPrev() {
+    if (view === "week") {
+      setWeekOffset((value) => value - 1);
+      return;
+    }
+    if (selectedDay === 1) {
+      setWeekOffset((value) => value - 1);
+      setSelectedDay(5);
+      return;
+    }
+    setSelectedDay((value) => value - 1);
+  }
+
+  function goNext() {
+    if (view === "week") {
+      setWeekOffset((value) => value + 1);
+      return;
+    }
+    if (selectedDay === 5) {
+      setWeekOffset((value) => value + 1);
+      setSelectedDay(1);
+      return;
+    }
+    setSelectedDay((value) => value + 1);
+  }
+
+  function openNew(partial?: Partial<DemoAppointment>) {
+    setEditing(undefined);
+    setDefaults({ weekOffset, day: selectedDay, time: "09:00", ...partial });
+    setFormOpen(true);
+  }
 
   return (
     <div className="min-w-0 space-y-4">
       <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <Button type="button" variant="outline" size="sm" className="min-h-10 sm:min-h-8" onClick={() => setView("day")}>
+          <Button type="button" variant="outline" size="sm" className="min-h-10 sm:min-h-8" onClick={goToday}>
             Hoje
           </Button>
           <span className="flex items-center text-muted-foreground">
@@ -43,7 +103,7 @@ export function DemoAgenda() {
               type="button"
               className="grid size-10 place-items-center rounded-lg hover:bg-muted sm:size-8"
               aria-label="Período anterior"
-              onClick={() => notifyDemoBlocked("Navegar na agenda")}
+              onClick={goPrev}
             >
               <ChevronLeft className="size-4" />
             </button>
@@ -51,7 +111,7 @@ export function DemoAgenda() {
               type="button"
               className="grid size-10 place-items-center rounded-lg hover:bg-muted sm:size-8"
               aria-label="Próximo período"
-              onClick={() => notifyDemoBlocked("Navegar na agenda")}
+              onClick={goNext}
             >
               <ChevronRight className="size-4" />
             </button>
@@ -82,11 +142,7 @@ export function DemoAgenda() {
             ))}
           </div>
         </div>
-        <Button
-          type="button"
-          className="ml-auto min-h-10 sm:min-h-8"
-          onClick={() => notifyDemoBlocked("Nova consulta")}
-        >
+        <Button type="button" className="ml-auto min-h-10 sm:min-h-8" onClick={() => openNew()}>
           <CalendarPlus className="size-4" />
           Nova consulta
         </Button>
@@ -112,10 +168,18 @@ export function DemoAgenda() {
           >
             <div className="border-b border-border surface-subtle" />
             {days.map((day) => (
-              <div key={day.label} className="border-b border-l border-border surface-subtle px-2 py-2 text-center">
+              <button
+                key={day.label}
+                type="button"
+                onClick={() => {
+                  setSelectedDay(day.day);
+                  setView("day");
+                }}
+                className="border-b border-l border-border surface-subtle px-2 py-2 text-center hover:bg-muted/50"
+              >
                 <p className="truncate text-sm font-semibold text-foreground">{day.label}</p>
                 <p className="truncate text-xs text-muted-foreground">{day.count} consultas</p>
-              </div>
+              </button>
             ))}
 
             <div
@@ -142,7 +206,7 @@ export function DemoAgenda() {
                     aria-label={`Horário ${slot} em ${day.label}`}
                     className="border-l border-t border-border/70 hover:bg-muted/40"
                     style={{ gridRow: row + 1, gridColumn: col + 2 }}
-                    onClick={() => notifyDemoBlocked("Nova consulta")}
+                    onClick={() => openNew({ day: day.day, time: slot, weekOffset })}
                   />
                 )),
               )}
@@ -153,7 +217,11 @@ export function DemoAgenda() {
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => notifyDemoBlocked("Alterar consulta")}
+                    onClick={() => {
+                      setEditing(item);
+                      setDefaults(undefined);
+                      setFormOpen(true);
+                    }}
                     className="z-[1] m-0.5 min-w-0 overflow-hidden rounded-md border-l-2 px-1.5 py-1 text-left"
                     style={{
                       gridRow: `${item.start} / span ${item.span}`,
@@ -175,6 +243,13 @@ export function DemoAgenda() {
           </div>
         </div>
       </div>
+
+      <AppointmentFormDialog
+        open={formOpen}
+        onOpenChange={setFormOpen}
+        appointment={editing}
+        defaults={defaults}
+      />
     </div>
   );
 }

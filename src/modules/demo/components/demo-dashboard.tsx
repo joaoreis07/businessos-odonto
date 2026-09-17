@@ -9,17 +9,15 @@ import { StatCard } from "@/shared/components/stat-card";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/shared/components/ui/chart";
 import { STATUS_META } from "@/modules/agenda/utils/agenda.utils";
 import { cn } from "@/shared/lib/utils";
+import { greetingGivenName } from "@/shared/lib/display-name";
 import {
-  DEMO_APPOINTMENTS,
   DEMO_CLINIC,
-  DEMO_FINANCE,
-  DEMO_KPIS,
   DEMO_MONTHLY_SERIES,
   DEMO_TODAY_LABEL,
   DEMO_TOP_PROCEDURES,
-  DEMO_WEEK_COUNTS,
   moneyBrl,
 } from "../data";
+import { useDemoStore } from "../store";
 
 const chartConfig = {
   received: { label: "Recebimentos", color: "var(--primary)" },
@@ -31,28 +29,39 @@ const financeConfig = {
   overdue: { label: "Atrasado", color: "#ef4444" },
 };
 
-const financeSlices = [
-  { key: "received", name: "Recebido", value: DEMO_FINANCE.received, color: "#0066ff" },
-  { key: "toReceive", name: "A receber", value: DEMO_FINANCE.open, color: "#10b981" },
-  { key: "overdue", name: "Atrasado", value: DEMO_FINANCE.overdue, color: "#ef4444" },
-];
-
 export function DemoDashboard() {
-  const firstName = DEMO_CLINIC.userName.split(/\s+/)[1] ?? "Marina";
-  const today = DEMO_APPOINTMENTS.filter((item) => item.day === 1);
-  const weekMax = Math.max(1, ...DEMO_WEEK_COUNTS.map((day) => day.count));
-  const weekTotal = DEMO_WEEK_COUNTS.reduce((sum, day) => sum + day.count, 0);
+  const { clinicName, userName, patients, appointments, budgets, finance } = useDemoStore();
+  const firstName = greetingGivenName(userName);
+  const today = appointments.filter((item) => item.weekOffset === 0 && item.day === 1 && item.status !== "CANCELED");
+  const weekCounts = [1, 2, 3, 4, 5, 6, 7].map((day, index) => ({
+    label: ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"][index],
+    date: 13 + day,
+    count:
+      day <= 5
+        ? appointments.filter((item) => item.weekOffset === 0 && item.day === day && item.status !== "CANCELED").length
+        : 0,
+  }));
+  const weekMax = Math.max(1, ...weekCounts.map((day) => day.count));
+  const weekTotal = weekCounts.reduce((sum, day) => sum + day.count, 0);
   const procedureMax = Math.max(1, ...DEMO_TOP_PROCEDURES.map((item) => item.count));
   const receivedDelta = Math.round(
     ((DEMO_MONTHLY_SERIES[5].received - DEMO_MONTHLY_SERIES[4].received) / DEMO_MONTHLY_SERIES[4].received) *
       100,
   );
+  const openBudgets = budgets.filter(
+    (row) => row.status === "DRAFT" || row.status === "SENT" || row.status === "PARTIALLY_APPROVED",
+  ).length;
+  const financeSlices = [
+    { key: "received", name: "Recebido", value: finance.received, color: "#0066ff" },
+    { key: "toReceive", name: "A receber", value: finance.open, color: "#10b981" },
+    { key: "overdue", name: "Atrasado", value: finance.overdue, color: "#ef4444" },
+  ];
 
   return (
     <div className="min-w-0 space-y-4">
       <PageHeader
         title={`Olá, ${firstName} 👋`}
-        description={`Aqui está o resumo de ${DEMO_CLINIC.name} hoje.`}
+        description={`Aqui está o resumo de ${clinicName} hoje.`}
         actions={
           <span className="inline-flex min-h-9 shrink-0 items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5 text-sm font-medium text-foreground">
             <CalendarDays className="size-4 shrink-0 text-primary" />
@@ -64,8 +73,8 @@ export function DemoDashboard() {
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label="Pacientes cadastrados"
-          value={String(DEMO_KPIS.patients)}
-          hint={<span className="text-primary">↑ {DEMO_KPIS.patientsThisMonth} este mês</span>}
+          value={String(patients.length)}
+          hint={<span className="text-primary">↑ {patients.filter((patient) => !patient.lastVisit).length || 1} este mês</span>}
           href="/demonstracao/pacientes"
           icon={Users}
           tone="primary"
@@ -73,7 +82,7 @@ export function DemoDashboard() {
         />
         <StatCard
           label="Consultas hoje"
-          value={String(DEMO_KPIS.appointmentsToday)}
+          value={String(today.length)}
           hint="Próxima: 09:00"
           href="/demonstracao/agenda"
           icon={CalendarDays}
@@ -82,7 +91,7 @@ export function DemoDashboard() {
         />
         <StatCard
           label="Orçamentos ativos"
-          value={String(DEMO_KPIS.openBudgets).padStart(2, "0")}
+          value={String(openBudgets).padStart(2, "0")}
           hint="Aguardando aprovação"
           href="/demonstracao/orcamentos"
           icon={FileText}
@@ -91,7 +100,7 @@ export function DemoDashboard() {
         />
         <StatCard
           label="Recebimentos do mês"
-          value={moneyBrl.format(DEMO_KPIS.monthlyReceived)}
+          value={moneyBrl.format(finance.received)}
           hint={<span className="text-primary">↑ {receivedDelta}% vs mês passado</span>}
           href="/demonstracao/financeiro"
           icon={Wallet}
@@ -165,7 +174,7 @@ export function DemoDashboard() {
 
         <SectionCard className="min-w-0" title="Consultas da semana" description={`${weekTotal} no total`}>
           <ul className="space-y-2">
-            {DEMO_WEEK_COUNTS.map((day) => (
+            {weekCounts.map((day) => (
               <li key={day.label} className="flex items-center gap-3">
                 <span className="w-14 shrink-0 text-sm text-muted-foreground">
                   {day.label} {String(day.date).padStart(2, "0")}
@@ -258,7 +267,7 @@ export function DemoDashboard() {
         <SectionCard
           className="min-w-0"
           title="Clínica"
-          description={DEMO_CLINIC.name}
+          description={clinicName}
           footerHref="/demonstracao/configuracoes"
           footerLabel="Abrir configurações"
         >
@@ -269,11 +278,11 @@ export function DemoDashboard() {
             </div>
             <div className="flex justify-between gap-3">
               <dt className="text-muted-foreground">Administrador</dt>
-              <dd className="truncate font-medium">{DEMO_CLINIC.userName}</dd>
+              <dd className="truncate font-medium">{userName}</dd>
             </div>
             <div className="flex justify-between gap-3">
               <dt className="text-muted-foreground">Pacientes</dt>
-              <dd className="font-medium">{DEMO_KPIS.patients}</dd>
+              <dd className="font-medium">{patients.length}</dd>
             </div>
           </dl>
         </SectionCard>
