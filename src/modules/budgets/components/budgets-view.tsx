@@ -23,6 +23,7 @@ import {
   budgetProfessionalName,
   budgetStatusLabel,
   budgetStatusTone,
+  BUDGET_VALIDITY_UNSET,
   formatBudgetDate,
   formatBudgetDateTime,
   moneyBrl,
@@ -292,16 +293,16 @@ export function BudgetsView({ patientId, prefilledTeeth, prefilledProcedureIds, 
   const professionals = data.professionals;
 
   return (
-    <div className="space-y-5">
-      <header className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+    <div className="min-w-0 space-y-5">
+      <header className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0">
-          <h2 className="text-[26px] font-semibold tracking-[-0.035em] text-foreground">Orçamentos</h2>
+          <h2 className="text-[22px] font-semibold tracking-[-0.035em] text-foreground sm:text-[26px]">Orçamentos</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Propostas clínicas com dente, face e procedimento.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative min-w-[240px] flex-1">
+        <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+          <div className="relative min-w-0 w-full sm:min-w-[240px] sm:flex-1 lg:max-w-md">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={search}
@@ -312,7 +313,7 @@ export function BudgetsView({ patientId, prefilledTeeth, prefilledProcedureIds, 
           </div>
           {canManage ? (
             <Button
-              className="h-10"
+              className="h-10 w-full sm:w-auto"
               onClick={() => {
                 setEditingBudget(null);
                 setItems([]);
@@ -327,7 +328,7 @@ export function BudgetsView({ patientId, prefilledTeeth, prefilledProcedureIds, 
         </div>
       </header>
 
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <section className="grid grid-cols-1 gap-3 min-[390px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <StatCard label="Total" value={String(summary.total)} hint="Orçamentos da clínica" className="p-3.5" />
         <StatCard label="Aguardando aprovação" value={String(summary.awaiting)} hint="Enviados" tone="warning" className="p-3.5" />
         <StatCard label="Aprovados" value={String(summary.approved)} hint="Inclui parciais e concluídos" tone="success" className="p-3.5" />
@@ -335,8 +336,8 @@ export function BudgetsView({ patientId, prefilledTeeth, prefilledProcedureIds, 
         <StatCard label="Valor total" value={moneyBrl.format(summary.value)} hint="Soma dos orçamentos" tone="info" className="p-3.5" />
       </section>
 
-      <div className="surface-card flex flex-wrap items-center justify-between gap-3 p-1.5 pr-4">
-        <div className="flex flex-wrap gap-1">
+      <div className="surface-card flex min-w-0 flex-col gap-2 p-1.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:pr-4">
+        <div className="flex min-w-0 gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:thin]">
           {([
             ["OPEN", "Abertos"],
             ["APPROVED", "Aprovados"],
@@ -347,7 +348,7 @@ export function BudgetsView({ patientId, prefilledTeeth, prefilledProcedureIds, 
               key={id}
               type="button"
               onClick={() => setStatusFilter(id)}
-              className={`rounded-lg px-3.5 py-2 text-sm font-medium transition ${
+              className={`min-h-10 shrink-0 rounded-lg px-3.5 py-2 text-sm font-medium transition ${
                 statusFilter === id
                   ? "bg-primary text-primary-foreground shadow-sm"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -357,26 +358,72 @@ export function BudgetsView({ patientId, prefilledTeeth, prefilledProcedureIds, 
             </button>
           ))}
         </div>
-        <p className="text-sm text-muted-foreground">{visibleBudgets.length} orçamento(s)</p>
+        <p className="px-2 pb-1 text-sm text-muted-foreground sm:px-0 sm:pb-0">{visibleBudgets.length} orçamento(s)</p>
       </div>
 
-      <section className="surface-card overflow-hidden">
+      <section className="surface-card min-w-0 overflow-hidden">
         {visibleBudgets.length === 0 ? (
-          <p className="p-10 text-center text-sm text-muted-foreground">
-            Nenhum orçamento encontrado para o filtro selecionado.
-          </p>
+          <div className="space-y-3 p-10 text-center">
+            <p className="text-sm text-muted-foreground">
+              {budgets.length === 0
+                ? "Você ainda não possui orçamentos. Crie a partir da ficha do paciente ou do odontograma."
+                : "Nenhum orçamento encontrado para o filtro selecionado."}
+            </p>
+            {budgets.length === 0 ? (
+              <Button asChild size="sm" variant="outline">
+                <Link href="/app/patients">Abrir pacientes</Link>
+              </Button>
+            ) : null}
+          </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            <ul className="divide-y divide-border md:hidden">
+              {visibleBudgets.map((budget) => (
+                <li key={budget.id} className="flex items-start gap-1 pr-1">
+                  <Link
+                    href={`/app/patients/${budget.patient.id}?tab=orcamentos&budgetId=${budget.id}`}
+                    className="flex min-h-16 min-w-0 flex-1 flex-col justify-center gap-1 px-3 py-2.5"
+                  >
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="truncate font-semibold text-foreground">{budget.code}</span>
+                      <span className={`status-pill ${budgetStatusTone(budget.status)}`}>
+                        {budgetStatusLabel(budget.status)}
+                      </span>
+                    </span>
+                    <span className="truncate text-xs text-muted-foreground">{budget.title}</span>
+                    <span className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                      <span className="min-w-0 truncate">
+                        {budget.patient.name} · {formatBudgetDate(budget.createdAt)}
+                      </span>
+                      <span className="shrink-0 font-semibold text-foreground">
+                        {moneyBrl.format(Number(budget.total))}
+                      </span>
+                    </span>
+                    <span className="text-[11px] text-muted-foreground">{BUDGET_VALIDITY_UNSET}</span>
+                  </Link>
+                  <BudgetRowMenu
+                    budget={budget}
+                    canManage={canManage}
+                    canApprove={canApprove}
+                    canManageFinance={canManageFinance}
+                    onEdit={beginEdit}
+                    onSent={load}
+                    onReview={() => setReviewing(budget)}
+                  />
+                </li>
+              ))}
+            </ul>
+            <div className="hidden min-w-0 overflow-x-auto overscroll-x-contain md:block [scrollbar-width:thin]">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
                   <th className="px-3 py-2.5 font-medium">Número</th>
                   <th className="px-3 py-2.5 font-medium">Paciente</th>
                   <th className="px-3 py-2.5 font-medium">Data</th>
-                  <th className="px-3 py-2.5 font-medium">Profissional</th>
+                  <th className="hidden px-3 py-2.5 font-medium lg:table-cell">Profissional</th>
                   <th className="px-3 py-2.5 text-right font-medium">Valor</th>
                   <th className="px-3 py-2.5 font-medium">Status</th>
-                  <th className="px-3 py-2.5 font-medium">Atualização</th>
+                  <th className="hidden px-3 py-2.5 font-medium xl:table-cell">Atualização</th>
                   <th className="w-12 px-2 py-2.5" />
                 </tr>
               </thead>
@@ -394,7 +441,7 @@ export function BudgetsView({ patientId, prefilledTeeth, prefilledProcedureIds, 
                     </td>
                     <td className="px-3 py-2.5 font-medium text-foreground">{budget.patient.name}</td>
                     <td className="px-3 py-2.5 text-muted-foreground">{formatBudgetDate(budget.createdAt)}</td>
-                    <td className="px-3 py-2.5 text-muted-foreground">
+                    <td className="hidden px-3 py-2.5 text-muted-foreground lg:table-cell">
                       {budgetProfessionalName(budget, professionals)}
                     </td>
                     <td className="px-3 py-2.5 text-right font-semibold text-foreground">
@@ -405,76 +452,26 @@ export function BudgetsView({ patientId, prefilledTeeth, prefilledProcedureIds, 
                         {budgetStatusLabel(budget.status)}
                       </span>
                     </td>
-                    <td className="px-3 py-2.5 text-xs text-muted-foreground">
+                    <td className="hidden px-3 py-2.5 text-xs text-muted-foreground xl:table-cell">
                       {formatBudgetDateTime(budget.updatedAt)}
                     </td>
                     <td className="px-2 py-2.5">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button type="button" variant="ghost" size="icon" className="size-8" aria-label="Ações">
-                            <MoreHorizontal className="size-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem asChild>
-                            <Link href={`/app/patients/${budget.patient.id}?tab=orcamentos&budgetId=${budget.id}`}>
-                              Ver detalhe
-                            </Link>
-                          </DropdownMenuItem>
-                          {budget.status === "DRAFT" && canManage ? (
-                            <DropdownMenuItem onClick={() => beginEdit(budget)}>
-                              <Pencil className="size-3.5" />
-                              Editar
-                            </DropdownMenuItem>
-                          ) : null}
-                          {budget.status === "DRAFT" && canManage ? (
-                            <DropdownMenuItem
-                              onClick={async () => {
-                                const result = await sendBudgetAction({
-                                  id: budget.id,
-                                  expectedUpdatedAt: budget.updatedAt,
-                                });
-                                if (result.success) {
-                                  toast.success(result.message);
-                                  await load();
-                                } else toast.error(result.error);
-                              }}
-                            >
-                              <Send className="size-3.5" />
-                              Enviar
-                            </DropdownMenuItem>
-                          ) : null}
-                          {budget.receivableId ? (
-                            <DropdownMenuItem asChild>
-                              <Link href={`/app/patients/${budget.patient.id}?tab=financeiro`}>Ver financeiro</Link>
-                            </DropdownMenuItem>
-                          ) : null}
-                          {canApprove && budget.status === "SENT" ? (
-                            <>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem onClick={() => setReviewing(budget)}>
-                                Aprovação por item
-                              </DropdownMenuItem>
-                            </>
-                          ) : null}
-                          {canManage &&
-                          canManageFinance &&
-                          !budget.receivableId &&
-                          (budget.status === "APPROVED" || budget.status === "PARTIALLY_APPROVED") ? (
-                            <DropdownMenuItem asChild>
-                              <Link href={`/app/patients/${budget.patient.id}?tab=orcamentos&budgetId=${budget.id}`}>
-                                Gerar financeiro
-                              </Link>
-                            </DropdownMenuItem>
-                          ) : null}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                      <BudgetRowMenu
+                        budget={budget}
+                        canManage={canManage}
+                        canApprove={canApprove}
+                        canManageFinance={canManageFinance}
+                        onEdit={beginEdit}
+                        onSent={load}
+                        onReview={() => setReviewing(budget)}
+                      />
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         )}
       </section>
 
@@ -505,6 +502,7 @@ export function BudgetsView({ patientId, prefilledTeeth, prefilledProcedureIds, 
                 <div className="flex gap-1">
                   <Button
                     size="sm"
+                    className="min-h-10 sm:min-h-8"
                     variant={decisions[item.id] === "APPROVED" ? "default" : "outline"}
                     onClick={() => setDecisions((current) => ({ ...current, [item.id]: "APPROVED" }))}
                   >
@@ -512,6 +510,7 @@ export function BudgetsView({ patientId, prefilledTeeth, prefilledProcedureIds, 
                   </Button>
                   <Button
                     size="sm"
+                    className="min-h-10 sm:min-h-8"
                     variant={decisions[item.id] === "REJECTED" ? "destructive" : "outline"}
                     onClick={() => setDecisions((current) => ({ ...current, [item.id]: "REJECTED" }))}
                   >
@@ -522,7 +521,7 @@ export function BudgetsView({ patientId, prefilledTeeth, prefilledProcedureIds, 
             ))}
           </div>
           <Button
-            className="mt-4"
+            className="mt-4 min-h-11 w-full sm:w-auto"
             disabled={saving}
             onClick={() =>
               startSaving(async () => {
@@ -546,5 +545,84 @@ export function BudgetsView({ patientId, prefilledTeeth, prefilledProcedureIds, 
         </section>
       ) : null}
     </div>
+  );
+}
+
+function BudgetRowMenu({
+  budget,
+  canManage,
+  canApprove,
+  canManageFinance,
+  onEdit,
+  onSent,
+  onReview,
+}: {
+  budget: BudgetDTO;
+  canManage: boolean;
+  canApprove: boolean;
+  canManageFinance: boolean;
+  onEdit: (budget: BudgetDTO) => void;
+  onSent: () => Promise<void> | void;
+  onReview: () => void;
+}) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button type="button" variant="ghost" size="icon" className="size-10 shrink-0 md:size-8" aria-label="Ações">
+          <MoreHorizontal className="size-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem asChild>
+          <Link href={`/app/patients/${budget.patient.id}?tab=orcamentos&budgetId=${budget.id}`}>
+            Ver detalhe
+          </Link>
+        </DropdownMenuItem>
+        {budget.status === "DRAFT" && canManage ? (
+          <DropdownMenuItem onClick={() => onEdit(budget)}>
+            <Pencil className="size-3.5" />
+            Editar
+          </DropdownMenuItem>
+        ) : null}
+        {budget.status === "DRAFT" && canManage ? (
+          <DropdownMenuItem
+            onClick={async () => {
+              const result = await sendBudgetAction({
+                id: budget.id,
+                expectedUpdatedAt: budget.updatedAt,
+              });
+              if (result.success) {
+                toast.success(result.message);
+                await onSent();
+              } else toast.error(result.error);
+            }}
+          >
+            <Send className="size-3.5" />
+            Enviar
+          </DropdownMenuItem>
+        ) : null}
+        {budget.receivableId ? (
+          <DropdownMenuItem asChild>
+            <Link href={`/app/patients/${budget.patient.id}?tab=financeiro`}>Ver financeiro</Link>
+          </DropdownMenuItem>
+        ) : null}
+        {canApprove && budget.status === "SENT" ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={onReview}>Aprovação por item</DropdownMenuItem>
+          </>
+        ) : null}
+        {canManage &&
+        canManageFinance &&
+        !budget.receivableId &&
+        (budget.status === "APPROVED" || budget.status === "PARTIALLY_APPROVED") ? (
+          <DropdownMenuItem asChild>
+            <Link href={`/app/patients/${budget.patient.id}?tab=orcamentos&budgetId=${budget.id}`}>
+              Gerar financeiro
+            </Link>
+          </DropdownMenuItem>
+        ) : null}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

@@ -35,6 +35,7 @@ import {
   budgetStatusHint,
   budgetStatusLabel,
   budgetStatusTone,
+  BUDGET_VALIDITY_UNSET,
   formatBudgetDateTime,
   moneyBrl,
 } from "../utils/budget-status";
@@ -85,9 +86,9 @@ export function BudgetDetailPanel({
   }
 
   return (
-    <div className="space-y-4">
-      <header className="surface-card flex flex-wrap items-center gap-2 px-3 py-2.5">
-        <Button type="button" variant="ghost" size="icon" className="size-8" aria-label="Voltar" onClick={onBack}>
+    <div className="min-w-0 space-y-4">
+      <header className="surface-card flex min-w-0 flex-wrap items-center gap-2 px-3 py-2.5">
+        <Button type="button" variant="ghost" size="icon" className="size-10 sm:size-8" aria-label="Voltar" onClick={onBack}>
           <ArrowLeft className="size-4" />
         </Button>
         <div className="min-w-0 flex-1">
@@ -99,16 +100,17 @@ export function BudgetDetailPanel({
               {budgetStatusLabel(budget.status)}
             </span>
           </div>
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          <p className="mt-0.5 break-words text-xs text-muted-foreground">
             {budget.patient.name} · {formatBudgetDateTime(budget.createdAt)} · {professional}
             {budget.priceTable ? ` · ${budget.priceTable.name}` : ""}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex w-full min-w-0 flex-wrap items-center gap-1.5 sm:w-auto sm:justify-end">
           {canSend ? (
             <Button
               type="button"
               size="sm"
+              className="min-h-10 sm:min-h-8"
               disabled={pending}
               onClick={() => runTransition(sendBudgetAction, "Orçamento enviado")}
             >
@@ -116,13 +118,13 @@ export function BudgetDetailPanel({
               Enviar orçamento
             </Button>
           ) : null}
-          <Button type="button" variant="ghost" size="sm" className="h-8 gap-1.5 px-2.5" onClick={() => window.print()}>
+          <Button type="button" variant="ghost" size="sm" className="hidden h-8 gap-1.5 px-2.5 sm:inline-flex" onClick={() => window.print()}>
             <Printer className="size-3.5" />
             Imprimir
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button type="button" variant="ghost" size="sm" className="h-8 gap-1.5 px-2.5">
+              <Button type="button" variant="ghost" size="sm" className="min-h-10 gap-1.5 px-2.5 sm:h-8 sm:min-h-8">
                 <MoreVertical className="size-3.5" />
                 Mais
               </Button>
@@ -138,7 +140,7 @@ export function BudgetDetailPanel({
                 <Printer className="size-3.5" />
                 Imprimir
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => toast.info("Salve uma cópia pelo editor após duplicar.")}>
+              <DropdownMenuItem disabled title="Duplicação de orçamento ainda não está disponível.">
                 <Copy className="size-3.5" />
                 Duplicar
               </DropdownMenuItem>
@@ -163,9 +165,18 @@ export function BudgetDetailPanel({
         </div>
       </header>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="space-y-3">
-          <section className="surface-card overflow-hidden">
+      <div className="xl:hidden">
+        <section className="surface-card flex items-center justify-between gap-3 px-3.5 py-3">
+          <p className="text-sm font-medium text-muted-foreground">Total</p>
+          <p className="text-xl font-semibold tracking-[-0.03em] text-primary">
+            {moneyBrl.format(Number(budget.total))}
+          </p>
+        </section>
+      </div>
+
+      <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_280px]">
+        <div className="min-w-0 space-y-3">
+          <section className="surface-card min-w-0 overflow-hidden">
             <div className="flex items-center justify-between border-b border-border px-3 py-2">
               <h3 className="text-sm font-semibold text-foreground">Procedimentos</h3>
               <span className="text-xs text-muted-foreground">{budget.items.length} item(ns)</span>
@@ -173,8 +184,8 @@ export function BudgetDetailPanel({
             {budget.items.length === 0 ? (
               <p className="px-3 py-6 text-center text-sm text-muted-foreground">Nenhum procedimento neste orçamento.</p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+              <div className="min-w-0 overflow-x-auto overscroll-x-contain [scrollbar-width:thin]">
+                <table className="w-full min-w-[36rem] text-sm">
                   <thead>
                     <tr className="text-left text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
                       <th className="px-3 py-2 font-medium">Procedimento</th>
@@ -189,8 +200,10 @@ export function BudgetDetailPanel({
                     {budget.items.map((item) => (
                       <tr key={item.id} className="border-t border-border">
                         <td className="px-3 py-2 font-medium text-foreground">
+                          <span className="break-words">
                           {item.code ? `${item.code} · ` : ""}
                           {item.description}
+                          </span>
                           {item.notes ? (
                             <span className="mt-0.5 block text-xs font-normal text-muted-foreground">{item.notes}</span>
                           ) : null}
@@ -222,7 +235,7 @@ export function BudgetDetailPanel({
           </section>
         </div>
 
-        <aside className="space-y-3">
+        <aside className="min-w-0 space-y-3">
           <section className="surface-card p-3.5">
             <h3 className="text-sm font-semibold text-foreground">Resumo do orçamento</h3>
             <dl className="mt-3 space-y-2 text-sm">
@@ -244,7 +257,7 @@ export function BudgetDetailPanel({
               </div>
             </dl>
             <p className="mt-3 text-xs text-muted-foreground">
-              Validade não cadastrada · {budget.priceTable?.name ?? "Particular"}
+              {BUDGET_VALIDITY_UNSET} · {budget.priceTable?.name ?? "Particular"}
             </p>
           </section>
 
@@ -284,7 +297,7 @@ export function BudgetDetailPanel({
             {canApproveNow ? (
               <Button
                 type="button"
-                className="mt-3 h-10 w-full"
+                className="mt-3 h-11 w-full"
                 disabled={pending}
                 onClick={() => runTransition(approveBudgetAction, "Orçamento aprovado")}
               >
@@ -321,7 +334,7 @@ export function BudgetDetailPanel({
       </div>
 
       <div className="flex flex-wrap justify-center gap-2">
-        <Button type="button" variant="outline" size="sm" onClick={() => window.print()}>
+        <Button type="button" variant="outline" size="sm" className="min-h-10 sm:min-h-8" onClick={() => window.print()}>
           <Printer className="size-3.5" />
           Imprimir orçamento
         </Button>
@@ -329,7 +342,9 @@ export function BudgetDetailPanel({
           type="button"
           variant="outline"
           size="sm"
-          onClick={() => toast.info("Salve uma cópia pelo editor após duplicar.")}
+          className="min-h-10 sm:min-h-8"
+          disabled
+          title="Duplicação de orçamento ainda não está disponível."
         >
           <Copy className="size-3.5" />
           Duplicar orçamento
@@ -339,7 +354,7 @@ export function BudgetDetailPanel({
             type="button"
             variant="outline"
             size="sm"
-            className="border-destructive/40 text-destructive hover:bg-destructive/10"
+            className="min-h-10 border-destructive/40 text-destructive hover:bg-destructive/10 sm:min-h-8"
             disabled={pending}
             onClick={() => runTransition(cancelBudgetAction, "Orçamento cancelado")}
           >

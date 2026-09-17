@@ -37,7 +37,10 @@ export function AppointmentCard({
     <button
       type="button"
       onClick={onClick}
-      onPointerDown={onDragStart}
+      onPointerDown={(event) => {
+        if (event.pointerType !== "mouse") return;
+        onDragStart?.(event);
+      }}
       style={{
         ...style,
         borderLeftColor: appointment.professionalColor,

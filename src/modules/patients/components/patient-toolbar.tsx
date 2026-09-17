@@ -36,19 +36,21 @@ export function PatientToolbar({
   return (
     <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
       <div className="min-w-0">
-        <h2 className="text-[26px] font-semibold tracking-[-0.035em] text-foreground">Pacientes</h2>
+        <h1 className="scroll-mt-[calc(var(--app-header-height)+0.75rem)] text-[22px] font-semibold tracking-[-0.035em] text-foreground sm:text-[26px]">
+          Pacientes
+        </h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Gerencie seus pacientes de forma rápida e organizada. {limitHint}
         </p>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-[240px] flex-1 lg:w-[280px] lg:flex-none">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <div className="relative min-w-0 flex-1 basis-full sm:min-w-[240px] sm:basis-auto lg:w-[280px] lg:flex-none">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Buscar por nome, CPF ou telefone"
-            className="h-8 pl-9"
+            className="h-10 pl-9 md:h-8"
           />
         </div>
         <Button
@@ -58,7 +60,10 @@ export function PatientToolbar({
           aria-expanded={filtersOpen}
           aria-label="Filtros"
           onClick={onToggleFilters}
-          className={cn(filtersOpen || extraFilterCount > 0 ? "border-primary/40 text-primary" : "")}
+          className={cn(
+            "min-h-10 md:min-h-8",
+            filtersOpen || extraFilterCount > 0 ? "border-primary/40 text-primary" : "",
+          )}
         >
           <SlidersHorizontal className="size-3.5" />
           Filtros
@@ -74,7 +79,7 @@ export function PatientToolbar({
           type="button"
           variant="ghost"
           size="icon"
-          className="size-8"
+          className="size-10 md:size-8"
           aria-label="Exportar pacientes"
           title="Exportar"
           onClick={() => toast.message("Exportação será liberada em breve.")}
@@ -85,7 +90,7 @@ export function PatientToolbar({
           type="button"
           variant="ghost"
           size="icon"
-          className="size-8"
+          className="size-10 md:size-8"
           aria-label="Importar pacientes"
           title="Importar"
           onClick={() => toast.message("Importação será liberada em breve.")}
@@ -93,7 +98,7 @@ export function PatientToolbar({
           <Upload className="size-3.5" />
         </Button>
         {canManage && (
-          <Button type="button" size="sm" onClick={onCreate}>
+          <Button type="button" size="sm" className="min-h-10 md:min-h-8" onClick={onCreate}>
             <Plus className="size-3.5" />
             Novo paciente
           </Button>

@@ -1,4 +1,4 @@
-import { revalidateTag } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import type { Plan, Prisma } from "@prisma/client";
 import { assertTenantId } from "@/shared/lib/tenant";
 import { prisma } from "@/shared/lib/prisma";
@@ -28,6 +28,8 @@ export function getPatientsCacheTag(companyId: string): string {
 function invalidatePatients(companyId: string) {
   try {
     revalidateTag(getPatientsCacheTag(companyId));
+    revalidatePath("/app");
+    revalidatePath("/app/patients");
   } catch {
     // ignore outside Next
   }

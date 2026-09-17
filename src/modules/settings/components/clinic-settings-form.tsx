@@ -9,6 +9,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { Switch } from "@/shared/components/ui/switch";
+import { cn } from "@/shared/lib/utils";
 import {
   updateClinicPreferencesAction,
   updateClinicProfileAction,
@@ -106,13 +107,13 @@ export function ClinicSettingsForm({
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-3">
+    <div className="grid min-w-0 gap-4 lg:grid-cols-3">
       <SectionCard
         title="Dados da clínica"
         description="Informações básicas da sua clínica"
         className="lg:col-span-2"
       >
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid min-w-0 gap-3 sm:grid-cols-2">
           <Field label="Nome da clínica">
             <Input
               value={profile.name}
@@ -178,7 +179,7 @@ export function ClinicSettingsForm({
           </Field>
         </div>
         {canManage ? (
-          <Button type="button" size="sm" className="mt-4" onClick={saveProfile} disabled={pending}>
+          <Button type="button" size="sm" className="mt-4 min-h-10 w-full sm:w-auto sm:min-h-8" onClick={saveProfile} disabled={pending}>
             {pending && !logoPending ? "Salvando..." : "Salvar alterações"}
           </Button>
         ) : (
@@ -190,7 +191,7 @@ export function ClinicSettingsForm({
 
       <div className="space-y-4">
         <SectionCard title="Logo" description="Identidade visual da clínica">
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 flex-col gap-3 min-[400px]:flex-row min-[400px]:items-center">
             {hasLogo ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -211,6 +212,7 @@ export function ClinicSettingsForm({
                 <Input
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
+                  className="min-h-10"
                   disabled={logoPending}
                   onChange={(event) => onLogo(event.target.files?.[0] ?? null)}
                 />
@@ -226,7 +228,7 @@ export function ClinicSettingsForm({
           <div className="space-y-3">
             <Field label="Idioma">
               <select
-                className="h-9 w-full rounded-lg border border-input bg-input-background px-3 text-sm"
+                className="h-10 w-full rounded-lg border border-input bg-input-background px-3 text-sm"
                 value={prefs.language}
                 disabled={!canManage}
                 onChange={(event) => setPrefs((prev) => ({ ...prev, language: event.target.value }))}
@@ -267,7 +269,7 @@ export function ClinicSettingsForm({
             </div>
           </div>
           {canManage ? (
-            <Button type="button" size="sm" className="mt-4" variant="outline" onClick={savePrefs} disabled={pending}>
+            <Button type="button" size="sm" className="mt-4 min-h-10 w-full sm:w-auto sm:min-h-8" variant="outline" onClick={savePrefs} disabled={pending}>
               {pending && !logoPending ? "Salvando..." : "Salvar preferências"}
             </Button>
           ) : null}
@@ -287,7 +289,7 @@ function Field({
   className?: string;
 }) {
   return (
-    <div className={className}>
+    <div className={cn("min-w-0", className)}>
       <Label className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
         {label}
       </Label>

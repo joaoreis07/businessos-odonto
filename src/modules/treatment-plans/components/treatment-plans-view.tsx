@@ -357,14 +357,14 @@ export function TreatmentPlansView({
   if (!data) return <PageSkeleton />;
 
   return (
-    <div className="space-y-4">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-[26px] font-semibold tracking-[-0.035em] text-foreground">Tratamentos</h2>
+    <div className="min-w-0 space-y-4">
+      <header className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h2 className="text-[22px] font-semibold tracking-[-0.035em] text-foreground sm:text-[26px]">Tratamentos</h2>
           <p className="mt-1 text-sm text-muted-foreground">Planos clínicos, dentes, faces e progresso.</p>
         </div>
         {canManage && (
-          <Button className="rounded-lg" onClick={() => { setCreating(true); setDraftItems([]); setPatient(patientId ?? ""); }}>
+          <Button className="min-h-10 w-full rounded-lg sm:w-auto" onClick={() => { setCreating(true); setDraftItems([]); setPatient(patientId ?? ""); }}>
             <FilePlus2 className="mr-2 size-4" />
             Novo plano
           </Button>
@@ -373,9 +373,9 @@ export function TreatmentPlansView({
 
       {creating && (
         <section className="space-y-4 rounded-lg border border-border bg-card p-5">
-          <div className="flex items-center justify-between">
-            <p className="font-semibold">Novo plano de tratamento</p>
-            <Button variant="ghost" size="sm" onClick={() => setCreating(false)}>
+          <div className="flex items-center justify-between gap-2">
+            <p className="min-w-0 font-semibold">Novo plano de tratamento</p>
+            <Button variant="ghost" size="sm" className="size-10 shrink-0 sm:size-8" onClick={() => setCreating(false)}>
               <X className="size-4" />
             </Button>
           </div>
@@ -429,24 +429,28 @@ export function TreatmentPlansView({
               </div>
             ))}
           </div>
-          <div className="flex gap-2">
-            <Button variant="outline" className="rounded-lg" onClick={addDraftItem}>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button variant="outline" className="min-h-10 rounded-lg" onClick={addDraftItem}>
               <Plus className="mr-1 size-4" />
               Adicionar procedimento
             </Button>
-            <Button className="rounded-lg" disabled={saving || !patient || draftItems.length === 0} onClick={createPlan}>
+            <Button className="min-h-10 rounded-lg" disabled={saving || !patient || draftItems.length === 0} onClick={createPlan}>
               {saving ? "Salvando..." : "Criar plano"}
             </Button>
           </div>
         </section>
       )}
 
-      <div className="grid gap-5 xl:grid-cols-[280px_minmax(0,1fr)]">
-        <aside className="space-y-2">
+      <div className="grid min-w-0 gap-5 xl:grid-cols-[280px_minmax(0,1fr)]">
+        <aside className="min-w-0 space-y-2">
           <p className="text-sm font-medium text-muted-foreground">{plans.length} plano(s)</p>
           {plans.length === 0 ? (
             <div className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
-              Nenhum plano registrado.
+              <p>Você ainda não possui planos de tratamento.</p>
+              <p className="mt-1">Eles nascem a partir da ficha do paciente ou do odontograma.</p>
+              <Button asChild size="sm" variant="outline" className="mt-3">
+                <Link href="/app/patients">Abrir pacientes</Link>
+              </Button>
             </div>
           ) : (
             plans.map((plan) => (
@@ -454,7 +458,7 @@ export function TreatmentPlansView({
                 key={plan.id}
                 type="button"
                 onClick={() => setSelectedId(plan.id)}
-                className={`w-full rounded-lg border p-3 text-left transition ${selectedId === plan.id ? "border-primary bg-primary/5" : "border-border bg-card hover:bg-muted/40"}`}
+                className={`w-full min-w-0 rounded-lg border p-3 text-left transition ${selectedId === plan.id ? "border-primary bg-primary/5" : "border-border bg-card hover:bg-muted/40"}`}
               >
                 <p className="font-semibold">{plan.title}</p>
                 <p className="mt-1 text-xs text-muted-foreground">
@@ -473,9 +477,9 @@ export function TreatmentPlansView({
         </aside>
 
         {selected ? (
-          <section className="space-y-3 rounded-lg border border-border bg-card p-4">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-              <div>
+          <section className="min-w-0 space-y-3 rounded-lg border border-border bg-card p-4">
+            <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="text-lg font-semibold tracking-[-0.03em]">{selected.title}</h3>
                   <span className={`status-pill ${planStatusPill(selected.status)}`}>
@@ -492,13 +496,13 @@ export function TreatmentPlansView({
               </div>
               <div className="flex flex-wrap gap-2">
                 {canManage && (
-                  <Button size="sm" variant="outline" className="rounded-lg" onClick={() => setEditingHeader((v) => !v)}>
+                  <Button size="sm" variant="outline" className="min-h-10 rounded-lg sm:min-h-8" onClick={() => setEditingHeader((v) => !v)}>
                     <Pencil className="mr-1 size-3.5" />
                     Editar
                   </Button>
                 )}
                 {canDelete && (
-                  <Button size="sm" variant="outline" className="rounded-lg text-destructive" onClick={deletePlan}>
+                  <Button size="sm" variant="outline" className="min-h-10 rounded-lg text-destructive sm:min-h-8" onClick={deletePlan}>
                     <Trash2 className="mr-1 size-3.5" />
                     Excluir
                   </Button>
@@ -521,26 +525,26 @@ export function TreatmentPlansView({
                     ))}
                   </select>
                 </label>
-                <Button className="rounded-lg sm:col-span-2" disabled={saving} onClick={saveHeader}>
+                <Button className="min-h-10 rounded-lg sm:col-span-2" disabled={saving} onClick={saveHeader}>
                   Salvar alterações
                 </Button>
               </div>
             )}
 
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="grid grid-cols-1 gap-2 min-[390px]:grid-cols-2 sm:grid-cols-4">
               <Metric label="Total" value={selected.summary.total} />
               <Metric label="Pendentes" value={selected.summary.planned} />
               <Metric label="Em andamento" value={selected.summary.inProgress} />
               <Metric label="Realizados" value={selected.summary.completed} />
             </div>
-            <div className="flex items-center gap-2">
-              <div className="h-1.5 min-w-[120px] flex-1 overflow-hidden rounded-full bg-muted">
+            <div className="flex min-w-0 items-center gap-2">
+              <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
                 <div
                   className="h-full rounded-full bg-primary"
                   style={{ width: `${selected.summary.progressPercent}%` }}
                 />
               </div>
-              <span className="text-[11px] font-medium tabular-nums text-muted-foreground">
+              <span className="shrink-0 text-[11px] font-medium tabular-nums text-muted-foreground">
                 {selected.summary.completed}/{selected.summary.total} · {selected.summary.progressPercent}%
               </span>
             </div>
@@ -555,7 +559,7 @@ export function TreatmentPlansView({
                   <div className="min-w-0 flex-1 rounded-lg border border-border/70 p-3">
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                       <div>
-                        <p className="font-medium">{item.title}</p>
+                        <p className="break-words font-medium">{item.title}</p>
                         <p className="mt-0.5 text-xs text-muted-foreground">
                           {item.teeth.length ? formatToothRefsCompact(item.teeth) : "Dente não informado"}
                           {item.code ? ` · ${item.code}` : ""}
@@ -583,6 +587,7 @@ export function TreatmentPlansView({
                         {canManage && !item.budgetItemId && (
                           <input
                             type="checkbox"
+                            className="size-5 accent-primary"
                             checked={selectedItems.includes(item.id)}
                             onChange={(e) =>
                               setSelectedItems((current) =>
@@ -596,17 +601,17 @@ export function TreatmentPlansView({
                         {canManage && item.status !== "COMPLETED" && item.status !== "CANCELLED" && (
                           <>
                             {item.status === "PLANNED" && (
-                              <Button size="sm" variant="outline" onClick={() => changeStatus(item, "IN_PROGRESS")}>
+                              <Button size="sm" variant="outline" className="min-h-10 sm:min-h-8" onClick={() => changeStatus(item, "IN_PROGRESS")}>
                                 Iniciar
                               </Button>
                             )}
                             {item.status === "IN_PROGRESS" && (
-                              <Button size="sm" variant="outline" onClick={() => changeStatus(item, "COMPLETED")}>
+                              <Button size="sm" variant="outline" className="min-h-10 sm:min-h-8" onClick={() => changeStatus(item, "COMPLETED")}>
                                 Concluir
                               </Button>
                             )}
                             {!item.budgetItemId && (
-                              <Button size="sm" variant="ghost" className="text-destructive" onClick={() => removeItem(item.id)}>
+                              <Button size="sm" variant="ghost" className="min-h-10 text-destructive sm:min-h-8" onClick={() => removeItem(item.id)}>
                                 Remover
                               </Button>
                             )}
@@ -620,13 +625,13 @@ export function TreatmentPlansView({
             </div>
 
             {canManage && selected.status !== "CANCELLED" && (
-              <div className="flex flex-wrap gap-2 border-t pt-4">
-                <Button variant="outline" className="rounded-lg" onClick={addItemToSelected}>
+              <div className="flex flex-col gap-2 border-t pt-4 sm:flex-row sm:flex-wrap">
+                <Button variant="outline" className="min-h-10 rounded-lg" onClick={addItemToSelected}>
                   <Plus className="mr-1 size-4" />
                   Adicionar procedimento
                 </Button>
                 {canCreateBudget && selectedItems.length > 0 && (
-                  <Button className="rounded-lg" disabled={saving} onClick={createBudget}>
+                  <Button className="min-h-10 rounded-lg" disabled={saving} onClick={createBudget}>
                     Criar orçamento ({selectedItems.length})
                   </Button>
                 )}
@@ -638,10 +643,10 @@ export function TreatmentPlansView({
                 <p className="font-medium">Orçamentos relacionados</p>
                 <ul className="mt-2 space-y-1.5">
                   {selected.budgets.map((budget) => (
-                    <li key={budget.id} className="flex items-center justify-between gap-2">
+                    <li key={budget.id} className="flex min-w-0 items-center justify-between gap-2">
                       <Link
                         href={`/app/patients/${selected.patient.id}?tab=orcamentos&budgetId=${budget.id}`}
-                        className="font-medium text-primary hover:underline"
+                        className="min-w-0 truncate font-medium text-primary hover:underline"
                       >
                         {budget.code} · {budget.title}
                       </Link>

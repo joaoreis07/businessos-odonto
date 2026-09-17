@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Plus, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, Search, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import {
@@ -26,6 +26,7 @@ export function AgendaToolbar({
   showWeekends,
   onShowWeekendsChange,
   onCreate,
+  onOpenFilters,
   title,
 }: {
   view: AgendaViewMode;
@@ -39,6 +40,7 @@ export function AgendaToolbar({
   showWeekends: boolean;
   onShowWeekendsChange: (value: boolean) => void;
   onCreate: () => void;
+  onOpenFilters?: () => void;
   title: string;
 }) {
   function shift(amount: number) {
@@ -50,7 +52,13 @@ export function AgendaToolbar({
   return (
     <div className="flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <Button type="button" variant="outline" size="sm" onClick={() => onAnchorChange(new Date())}>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="min-h-10 md:min-h-8"
+          onClick={() => onAnchorChange(new Date())}
+        >
           Hoje
         </Button>
         <div className="flex items-center rounded-lg border border-border bg-card">
@@ -58,7 +66,7 @@ export function AgendaToolbar({
             type="button"
             variant="ghost"
             size="icon"
-            className="size-8"
+            className="size-10 md:size-8"
             aria-label="Período anterior"
             onClick={() => shift(-1)}
           >
@@ -68,30 +76,30 @@ export function AgendaToolbar({
             type="button"
             variant="ghost"
             size="icon"
-            className="size-8"
+            className="size-10 md:size-8"
             aria-label="Próximo período"
             onClick={() => shift(1)}
           >
             <ChevronRight className="size-4" />
           </Button>
         </div>
-        <p className="text-sm font-semibold tracking-[-0.02em] text-foreground first-letter:uppercase">
+        <p className="min-w-0 flex-1 text-sm font-semibold tracking-[-0.02em] text-foreground first-letter:uppercase md:flex-none">
           {title}
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-[200px] flex-1 xl:max-w-xs xl:flex-none">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <div className="relative min-w-0 flex-1 basis-full sm:min-w-[200px] sm:basis-auto xl:max-w-xs xl:flex-none">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Buscar paciente ou procedimento"
-            className="h-8 pl-8 text-sm"
+            className="h-10 pl-8 text-sm md:h-8"
           />
         </div>
         <Select value={view} onValueChange={(v) => onViewChange(v as AgendaViewMode)}>
-          <SelectTrigger className="h-8 w-[118px]">
+          <SelectTrigger className="h-10 w-[min(100%,8.5rem)] md:h-8 md:w-[118px]">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -102,11 +110,26 @@ export function AgendaToolbar({
             <SelectItem value="list">Lista</SelectItem>
           </SelectContent>
         </Select>
+        {onOpenFilters ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="min-h-10 lg:hidden"
+            onClick={onOpenFilters}
+          >
+            <SlidersHorizontal className="size-4" />
+            Filtros
+          </Button>
+        ) : null}
         <Button
           type="button"
           size="sm"
           variant="outline"
-          className={cn(showWeekends && "border-primary/40 bg-brand-50 text-primary")}
+          className={cn(
+            "hidden min-h-10 md:inline-flex md:min-h-8",
+            showWeekends && "border-primary/40 bg-brand-50 text-primary",
+          )}
           onClick={() => onShowWeekendsChange(!showWeekends)}
         >
           Fins de semana
@@ -115,12 +138,15 @@ export function AgendaToolbar({
           type="button"
           size="sm"
           variant="outline"
-          className={cn(includeCanceled && "border-primary/40 bg-brand-50 text-primary")}
+          className={cn(
+            "hidden min-h-10 md:inline-flex md:min-h-8",
+            includeCanceled && "border-primary/40 bg-brand-50 text-primary",
+          )}
           onClick={() => onIncludeCanceledChange(!includeCanceled)}
         >
           Desmarcações
         </Button>
-        <Button type="button" size="sm" onClick={onCreate}>
+        <Button type="button" size="sm" className="min-h-10 md:min-h-8" onClick={onCreate}>
           <Plus className="size-4" />
           Nova consulta
         </Button>

@@ -100,7 +100,7 @@ export interface IAgendaRepository {
   softDeleteAppointment(companyId: string, id: string): Promise<void>;
   findOrCreatePatient(
     companyId: string,
-    input: { id?: string; name?: string; phone?: string; email?: string },
+    input: { id: string },
   ): Promise<Patient>;
   createBlock(
     companyId: string,

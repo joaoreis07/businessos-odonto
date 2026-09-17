@@ -12,7 +12,7 @@ export default async function ReciboPage({
   const receipt = await getPaymentReceipt(user.companyId, paymentId);
 
   return (
-    <main className="bos-receipt-page min-h-screen bg-zinc-100 px-4 py-8 text-zinc-900 print:bg-white print:p-0">
+    <main className="bos-receipt-page min-h-screen bg-zinc-100 px-3 py-6 text-zinc-900 sm:px-4 sm:py-8 print:bg-white print:p-0">
       <ReceiptDocument receipt={receipt} showActions />
     </main>
   );

@@ -8,12 +8,17 @@ import {
   Wallet,
 } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, Cell, Pie, PieChart, XAxis, YAxis } from "recharts";
+import { PageHeader } from "@/shared/components/page-header";
 import { SectionCard } from "@/shared/components/section-card";
 import { StatCard } from "@/shared/components/stat-card";
+import { Button } from "@/shared/components/ui/button";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/shared/components/ui/chart";
 import { cn } from "@/shared/lib/utils";
 import { STATUS_META } from "@/modules/agenda/utils/agenda.utils";
 import type { DashboardOverviewDTO } from "../dto/dashboard.dto";
+import { GettingStarted } from "@/modules/onboarding/components/getting-started";
+import type { OnboardingSnapshot } from "@/modules/onboarding/onboarding.types";
+import { greetingGivenName } from "@/shared/lib/display-name";
 
 const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -84,11 +89,23 @@ function appointmentLabel(status: string) {
 export function DashboardOverview({
   userName,
   data,
+  onboarding,
+  canManageAgenda,
+  canManagePatients,
+  canViewSettings,
+  canViewAgenda,
+  canViewPatients,
 }: {
   userName: string | null;
   data: DashboardOverviewDTO;
+  onboarding: OnboardingSnapshot;
+  canManageAgenda: boolean;
+  canManagePatients: boolean;
+  canViewSettings: boolean;
+  canViewAgenda: boolean;
+  canViewPatients: boolean;
 }) {
-  const firstName = userName?.trim().split(/\s+/)[0] || "usuário";
+  const firstName = greetingGivenName(userName);
   const chartConfig = {
     received: { label: "Recebimentos", color: "var(--primary)" },
   };
@@ -137,23 +154,29 @@ export function DashboardOverview({
   };
 
   return (
-    <div className="space-y-4">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <h2 className="text-[26px] font-semibold tracking-[-0.035em] text-foreground">
-            Olá, {firstName} 👋
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Aqui está o resumo de {data.companyName.trim()} hoje.
-          </p>
-        </div>
-        <span className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm font-medium text-foreground">
-          <CalendarDays className="size-4 text-primary" />
-          {todayLabel()}
-        </span>
-      </header>
+    <div className="min-w-0 space-y-4">
+      <PageHeader
+        title={`Olá, ${firstName} 👋`}
+        description={`Aqui está o resumo de ${data.companyName.trim()} hoje.`}
+        actions={
+          <span className="inline-flex min-h-9 shrink-0 items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5 text-sm font-medium text-foreground">
+            <CalendarDays className="size-4 shrink-0 text-primary" />
+            <span className="whitespace-normal sm:whitespace-nowrap">{todayLabel()}</span>
+          </span>
+        }
+      />
 
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <GettingStarted
+        snapshot={onboarding}
+        suggestedName={userName?.trim() || ""}
+        canManageAgenda={canManageAgenda}
+        canManagePatients={canManagePatients}
+        canViewSettings={canViewSettings}
+        canViewAgenda={canViewAgenda}
+        canViewPatients={canViewPatients}
+      />
+
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label="Pacientes cadastrados"
           value={data.kpis.patients == null ? "—" : String(data.kpis.patients)}
@@ -216,8 +239,9 @@ export function DashboardOverview({
         />
       </section>
 
-      <section className="grid gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+      <section className="grid gap-3 md:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <SectionCard
+          className="min-w-0 md:col-span-2 lg:col-span-1"
           title="Recebimentos"
           description="Valores realmente recebidos nos últimos 6 meses."
           action={
@@ -235,20 +259,21 @@ export function DashboardOverview({
               Ainda não há recebimentos registrados.
             </p>
           ) : (
-            <ChartContainer config={chartConfig} className="aspect-auto h-52 w-full">
-              <AreaChart data={data.monthlySeries} margin={{ left: 4, right: 16, top: 8 }}>
+            <ChartContainer config={chartConfig} className="aspect-auto h-56 w-full min-w-0 sm:h-52">
+              <AreaChart data={data.monthlySeries} margin={{ left: 0, right: 8, top: 8 }}>
                 <CartesianGrid vertical={false} stroke="var(--border)" />
                 <XAxis
                   dataKey="month"
                   tickLine={false}
                   axisLine={false}
                   tickMargin={8}
+                  minTickGap={12}
                   className="text-xs"
                 />
                 <YAxis
                   tickLine={false}
                   axisLine={false}
-                  width={64}
+                  width={52}
                   className="text-xs"
                   tickFormatter={(value: number) =>
                     value >= 1000
@@ -272,7 +297,7 @@ export function DashboardOverview({
           )}
         </SectionCard>
 
-        <SectionCard title="Top procedimentos">
+        <SectionCard className="min-w-0" title="Top procedimentos">
           {data.topProcedures.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nenhum procedimento registrado ainda.</p>
           ) : (
@@ -302,7 +327,7 @@ export function DashboardOverview({
           )}
         </SectionCard>
 
-        <SectionCard title="Consultas da semana" description={`${weekTotal} no total`}>
+        <SectionCard className="min-w-0" title="Consultas da semana" description={`${weekTotal} no total`}>
           <ul className="space-y-2">
             {weekByDay.map((day) => (
               <li key={day.label} className="flex items-center gap-3">
@@ -324,21 +349,27 @@ export function DashboardOverview({
         </SectionCard>
       </section>
 
-      <section className="grid gap-3 lg:grid-cols-3">
+      <section className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
         <SectionCard
+          className="min-w-0"
           title="Agenda de hoje"
           footerHref={data.kpis.appointmentsToday == null ? undefined : "/app/agenda"}
           footerLabel="Ver agenda completa"
         >
           {data.todayAppointments.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nenhuma consulta agendada para hoje.</p>
+            <div className="space-y-3">
+              <p className="text-sm text-muted-foreground">Nenhuma consulta agendada para hoje.</p>
+              <Button asChild size="sm" variant="outline">
+                <Link href="/app/agenda">Abrir agenda</Link>
+              </Button>
+            </div>
           ) : (
             <ul className="-mx-1 space-y-0.5">
               {data.todayAppointments.map((item) => (
                 <li key={item.id}>
                   <Link
                     href="/app/agenda"
-                    className="flex items-center gap-3 rounded-lg px-2 py-2 transition hover:bg-muted"
+                    className="flex min-h-11 items-center gap-3 rounded-lg px-2 py-2 transition hover:bg-muted"
                   >
                     <span className="w-11 shrink-0 text-sm font-semibold tabular-nums text-primary">
                       {formatTime(item.startsAt)}
@@ -351,7 +382,7 @@ export function DashboardOverview({
                         {item.procedure || "Consulta"} · {item.professionalName}
                       </span>
                     </span>
-                    <span className={cn("status-pill", appointmentTone(item.status))}>
+                    <span className={cn("status-pill shrink-0", appointmentTone(item.status))}>
                       {appointmentLabel(item.status)}
                     </span>
                   </Link>
@@ -362,6 +393,7 @@ export function DashboardOverview({
         </SectionCard>
 
         <SectionCard
+          className="min-w-0"
           title="Resumo financeiro (mês)"
           footerHref={data.financeSummary ? "/app/finance" : undefined}
           footerLabel="Ver detalhes financeiros"
@@ -374,7 +406,7 @@ export function DashboardOverview({
             <p className="text-sm text-muted-foreground">Nenhum lançamento financeiro ainda.</p>
           ) : (
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-              <div className="relative mx-auto size-[148px] shrink-0">
+              <div className="relative mx-auto size-[148px] shrink-0 sm:mx-0">
                 <ChartContainer
                   config={financeConfig}
                   className="aspect-square !aspect-square size-[148px]"
@@ -440,6 +472,7 @@ export function DashboardOverview({
         </SectionCard>
 
         <SectionCard
+          className="min-w-0 md:col-span-2 lg:col-span-1"
           title="Orçamentos pendentes"
           footerHref={data.kpis.openBudgets == null ? undefined : "/app/budgets"}
           footerLabel="Ver todos orçamentos"
@@ -449,14 +482,19 @@ export function DashboardOverview({
               Sem permissão para visualizar orçamentos.
             </p>
           ) : data.pendingBudgets.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nenhum orçamento pendente.</p>
+            <div className="space-y-3">
+              <p className="text-sm text-muted-foreground">Nenhum orçamento pendente.</p>
+              <Button asChild size="sm" variant="outline">
+                <Link href="/app/budgets">Abrir orçamentos</Link>
+              </Button>
+            </div>
           ) : (
             <ul className="-mx-1 space-y-0.5">
               {data.pendingBudgets.map((budget) => (
                 <li key={budget.id}>
                   <Link
                     href={`/app/budgets?patientId=${budget.patientId}&edit=${budget.id}`}
-                    className="flex items-center gap-3 rounded-lg px-2 py-2 transition hover:bg-muted"
+                    className="flex min-h-11 items-center gap-3 rounded-lg px-2 py-2 transition hover:bg-muted"
                   >
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium text-foreground">

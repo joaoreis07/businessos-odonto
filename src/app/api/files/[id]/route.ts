@@ -40,8 +40,8 @@ export async function GET(
     );
     headers.set("Cache-Control", "private, no-store");
     return new NextResponse(new Uint8Array(data), { status: 200, headers });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "Arquivo não encontrado";
-    return NextResponse.json({ error: message }, { status: 404 });
+  } catch {
+    console.error("[files] leitura recusada");
+    return NextResponse.json({ error: "Arquivo não encontrado" }, { status: 404 });
   }
 }

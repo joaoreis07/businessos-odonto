@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { FeatureKey, Plan, Role } from "@prisma/client";
-import { ChevronsUpDown, Menu, Shield, X } from "lucide-react";
+import { ChevronsUpDown, Menu, Shield } from "lucide-react";
 import { Brand } from "@/shared/components/brand";
 import { Avatar, AvatarFallback } from "@/shared/components/ui/avatar";
+import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/shared/components/ui/sheet";
 import { hasPermission } from "@/shared/lib/rbac";
 import { cn } from "@/shared/lib/utils";
 import { ROLE_LABELS } from "../labels";
@@ -16,15 +17,17 @@ function NavLinks({
   role,
   flags,
   onNavigate,
+  touch = false,
 }: {
   role: Role;
   flags: Record<FeatureKey, boolean>;
   onNavigate?: () => void;
+  touch?: boolean;
 }) {
   const pathname = usePathname();
 
   return (
-    <nav className="mt-7 flex flex-1 flex-col gap-0.5 overflow-y-auto">
+    <nav className="mt-7 flex flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain">
       {APP_NAV_GROUPS.flatMap((group) =>
         group.items.filter((item) => {
           if (!hasPermission(role, item.permission)) return false;
@@ -43,7 +46,8 @@ function NavLinks({
             href={href}
             onClick={onNavigate}
             className={cn(
-              "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
+              "flex items-center gap-3 rounded-lg px-3 text-sm transition-colors",
+              touch ? "min-h-11 py-2.5" : "py-2",
               active
                 ? "bg-primary font-semibold text-white shadow-sm"
                 : "text-sidebar-foreground hover:bg-white/[0.07] hover:text-white",
@@ -71,7 +75,7 @@ function SidebarFooter({
     <div className="mt-auto pt-3">
       <Link
         href="/app/profile"
-        className="flex items-center gap-3 rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 py-2.5 transition hover:bg-white/[0.08]"
+        className="flex min-h-11 items-center gap-3 rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 py-2.5 transition hover:bg-white/[0.08]"
       >
         <Avatar className="size-9">
           <AvatarFallback className="bg-primary text-xs font-semibold text-white">
@@ -87,6 +91,34 @@ function SidebarFooter({
         <ChevronsUpDown className="size-3.5 shrink-0 text-sidebar-foreground" />
       </Link>
     </div>
+  );
+}
+
+function PlatformLink({
+  onNavigate,
+  touch = false,
+}: {
+  onNavigate?: () => void;
+  touch?: boolean;
+}) {
+  const pathname = usePathname();
+  const active = pathname.startsWith("/platform");
+
+  return (
+    <Link
+      href="/platform"
+      onClick={onNavigate}
+      className={cn(
+        "mt-3 flex items-center gap-3 rounded-lg px-3 text-sm transition-colors",
+        touch ? "min-h-11 py-2.5" : "py-2.5",
+        active
+          ? "bg-primary font-semibold text-white shadow-sm"
+          : "text-sidebar-foreground hover:bg-white/[0.07] hover:text-white",
+      )}
+    >
+      <Shield className="size-[18px] shrink-0" strokeWidth={1.75} />
+      Plataforma
+    </Link>
   );
 }
 
@@ -112,15 +144,7 @@ export function AppSidebar({
         <Brand light />
       </div>
       <NavLinks role={role} flags={flags} />
-      {isPlatformAdmin ? (
-        <Link
-          href="/platform"
-          className="mt-3 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-sidebar-foreground hover:bg-white/[0.07] hover:text-white"
-        >
-          <Shield className="size-[18px] shrink-0" strokeWidth={1.75} />
-          Plataforma
-        </Link>
-      ) : null}
+      {isPlatformAdmin ? <PlatformLink /> : null}
       <SidebarFooter userInitials={userInitials} userName={userName} role={role} />
     </aside>
   );
@@ -144,52 +168,48 @@ export function MobileNav({
   const [open, setOpen] = useState(false);
   void plan;
 
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="grid size-9 place-items-center rounded-lg text-muted-foreground transition hover:bg-muted hover:text-foreground lg:hidden"
-        aria-label="Abrir menu"
-      >
-        <Menu className="size-5" />
-      </button>
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 1024px)");
+    const closeOnDesktop = () => {
+      if (media.matches) setOpen(false);
+    };
+    media.addEventListener("change", closeOnDesktop);
+    return () => media.removeEventListener("change", closeOnDesktop);
+  }, []);
 
-      {open && (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <button
-            type="button"
-            className="absolute inset-0 bg-navy/50"
-            aria-label="Fechar menu"
-            onClick={() => setOpen(false)}
-          />
-          <aside className="absolute inset-y-0 left-0 flex w-72 flex-col bg-sidebar px-3 py-5 text-sidebar-foreground shadow-2xl">
-            <div className="mb-2 flex items-center justify-between px-2">
-              <Brand light />
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                className="grid size-8 place-items-center rounded-lg text-sidebar-foreground hover:bg-white/[0.07] hover:text-white"
-                aria-label="Fechar"
-              >
-                <X className="size-4" />
-              </button>
-            </div>
-            <NavLinks role={role} flags={flags} onNavigate={() => setOpen(false)} />
-            {isPlatformAdmin ? (
-              <Link
-                href="/platform"
-                onClick={() => setOpen(false)}
-                className="mt-3 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-sidebar-foreground hover:bg-white/[0.07] hover:text-white"
-              >
-                <Shield className="size-[18px] shrink-0" strokeWidth={1.75} />
-                Plataforma
-              </Link>
-            ) : null}
-            <SidebarFooter userInitials={userInitials} userName={userName} role={role} />
-          </aside>
+  function close() {
+    setOpen(false);
+  }
+
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger asChild>
+        <button
+          type="button"
+          className="grid size-10 shrink-0 place-items-center rounded-lg text-muted-foreground outline-none transition hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
+          aria-label="Abrir menu"
+          aria-expanded={open}
+        >
+          <Menu className="size-5" />
+        </button>
+      </SheetTrigger>
+      <SheetContent
+        side="left"
+        className="flex w-[min(18.5rem,calc(100vw-2.5rem))] flex-col gap-0 border-sidebar-border bg-sidebar p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-sidebar-foreground sm:max-w-[18.5rem] [&>[data-slot=sheet-close]]:text-sidebar-foreground [&>[data-slot=sheet-close]]:hover:bg-white/[0.07]"
+      >
+        <SheetTitle className="sr-only">Menu de navegação</SheetTitle>
+        <SheetDescription className="sr-only">
+          Acesse as páginas principais da clínica.
+        </SheetDescription>
+        <div className="mb-1 flex items-center px-2 pr-12">
+          <Brand light />
         </div>
-      )}
-    </>
+        <NavLinks role={role} flags={flags} onNavigate={close} touch />
+        {isPlatformAdmin ? <PlatformLink onNavigate={close} touch /> : null}
+        <div onClick={close}>
+          <SidebarFooter userInitials={userInitials} userName={userName} role={role} />
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 }

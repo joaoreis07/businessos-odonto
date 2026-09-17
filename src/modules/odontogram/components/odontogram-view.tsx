@@ -237,26 +237,26 @@ export function OdontogramView({
   }
 
   return (
-    <div className="space-y-3">
-      <header className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+    <div className="min-w-0 space-y-3">
+      <header className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         {embedded ? (
           <p className="text-sm text-muted-foreground">
             Odontograma FDI · versão clínica {odontogram.version}
           </p>
         ) : (
-          <div>
+          <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
               Odontograma clínico
             </p>
-            <h2 className="mt-1 text-[26px] font-semibold tracking-[-0.035em]">
+            <h2 className="mt-1 text-[22px] font-semibold tracking-[-0.035em] sm:text-[26px]">
               {odontogram.patient.preferredName || odontogram.patient.name}
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">FDI · versão clínica {odontogram.version}</p>
           </div>
         )}
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex min-w-0 flex-col gap-2">
           <div
-            className="flex gap-0.5 rounded-lg border border-border bg-card p-0.5"
+            className="flex w-full gap-0.5 rounded-lg border border-border bg-card p-0.5 sm:w-auto"
             role="group"
             aria-label="Visualização da dentição"
           >
@@ -271,7 +271,7 @@ export function OdontogramView({
                 key={value}
                 type="button"
                 onClick={() => setDentition(value)}
-                className={`rounded-md px-2.5 py-1 text-[12px] font-medium transition ${
+                className={`min-h-10 flex-1 rounded-md px-2.5 text-[12px] font-medium transition sm:min-h-8 sm:flex-none ${
                   dentition === value
                     ? "bg-primary text-primary-foreground"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -281,18 +281,18 @@ export function OdontogramView({
               </button>
             ))}
           </div>
-          {canManage && (
-            <>
+          {canManage ? (
+            <div className="flex flex-wrap items-center gap-1.5">
               {selectedProcedureIds.length > 0 && (
                 <>
-                  <Button asChild type="button" variant="outline" size="sm">
+                  <Button asChild type="button" variant="outline" size="sm" className="min-h-10 sm:min-h-8">
                     <Link
                       href={`/app/treatment-plans?patientId=${odontogram.patient.id}&procedureIds=${selectedProcedureIds.join(",")}`}
                     >
                       Adicionar ao plano
                     </Link>
                   </Button>
-                  <Button asChild type="button" variant="outline" size="sm">
+                  <Button asChild type="button" variant="outline" size="sm" className="min-h-10 sm:min-h-8">
                     <Link
                       href={`/app/budgets?patientId=${odontogram.patient.id}&teeth=${selectedNumbers.join(",")}&procedureIds=${selectedProcedureIds.join(",")}`}
                     >
@@ -305,6 +305,7 @@ export function OdontogramView({
                 type="button"
                 variant="outline"
                 size="sm"
+                className="min-h-10 sm:min-h-8"
                 disabled={draft.length === 0}
                 onClick={() => setDraft((current) => current.slice(0, -1))}
               >
@@ -317,6 +318,7 @@ export function OdontogramView({
                     type="button"
                     variant="outline"
                     size="sm"
+                    className="min-h-10 sm:min-h-8"
                     disabled={draft.length === 0}
                   >
                     <RotateCcw className="size-3.5" />
@@ -339,14 +341,15 @@ export function OdontogramView({
               <Button
                 type="button"
                 size="sm"
+                className="min-h-10 sm:min-h-8"
                 disabled={draft.length === 0 || saving}
                 onClick={save}
               >
                 <Save className="size-3.5" />
                 {saving ? "Salvando..." : `Salvar${draft.length ? ` (${draft.length})` : ""}`}
               </Button>
-            </>
-          )}
+            </div>
+          ) : null}
         </div>
       </header>
 
@@ -358,26 +361,26 @@ export function OdontogramView({
 
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="self-center text-[11px] font-medium text-muted-foreground">Selecionar</span>
-        <Button type="button" variant="outline" size="sm" onClick={() => selectRegion("upper")}>
+        <Button type="button" variant="outline" size="sm" className="min-h-10 sm:min-h-8" onClick={() => selectRegion("upper")}>
           Superior
         </Button>
-        <Button type="button" variant="outline" size="sm" onClick={() => selectRegion("lower")}>
+        <Button type="button" variant="outline" size="sm" className="min-h-10 sm:min-h-8" onClick={() => selectRegion("lower")}>
           Inferior
         </Button>
-        <Button type="button" variant="outline" size="sm" onClick={() => selectRegion("left")}>
+        <Button type="button" variant="outline" size="sm" className="min-h-10 sm:min-h-8" onClick={() => selectRegion("left")}>
           Esquerda
         </Button>
-        <Button type="button" variant="outline" size="sm" onClick={() => selectRegion("right")}>
+        <Button type="button" variant="outline" size="sm" className="min-h-10 sm:min-h-8" onClick={() => selectRegion("right")}>
           Direita
         </Button>
         {selected.length > 0 ? (
-          <Button type="button" variant="ghost" size="sm" onClick={() => setSelected([])}>
+          <Button type="button" variant="ghost" size="sm" className="min-h-10 sm:min-h-8" onClick={() => setSelected([])}>
             Limpar
           </Button>
         ) : null}
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(280px,340px)]">
+      <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(280px,340px)]">
         <OdontogramCanvas
           teeth={displayTeeth}
           dentition={dentition}

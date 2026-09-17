@@ -40,6 +40,7 @@ import {
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
 import type { BudgetDTO, BudgetEditorDataDTO } from "../dto/budget.dto";
+import { BUDGET_VALIDITY_UNSET } from "../utils/budget-status";
 
 export type BudgetDraftItem = {
   procedureId: string | null;
@@ -58,7 +59,7 @@ const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL
 
 const FIELD = "grid gap-1 text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground";
 const CONTROL =
-  "h-9 w-full rounded-lg border border-input bg-card px-2.5 text-sm font-medium text-foreground outline-none transition focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30";
+  "h-10 w-full rounded-lg border border-input bg-card px-2.5 text-sm font-medium text-foreground outline-none transition focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30 md:h-9";
 
 function emptyChart(): OdontogramToothDTO[] {
   return ALL_FDI_TEETH.map((number) => ({
@@ -273,30 +274,32 @@ export function BudgetEditorScreen({
   }
 
   return (
-    <div className="flex h-[100dvh] flex-col overflow-hidden bg-background">
-      <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border bg-card px-3 lg:px-4">
-        <Button type="button" variant="ghost" size="icon" className="size-8" aria-label="Voltar" onClick={onCancel}>
+    <div className="flex h-[100dvh] min-w-0 flex-col overflow-hidden bg-background">
+      <header className="flex min-h-12 shrink-0 flex-wrap items-center gap-2 border-b border-border bg-card px-3 py-1.5 lg:px-4">
+        <Button type="button" variant="ghost" size="icon" className="size-10 sm:size-8" aria-label="Voltar" onClick={onCancel}>
           <ArrowLeft className="size-4" />
         </Button>
-        <h1 className="text-[15px] font-semibold tracking-[-0.02em] text-foreground">
+        <h1 className="min-w-0 flex-1 truncate text-[15px] font-semibold tracking-[-0.02em] text-foreground">
           {editingBudget ? "Editar orçamento" : "Novo orçamento"}
         </h1>
         <div className="ml-auto flex items-center gap-0.5">
-          <Button type="button" variant="ghost" size="sm" className="h-8 gap-1.5 px-2.5 text-foreground" onClick={() => toast.info("Salve o orçamento para visualizar a proposta.")}>
-            <Eye className="size-3.5" />
-            Visualizar
-          </Button>
-          <Button type="button" variant="ghost" size="sm" className="h-8 gap-1.5 px-2.5 text-foreground" onClick={() => window.print()}>
-            <Printer className="size-3.5" />
-            Imprimir
-          </Button>
-          <Button type="button" variant="ghost" size="sm" className="h-8 gap-1.5 px-2.5 text-foreground" disabled={!editingBudget} onClick={onSend}>
-            <Send className="size-3.5" />
-            Enviar
-          </Button>
+          <div className="hidden items-center gap-0.5 md:flex">
+            <Button type="button" variant="ghost" size="sm" className="h-8 gap-1.5 px-2.5 text-foreground" onClick={() => toast.info("Salve o orçamento para visualizar a proposta.")}>
+              <Eye className="size-3.5" />
+              Visualizar
+            </Button>
+            <Button type="button" variant="ghost" size="sm" className="h-8 gap-1.5 px-2.5 text-foreground" onClick={() => window.print()}>
+              <Printer className="size-3.5" />
+              Imprimir
+            </Button>
+            <Button type="button" variant="ghost" size="sm" className="h-8 gap-1.5 px-2.5 text-foreground" disabled={!editingBudget} onClick={onSend}>
+              <Send className="size-3.5" />
+              Enviar
+            </Button>
+          </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button type="button" variant="ghost" size="sm" className="h-8 gap-1.5 px-2.5">
+              <Button type="button" variant="ghost" size="sm" className="min-h-10 gap-1.5 px-2.5 sm:h-8 sm:min-h-8">
                 <MoreVertical className="size-3.5" />
                 Mais
               </Button>
@@ -309,10 +312,19 @@ export function BudgetEditorScreen({
                 <input value={title} onChange={(e) => onTitleChange(e.target.value)} className={CONTROL} />
               </div>
               <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => toast.info("Salve o orçamento para visualizar a proposta.")}>
+                <Eye className="size-3.5" />
+                Visualizar
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => window.print()}>
+                <Printer className="size-3.5" />
+                Imprimir
+              </DropdownMenuItem>
               <DropdownMenuItem disabled={!canPersist} onClick={onSave}>
                 Salvar rascunho
               </DropdownMenuItem>
               <DropdownMenuItem disabled={!editingBudget} onClick={onSend}>
+                <Send className="size-3.5" />
                 Enviar orçamento
               </DropdownMenuItem>
               <DropdownMenuSeparator />
@@ -324,8 +336,8 @@ export function BudgetEditorScreen({
         </div>
       </header>
 
-      <div className="flex min-h-0 flex-1 flex-col xl:flex-row">
-        <div className="min-w-0 flex-1 space-y-2.5 overflow-y-auto p-3">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain xl:flex-row xl:overflow-hidden">
+        <div className="min-w-0 flex-1 space-y-2.5 p-3 xl:overflow-y-auto">
           <section className="grid gap-2 md:grid-cols-3">
             <label className={FIELD}>
               Clínica
@@ -377,7 +389,7 @@ export function BudgetEditorScreen({
             </label>
           </div>
 
-          <section className="surface-card p-2.5">
+          <section className="surface-card min-w-0 p-2.5">
             <div className="space-y-2.5">
               <label className={FIELD}>
                 Procedimento
@@ -449,7 +461,7 @@ export function BudgetEditorScreen({
               {draft.toothRefs.some((tooth) => tooth.surfaces.length > 0) ? (
                 <p className="text-xs text-muted-foreground">Faces: {formatToothRefs(draft.toothRefs)}</p>
               ) : null}
-              <div className="flex items-center gap-3">
+              <div className="flex flex-col gap-3 md:flex-row md:items-center">
                 <div className="min-w-0 flex-1">
                   <OdontogramCanvas
                     teeth={displayTeeth}
@@ -472,7 +484,7 @@ export function BudgetEditorScreen({
                 </div>
                 <Button
                   type="button"
-                  className="h-[7.25rem] w-[5.5rem] shrink-0 flex-col gap-1 rounded-lg self-center"
+                  className="h-11 w-full shrink-0 flex-col gap-1 rounded-lg md:h-[7.25rem] md:w-[5.5rem] md:self-center"
                   disabled={!canManage}
                   onClick={addDraft}
                 >
@@ -483,7 +495,7 @@ export function BudgetEditorScreen({
             </div>
           </section>
 
-          <section className="surface-card overflow-hidden">
+          <section className="surface-card min-w-0 overflow-hidden">
             <div className="flex items-center justify-between border-b border-border px-3 py-2">
               <h2 className="text-sm font-semibold text-foreground">Procedimentos adicionados</h2>
               <span className="text-xs text-muted-foreground">{items.length} item(ns)</span>
@@ -493,8 +505,8 @@ export function BudgetEditorScreen({
                 Nenhum procedimento adicionado.
               </p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
+              <div className="min-w-0 overflow-x-auto overscroll-x-contain [scrollbar-width:thin]">
+                <table className="w-full min-w-[44rem] text-sm">
                   <thead>
                     <tr className="text-left text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
                       <th className="px-3 py-2 font-medium">Procedimento</th>
@@ -524,7 +536,7 @@ export function BudgetEditorScreen({
                             min="0.01"
                             value={item.quantity}
                             onChange={(e) => updateItem(index, { quantity: Number(e.target.value) })}
-                            className="h-8 w-16 rounded-md border border-input bg-card px-2 text-sm"
+                            className="h-10 w-16 rounded-md border border-input bg-card px-2 text-sm md:h-8"
                           />
                         </td>
                         <td className="px-3 py-2">
@@ -534,7 +546,7 @@ export function BudgetEditorScreen({
                             step="0.01"
                             value={item.unitPrice}
                             onChange={(e) => updateItem(index, { unitPrice: Number(e.target.value) })}
-                            className="h-8 w-24 rounded-md border border-input bg-card px-2 text-sm"
+                            className="h-10 w-24 rounded-md border border-input bg-card px-2 text-sm md:h-8"
                           />
                         </td>
                         <td className="px-3 py-2">
@@ -544,7 +556,7 @@ export function BudgetEditorScreen({
                             step="0.01"
                             value={item.discount}
                             onChange={(e) => updateItem(index, { discount: Number(e.target.value) })}
-                            className="h-8 w-20 rounded-md border border-input bg-card px-2 text-sm"
+                            className="h-10 w-20 rounded-md border border-input bg-card px-2 text-sm md:h-8"
                           />
                         </td>
                         <td className="px-3 py-2 text-right font-semibold text-foreground">
@@ -553,7 +565,7 @@ export function BudgetEditorScreen({
                         <td className="px-2 py-2">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button type="button" variant="ghost" size="icon" className="size-8" aria-label="Ações do item">
+                              <Button type="button" variant="ghost" size="icon" className="size-10 md:size-8" aria-label="Ações do item">
                                 <EllipsisVertical className="size-4" />
                               </Button>
                             </DropdownMenuTrigger>
@@ -573,36 +585,36 @@ export function BudgetEditorScreen({
                 </table>
               </div>
             )}
-            <div className="flex flex-wrap gap-2 border-t border-border px-3 py-2">
-              <Button type="button" variant="outline" size="sm" onClick={addDraft}>
+            <div className="flex flex-col gap-2 border-t border-border px-3 py-2 sm:flex-row sm:flex-wrap">
+              <Button type="button" variant="outline" size="sm" className="min-h-10 sm:min-h-8" onClick={addDraft}>
                 <Plus className="size-3.5" />
                 Adicionar procedimento
               </Button>
-              <Button type="button" variant="outline" size="sm" onClick={() => document.querySelector<HTMLInputElement>("input[placeholder='Adicionar observações (opcional)']")?.focus()}>
+              <Button type="button" variant="outline" size="sm" className="min-h-10 sm:min-h-8" onClick={() => document.querySelector<HTMLInputElement>("input[placeholder='Adicionar observações (opcional)']")?.focus()}>
                 Adicionar observação
               </Button>
             </div>
           </section>
 
-          <div className="flex flex-wrap justify-center gap-2 pb-2">
-            <Button type="button" variant="outline" size="sm" onClick={() => window.print()}>
+          <div className="flex flex-col gap-2 pb-2 sm:flex-row sm:flex-wrap sm:justify-center">
+            <Button type="button" variant="outline" size="sm" className="min-h-10 sm:min-h-8" onClick={() => window.print()}>
               Imprimir orçamento
             </Button>
-            <Button type="button" variant="outline" size="sm" onClick={() => toast.info("Salve o orçamento para duplicá-lo.")}>
+            <Button type="button" variant="outline" size="sm" className="min-h-10 sm:min-h-8" disabled title="Duplicação de orçamento ainda não está disponível.">
               <Copy className="size-3.5" />
               Duplicar orçamento
             </Button>
-            <Button type="button" variant="outline" size="sm" className="border-destructive/40 text-destructive hover:bg-destructive/10" onClick={onCancelBudget}>
+            <Button type="button" variant="outline" size="sm" className="min-h-10 border-destructive/40 text-destructive hover:bg-destructive/10 sm:min-h-8" onClick={onCancelBudget}>
               Cancelar orçamento
             </Button>
           </div>
         </div>
 
-        <aside className="flex w-full shrink-0 flex-col border-t border-border bg-card xl:h-full xl:w-[320px] xl:border-l xl:border-t-0">
+        <aside className="flex w-full shrink-0 flex-col border-t border-border bg-card xl:h-full xl:w-[320px] xl:overflow-hidden xl:border-l xl:border-t-0">
           <div className="flex min-h-0 flex-1 flex-col p-3">
-            <div className="flex shrink-0 items-center justify-between">
+            <div className="flex shrink-0 items-center justify-between gap-2">
               <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-foreground">Orçamento</h2>
-              <div className="flex gap-0.5">
+              <div className="hidden gap-0.5 xl:flex">
                 <Button type="button" variant="ghost" size="icon" className="size-7" aria-label="Visualizar" onClick={() => toast.info("Salve o orçamento para visualizar a proposta.")}>
                   <Eye className="size-3.5" />
                 </Button>
@@ -616,7 +628,7 @@ export function BudgetEditorScreen({
             </div>
             <p className="mt-0.5 shrink-0 text-xs text-muted-foreground">{selectedPatient?.name ?? "Selecione um paciente"}</p>
 
-            <div className="mt-3 min-h-0 flex-1 space-y-2 overflow-y-auto">
+            <div className="mt-3 min-h-0 flex-1 space-y-2 xl:overflow-y-auto">
               {items.length === 0 ? (
                 <p className="rounded-lg border border-dashed border-border px-3 py-3 text-sm text-muted-foreground">
                   Nenhum procedimento selecionado.
@@ -643,7 +655,7 @@ export function BudgetEditorScreen({
             </div>
 
             <div className="mt-3 shrink-0 space-y-2.5 border-t border-border pt-3">
-              <div className="flex items-end justify-between">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                   <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
                     Total {selectedTable}
@@ -652,7 +664,7 @@ export function BudgetEditorScreen({
                     {money.format(total)}
                   </p>
                 </div>
-                <label className="grid gap-1 text-[11px] text-muted-foreground">
+                <label className="grid w-full gap-1 text-[11px] text-muted-foreground sm:w-auto">
                   Desconto
                   <input
                     type="number"
@@ -660,12 +672,12 @@ export function BudgetEditorScreen({
                     step="0.01"
                     value={discount}
                     onChange={(e) => onDiscountChange(Number(e.target.value))}
-                    className="h-8 w-20 rounded-md border border-input bg-card px-2 text-sm text-foreground"
+                    className="h-10 w-full rounded-md border border-input bg-card px-2 text-sm text-foreground sm:h-8 sm:w-24"
                   />
                 </label>
               </div>
               <p className="text-[11px] text-muted-foreground">Subtotal {money.format(subtotal)}</p>
-              <p className="text-[11px] text-muted-foreground">Validade não cadastrada · {selectedTable}</p>
+              <p className="text-[11px] text-muted-foreground">{BUDGET_VALIDITY_UNSET} · {selectedTable}</p>
               <button
                 type="button"
                 className="inline-flex items-center gap-1 text-sm font-medium text-destructive hover:underline"

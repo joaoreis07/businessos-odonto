@@ -7,6 +7,12 @@ import { Cake, UserMinus, UserPlus, Users } from "lucide-react";
 import { PageSkeleton } from "@/shared/components/page-skeleton";
 import { StatCard } from "@/shared/components/stat-card";
 import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+} from "@/shared/components/ui/sheet";
+import {
   getPatientListKpisAction,
   getPatientQuotaAction,
   listPatientsAction,
@@ -63,6 +69,7 @@ export function PatientsView({
     returnAlert: 0,
   });
   const [quota, setQuota] = useState<PatientQuotaDTO | null>(null);
+  const [isDesktop, setIsDesktop] = useState(false);
   const [, startTransition] = useTransition();
 
   const extraFilterCount = [
@@ -127,6 +134,14 @@ export function PatientsView({
   }, [load]);
 
   useEffect(() => {
+    const media = window.matchMedia("(min-width: 1024px)");
+    const sync = () => setIsDesktop(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
     void getPatientListKpisAction().then((result) => {
       if (result.success) setKpis(result.data);
     });
@@ -159,6 +174,58 @@ export function PatientsView({
       ? Math.round(((kpis.newThisMonth - kpis.newLastMonth) / kpis.newLastMonth) * 100)
       : null;
 
+  const filterProps = {
+    status,
+    onStatusChange: (value: PatientStatusFilter) => {
+      resetPage();
+      setStatus(value);
+    },
+    city,
+    onCityChange: (value: string) => {
+      resetPage();
+      setCity(value);
+    },
+    insurance,
+    onInsuranceChange: (value: string) => {
+      resetPage();
+      setInsurance(value);
+    },
+    hasUpcoming,
+    onHasUpcomingChange: (value: boolean) => {
+      resetPage();
+      setHasUpcoming(value);
+    },
+    missingReturn,
+    onMissingReturnChange: (value: boolean) => {
+      resetPage();
+      setMissingReturn(value);
+    },
+    createdThisMonth,
+    onCreatedThisMonthChange: (value: boolean) => {
+      resetPage();
+      setCreatedThisMonth(value);
+      if (value) setBirthdayThisMonth(false);
+    },
+    birthdayThisMonth,
+    onBirthdayThisMonthChange: (value: boolean) => {
+      resetPage();
+      setBirthdayThisMonth(value);
+      if (value) {
+        setCreatedThisMonth(false);
+        setStatus("ALL");
+      }
+    },
+    sort,
+    onSortChange: (value: PatientListSort) => {
+      resetPage();
+      setSort(value);
+    },
+    cities,
+    insurances,
+    onClear: clearFilters,
+    canClear: extraFilterCount > 0,
+  };
+
   if (loading) return <PageSkeleton />;
 
   return (
@@ -185,7 +252,7 @@ export function PatientsView({
         extraFilterCount={extraFilterCount}
       />
 
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label="Total de pacientes"
           value={String(kpis.all)}
@@ -266,58 +333,23 @@ export function PatientsView({
       </section>
 
       {filtersOpen ? (
-        <PatientFilters
-          status={status}
-          onStatusChange={(value) => {
-            resetPage();
-            setStatus(value);
-          }}
-          city={city}
-          onCityChange={(value) => {
-            resetPage();
-            setCity(value);
-          }}
-          insurance={insurance}
-          onInsuranceChange={(value) => {
-            resetPage();
-            setInsurance(value);
-          }}
-          hasUpcoming={hasUpcoming}
-          onHasUpcomingChange={(value) => {
-            resetPage();
-            setHasUpcoming(value);
-          }}
-          missingReturn={missingReturn}
-          onMissingReturnChange={(value) => {
-            resetPage();
-            setMissingReturn(value);
-          }}
-          createdThisMonth={createdThisMonth}
-          onCreatedThisMonthChange={(value) => {
-            resetPage();
-            setCreatedThisMonth(value);
-            if (value) setBirthdayThisMonth(false);
-          }}
-          birthdayThisMonth={birthdayThisMonth}
-          onBirthdayThisMonthChange={(value) => {
-            resetPage();
-            setBirthdayThisMonth(value);
-            if (value) {
-              setCreatedThisMonth(false);
-              setStatus("ALL");
-            }
-          }}
-          sort={sort}
-          onSortChange={(value) => {
-            resetPage();
-            setSort(value);
-          }}
-          cities={cities}
-          insurances={insurances}
-          onClear={clearFilters}
-          canClear={extraFilterCount > 0}
-        />
+        <div className="hidden lg:block">
+          <PatientFilters {...filterProps} />
+        </div>
       ) : null}
+
+      <Sheet open={filtersOpen && !isDesktop} onOpenChange={setFiltersOpen}>
+        <SheetContent
+          side="right"
+          className="w-[min(22rem,calc(100vw-1.5rem))] gap-0 overflow-y-auto overscroll-contain p-4 pt-12 sm:max-w-sm"
+        >
+          <SheetTitle className="pb-3 text-base">Filtros de pacientes</SheetTitle>
+          <SheetDescription className="sr-only">
+            Status, cidade, convênio, atalhos e ordenação.
+          </SheetDescription>
+          <PatientFilters {...filterProps} layout="stack" />
+        </SheetContent>
+      </Sheet>
 
       {search.trim() || extraFilterCount > 0 ? (
         <p className="text-xs text-muted-foreground">
@@ -329,6 +361,7 @@ export function PatientsView({
       <PatientTable
         items={items}
         canManage={canManage}
+        isFiltered={Boolean(search.trim()) || extraFilterCount > 0}
         page={page}
         total={total}
         totalPages={totalPages}

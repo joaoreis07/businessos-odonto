@@ -15,6 +15,7 @@ import {
 type FaceRegion = {
   surface: ToothSurface;
   points: string;
+  hitPoints: string;
   labelX: number;
   labelY: number;
   shortLabel: string;
@@ -29,6 +30,7 @@ function buildFaceRegions(toothNumber: number): FaceRegion[] {
   const mesial: FaceRegion = {
     surface: "MESIAL",
     points: mesialLeft ? "2,14 2,36 17,28 17,22" : "33,14 33,36 18,28 18,22",
+    hitPoints: mesialLeft ? "0,8 0,42 19,34 19,16" : "31,16 31,34 50,42 50,8",
     labelX: mesialLeft ? 8 : 42,
     labelY: 25,
     shortLabel: "M",
@@ -36,6 +38,7 @@ function buildFaceRegions(toothNumber: number): FaceRegion[] {
   const distal: FaceRegion = {
     surface: "DISTAL",
     points: mesialLeft ? "33,14 33,36 18,28 18,22" : "2,14 2,36 17,28 17,22",
+    hitPoints: mesialLeft ? "31,16 31,34 50,42 50,8" : "0,8 0,42 19,34 19,16",
     labelX: mesialLeft ? 42 : 8,
     labelY: 25,
     shortLabel: "D",
@@ -43,16 +46,45 @@ function buildFaceRegions(toothNumber: number): FaceRegion[] {
   const occlusal: FaceRegion = {
     surface: centerSurface,
     points: "17,18 33,18 33,32 17,32",
+    hitPoints: "15,16 35,16 35,34 15,34",
     labelX: 25,
     labelY: 25,
     shortLabel: anterior ? "I" : "O",
   };
   const vestibular: FaceRegion = vestTop
-    ? { surface: "VESTIBULAR", points: "17,4 33,4 33,18 17,18", labelX: 25, labelY: 11, shortLabel: "V" }
-    : { surface: "VESTIBULAR", points: "17,32 33,32 33,46 17,46", labelX: 25, labelY: 39, shortLabel: "V" };
+    ? {
+        surface: "VESTIBULAR",
+        points: "17,4 33,4 33,18 17,18",
+        hitPoints: "15,1 35,1 35,18 15,18",
+        labelX: 25,
+        labelY: 11,
+        shortLabel: "V",
+      }
+    : {
+        surface: "VESTIBULAR",
+        points: "17,32 33,32 33,46 17,46",
+        hitPoints: "15,32 35,32 35,49 15,49",
+        labelX: 25,
+        labelY: 39,
+        shortLabel: "V",
+      };
   const lingual: FaceRegion = vestTop
-    ? { surface: "LINGUAL", points: "17,32 33,32 33,46 17,46", labelX: 25, labelY: 39, shortLabel: "P" }
-    : { surface: "LINGUAL", points: "17,4 33,4 33,18 17,18", labelX: 25, labelY: 11, shortLabel: "L" };
+    ? {
+        surface: "LINGUAL",
+        points: "17,32 33,32 33,46 17,46",
+        hitPoints: "15,32 35,32 35,49 15,49",
+        labelX: 25,
+        labelY: 39,
+        shortLabel: "P",
+      }
+    : {
+        surface: "LINGUAL",
+        points: "17,4 33,4 33,18 17,18",
+        hitPoints: "15,1 35,1 35,18 15,18",
+        labelX: 25,
+        labelY: 11,
+        shortLabel: "L",
+      };
 
   return [mesial, distal, occlusal, vestibular, lingual];
 }
@@ -84,18 +116,29 @@ export function InteractiveTooth({
   const regions = buildFaceRegions(tooth.number);
   const hasPlanned = tooth.conditions.some((item) => item.phase === "PLANNED");
 
+  const wrapSize = mini
+    ? "w-8 shrink-0"
+    : compact
+      ? "w-11 shrink-0 sm:w-12"
+      : "w-[3.25rem] shrink-0 sm:min-w-[3.15rem] sm:max-w-[3.75rem] sm:flex-1";
+  const svgSize = mini
+    ? "h-8 w-full"
+    : compact
+      ? "h-11 w-full sm:h-12"
+      : "h-[3.25rem] w-full sm:h-14";
+
   return (
-    <div className="group/tooth relative flex min-w-[1.85rem] max-w-[3.75rem] flex-1 flex-col items-center">
+    <div className={`group/tooth relative flex flex-col items-center ${wrapSize} ${toothSelected ? "z-10" : ""}`}>
       <div
         className={`relative w-full rounded-md border bg-card p-px transition-colors ${
           toothSelected
-            ? "border-primary ring-2 ring-primary/35"
+            ? "border-primary shadow-[0_0_0_1px_#0066ff] ring-2 ring-primary/55"
             : "border-border hover:border-primary/50"
         }`}
       >
         <svg
           viewBox="0 0 50 50"
-          className={mini ? "h-7 w-full" : compact ? "h-11 w-full sm:h-12" : "h-12 w-full xl:h-[3.35rem]"}
+          className={`touch-manipulation ${svgSize}`}
           role="img"
           aria-label={`Dente ${tooth.number} com faces clicáveis`}
         >
@@ -129,7 +172,7 @@ export function InteractiveTooth({
                   className="pointer-events-none text-foreground"
                 />
                 <polygon
-                  points={region.points}
+                  points={region.hitPoints}
                   fill="transparent"
                   className="cursor-pointer hover:fill-primary/15 focus:outline-none"
                   role="button"
@@ -182,8 +225,12 @@ export function InteractiveTooth({
         aria-label={`Dente ${tooth.number} — ${SURFACE_LABELS.WHOLE}`}
         aria-pressed={wholeSelected}
         title={SURFACE_LABELS.WHOLE}
-        className={`mt-0.5 rounded px-0.5 font-semibold tabular-nums transition-colors hover:bg-primary/15 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-          mini ? "text-[9px] text-muted-foreground" : compact ? "text-[10px] text-muted-foreground" : "text-[11px] text-muted-foreground xl:text-xs"
+        className={`mt-0.5 inline-flex touch-manipulation items-center justify-center rounded px-0.5 font-semibold tabular-nums transition-colors hover:bg-primary/15 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+          mini
+            ? "min-h-6 min-w-6 text-[9px] text-muted-foreground"
+            : compact
+              ? "min-h-8 min-w-8 text-[10px] text-muted-foreground sm:min-h-0 sm:min-w-0"
+              : "min-h-8 min-w-8 text-[11px] text-muted-foreground sm:min-h-0 sm:min-w-0 xl:text-xs"
         } ${wholeSelected ? "bg-primary/20 text-primary" : ""}`}
         onClick={(event) =>
           onSelectWhole(tooth.number, event.shiftKey || event.metaKey || event.ctrlKey)

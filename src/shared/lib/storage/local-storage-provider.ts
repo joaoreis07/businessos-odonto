@@ -6,8 +6,14 @@ function safeFileName(name: string) {
   return name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 180) || "arquivo";
 }
 
+function resolveLocalRoot(): string {
+  const fromEnv = process.env.LOCAL_STORAGE_ROOT?.trim();
+  if (fromEnv) return path.resolve(fromEnv);
+  return path.join(process.cwd(), "storage");
+}
+
 export class LocalStorageProvider implements StorageProvider {
-  constructor(private readonly rootDir = path.join(process.cwd(), "storage")) {}
+  constructor(private readonly rootDir = resolveLocalRoot()) {}
 
   private resolveKey(key: string): string | null {
     if (!key || key.includes("\0") || path.isAbsolute(key)) return null;

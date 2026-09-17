@@ -1,5 +1,4 @@
 import { prisma } from "@/shared/lib/prisma";
-import { assertCompanyCanCreatePatient } from "@/modules/patients/services/patient.service";
 import type {
   AppointmentListParams,
   AppointmentWithRelations,
@@ -177,27 +176,13 @@ export class PrismaAgendaRepository implements IAgendaRepository {
     });
   }
 
-  async findOrCreatePatient(
-    companyId: string,
-    input: { id?: string; name?: string; phone?: string; email?: string },
-  ) {
-    if (input.id) {
-      const existing = await prisma.patient.findFirst({
-        where: { id: input.id, companyId, deletedAt: null },
-      });
-      if (!existing) throw new Error("Paciente não encontrado");
-      return existing;
-    }
-    if (!input.name) throw new Error("Informe o nome do paciente");
-    await assertCompanyCanCreatePatient(companyId);
-    return prisma.patient.create({
-      data: {
-        companyId,
-        name: input.name,
-        phone: input.phone || null,
-        email: input.email || null,
-      },
+  /** Lookup only. The previous name-create branch had no caller and was removed. */
+  async findOrCreatePatient(companyId: string, input: { id: string }) {
+    const existing = await prisma.patient.findFirst({
+      where: { id: input.id, companyId, deletedAt: null },
     });
+    if (!existing) throw new Error("Paciente não encontrado");
+    return existing;
   }
 
   createBlock(companyId: string, data: {

@@ -18,10 +18,10 @@ const SETTINGS_TABS = [
 export default async function SettingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; checkout?: string }>;
 }) {
   const user = await requirePermission("settings:view");
-  const { tab } = await searchParams;
+  const { tab, checkout } = await searchParams;
   const company = await getClinicSettings(user.companyId);
   const initialTab = SETTINGS_TABS.includes(tab as (typeof SETTINGS_TABS)[number])
     ? (tab as (typeof SETTINGS_TABS)[number])
@@ -30,8 +30,12 @@ export default async function SettingsPage({
   return (
     <SettingsView
       plan={company.plan}
+      subscriptionStatus={company.subscriptionStatus}
+      hasStripeCustomer={Boolean(company.stripeCustomerId)}
       canManage={hasPermission(user.role, "settings:manage")}
+      canManageAgenda={hasPermission(user.role, "agenda:manage")}
       initialTab={initialTab}
+      checkout={checkout ?? null}
       clinic={{
         name: company.name,
         plan: company.plan,

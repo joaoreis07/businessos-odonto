@@ -110,7 +110,7 @@ export function PatientOdontogramPreview({
   }
 
   return (
-    <div className={framed ? "surface-card p-4" : ""}>
+    <div className={framed ? "surface-card min-w-0 p-4" : "min-w-0"}>
       <div className="mb-3 flex items-center gap-2">
         <Smile className="size-4 text-primary" />
         <p className="font-medium">Odontograma</p>

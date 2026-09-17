@@ -32,20 +32,20 @@ export function SectionCard({
   children: ReactNode;
 }) {
   return (
-    <section className={cn("surface-card flex flex-col", className)}>
+    <section className={cn("surface-card flex min-w-0 flex-col", className)}>
       {title || action ? (
-        <header className="flex items-start justify-between gap-3 px-5 pt-4 pb-3">
+        <header className="flex min-w-0 items-start justify-between gap-3 px-4 pt-4 pb-3 sm:px-5">
           <div className="min-w-0">
-            <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-foreground">{title}</h3>
+            <h3 className="break-words text-[15px] font-semibold tracking-[-0.01em] text-foreground">{title}</h3>
             {description ? (
-              <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
+              <p className="mt-0.5 break-words text-xs text-muted-foreground">{description}</p>
             ) : null}
           </div>
           {action ? <div className="shrink-0">{action}</div> : null}
         </header>
       ) : null}
 
-      <div className={cn("flex-1", bodyPadding && "px-5 pb-5", !title && "pt-5", contentClassName)}>
+      <div className={cn("min-w-0 flex-1", bodyPadding && "px-4 pb-4 sm:px-5 sm:pb-5", !title && "pt-5", contentClassName)}>
         {children}
       </div>
 

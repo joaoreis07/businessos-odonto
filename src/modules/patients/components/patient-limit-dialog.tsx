@@ -23,9 +23,9 @@ export function PatientLimitDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Limite do plano Gratuito</DialogTitle>
+          <DialogTitle>Limite do plano Grátis</DialogTitle>
           <DialogDescription>
-            O plano Gratuito inclui os recursos principais da clínica, com limite de{" "}
+            O plano Grátis inclui os recursos principais da clínica, com limite de{" "}
             {STARTER_PATIENT_LIMIT} pacientes. Para cadastrar o próximo paciente, faça upgrade
             do plano.
           </DialogDescription>

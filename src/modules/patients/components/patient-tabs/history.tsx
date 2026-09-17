@@ -113,7 +113,7 @@ export function PatientHistoryTab({ patient }: { patient: PatientClientDTO }) {
       <div className="surface-card p-5">
         <p className="font-medium text-destructive">Não foi possível carregar o histórico</p>
         <p className="mt-1 text-sm text-muted-foreground">{error}</p>
-        <Button type="button" size="sm" className="mt-3" onClick={load}>
+        <Button type="button" size="sm" className="mt-3 min-h-10" onClick={load}>
           Tentar novamente
         </Button>
       </div>
@@ -121,21 +121,21 @@ export function PatientHistoryTab({ patient }: { patient: PatientClientDTO }) {
   }
 
   return (
-    <section className="space-y-3">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+    <section className="min-w-0 space-y-3">
+      <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
+        <div className="min-w-0">
           <p className="font-medium text-foreground">Histórico</p>
           <p className="text-sm text-muted-foreground">
             Linha do tempo deste paciente. Eventos anteriores não são apagados.
           </p>
         </div>
-        <div className="flex flex-wrap gap-1">
+        <div className="flex min-w-0 gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:thin]">
           {FILTERS.map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => setFilter(item.id)}
-              className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
+              className={`min-h-10 shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-medium transition md:min-h-8 ${
                 filter === item.id
                   ? "bg-primary text-primary-foreground"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -155,25 +155,30 @@ export function PatientHistoryTab({ patient }: { patient: PatientClientDTO }) {
         />
       ) : (
         <ol className="space-y-0">
-          {visible.map((item, index) => (
-            <li key={item.id} className="relative flex gap-3 py-1.5">
+          {visible.map((item, index) => {
+            const detail = descriptionOf(item);
+            return (
+            <li key={item.id} className="relative flex min-w-0 gap-3 py-1.5">
               {index < visible.length - 1 ? (
                 <span className="absolute left-[7px] top-6 bottom-0 w-px bg-border" />
               ) : null}
               <span className={`relative z-10 mt-1.5 size-2 shrink-0 rounded-full ${kindTone(item.kind)}`} />
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-sm font-medium text-foreground">{item.title}</p>
-                  <span className={`status-pill ${kindPill(item.kind)}`}>{KIND_LABEL[item.kind]}</span>
-                </div>
-                <p className="mt-0.5 text-xs text-muted-foreground">
+              <div className="min-w-0 flex-1">
+                <p className="text-xs text-muted-foreground">
                   {formatWhen(item.at)}
                   {item.actorName ? ` · ${item.actorName}` : ""}
-                  {descriptionOf(item) ? ` · ${descriptionOf(item)}` : ""}
                 </p>
+                <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                  <p className="break-words text-sm font-medium text-foreground">{item.title}</p>
+                  <span className={`status-pill ${kindPill(item.kind)}`}>{KIND_LABEL[item.kind]}</span>
+                </div>
+                {detail ? (
+                  <p className="mt-0.5 break-words text-xs text-muted-foreground">{detail}</p>
+                ) : null}
               </div>
             </li>
-          ))}
+            );
+          })}
         </ol>
       )}
     </section>

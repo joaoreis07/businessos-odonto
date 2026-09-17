@@ -17,6 +17,7 @@
   --navy-400: #14304f;
 
   --font-size: 16px;
+  --app-header-height: calc(3.5rem + env(safe-area-inset-top, 0px));
   --background: #05080f;
   --foreground: #f8fbff;
   --card: #0b121e;
@@ -142,6 +143,7 @@
   html {
     font-size: var(--font-size);
     color-scheme: dark;
+    scroll-padding-top: calc(var(--app-header-height) + 0.75rem);
   }
 }
 

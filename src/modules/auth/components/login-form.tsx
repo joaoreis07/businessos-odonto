@@ -30,7 +30,7 @@ export function LoginForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4">
+    <form onSubmit={onSubmit} className="space-y-4" aria-busy={pending}>
       <div className="space-y-2">
         <Label htmlFor="email">E-mail</Label>
         <Input

@@ -182,7 +182,7 @@ export function PatientFinancialTab({
 
   if (receiptsOnly) {
     return (
-      <div className="surface-card overflow-hidden">
+      <div className="surface-card min-w-0 overflow-hidden">
         <div className="border-b border-border px-4 py-3">
           <p className="font-medium text-foreground">Recibos</p>
           <p className="mt-0.5 text-xs text-muted-foreground">
@@ -192,8 +192,22 @@ export function PatientFinancialTab({
         {visible.length === 0 ? (
           <p className="p-5 text-sm text-muted-foreground">Nenhum recibo emitido ainda.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+          <>
+          <ul className="divide-y divide-border md:hidden">
+            {visible.map((row) => (
+              <li key={row.installmentId} className="min-w-0 px-3 py-3">
+                <p className="truncate font-medium text-foreground">{row.description}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {row.paidAt ? formatFinanceDate(row.paidAt) : "—"} · {paymentMethodLabel(row.method)}
+                </p>
+                <p className="mt-1 text-sm font-semibold tabular-nums text-success">
+                  {moneyBrl.format(Number(row.paid))}
+                </p>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden min-w-0 overflow-x-auto overscroll-x-contain md:block [scrollbar-width:thin]">
+            <table className="w-full min-w-[44rem] text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
                   <th className="px-3 py-2 font-medium">Descrição</th>
@@ -218,6 +232,7 @@ export function PatientFinancialTab({
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
     );
@@ -227,13 +242,13 @@ export function PatientFinancialTab({
   const nextDue = data.summary.nextDue;
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+    <div className="min-w-0 space-y-3">
+      <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="min-w-0">
           <p className="font-medium text-foreground">Financeiro</p>
           <p className="text-sm text-muted-foreground">Lançamentos, parcelas e saldo do paciente.</p>
         </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 text-sm">
           {overdue > 0 ? (
             <span className="font-medium text-destructive">
               Atrasado {moneyBrl.format(overdue)}
@@ -244,13 +259,13 @@ export function PatientFinancialTab({
               Próximo vencimento {formatFinanceDate(nextDue.dueDate)}
             </span>
           ) : null}
-          <Button asChild size="sm" variant="outline">
+          <Button asChild size="sm" variant="outline" className="min-h-10 sm:min-h-8">
             <Link href={`/app/patients/${patient.id}?tab=orcamentos`}>Ver orçamentos</Link>
           </Button>
         </div>
       </div>
 
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="grid grid-cols-1 gap-3 min-[390px]:grid-cols-2 lg:grid-cols-4">
         <StatCard
           size="compact"
           label="Total"
@@ -281,15 +296,92 @@ export function PatientFinancialTab({
         />
       </section>
 
-      <div className="surface-card overflow-hidden">
+      <div className="surface-card min-w-0 overflow-hidden">
         {visible.length === 0 ? (
           <p className="p-5 text-sm text-muted-foreground">
             Nenhum lançamento financeiro para este paciente. O financeiro é gerado a partir de um
             orçamento aprovado.
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+          <>
+            <ul className="divide-y divide-border md:hidden">
+              {visible.map((row) => {
+                const canReceiveRow = canReceive && Number(row.balance) > 0 && row.status !== "CANCELLED";
+                return (
+                  <li key={row.installmentId} className="flex items-start gap-1 px-1 py-1 pr-1">
+                    <div className="min-w-0 flex-1 px-2 py-2">
+                      <p className="truncate font-medium text-foreground">{row.title}</p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {formatFinanceDate(row.launchedAt)} · {row.sequence}/{row.installmentCount}
+                        {row.budgetCode ? ` · ${row.budgetCode}` : ""}
+                      </p>
+                      <div className="mt-1 flex items-center justify-between gap-2 text-sm">
+                        <span className={`status-pill ${financeStatusTone(row.status)}`}>
+                          {financeStatusLabel(row.status)}
+                        </span>
+                        <span className={`font-semibold tabular-nums ${Number(row.balance) > 0 ? "text-destructive" : "text-success"}`}>
+                          {moneyBrl.format(Number(row.balance))}
+                        </span>
+                      </div>
+                    </div>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="mt-1 size-10 shrink-0" aria-label="Ações do lançamento">
+                          <MoreVertical className="size-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        {canReceiveRow ? (
+                          <DropdownMenuItem onSelect={() => openReceive(row)}>
+                            <Wallet className="size-3.5 text-success" />
+                            Receber parcela
+                          </DropdownMenuItem>
+                        ) : null}
+                        <DropdownMenuItem
+                          onSelect={() => toast.message("Edição de lançamento ainda não está disponível.")}
+                        >
+                          <Pencil className="size-3.5 text-primary" />
+                          Editar lançamento
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onSelect={() => toast.message("Exclusão de lançamento ainda não está disponível.")}
+                        >
+                          <Trash2 className="size-3.5 text-destructive" />
+                          Excluir lançamento
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem asChild>
+                          <Link href={`/app/patients/${patient.id}?tab=recibos${row.paymentId ? `&paymentId=${row.paymentId}` : ""}`}>
+                            <Receipt className="size-3.5 text-primary" />
+                            Recibo
+                          </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onSelect={() => toast.message("Cancelamento de pagamento ainda não está disponível.")}
+                        >
+                          <Ban className="size-3.5 text-warning" />
+                          Cancelar pagamento
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onSelect={() => toast.message(`Parcela ${row.sequence} deste lançamento.`)}
+                        >
+                          <FileText className="size-3.5" />
+                          Parcelas
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onSelect={() => toast.message("Emissão de NFS-e ainda não está disponível.")}
+                        >
+                          <FileText className="size-3.5 text-primary" />
+                          Emitir NFS-e
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="hidden min-w-0 overflow-x-auto overscroll-x-contain md:block [scrollbar-width:thin]">
+            <table className="w-full min-w-[44rem] text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
                   <th className="w-10 px-2 py-2 font-medium" />
@@ -315,7 +407,7 @@ export function PatientFinancialTab({
                       <td className="w-10 px-2 py-1.5">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="size-7" aria-label="Ações do lançamento">
+                            <Button variant="ghost" size="icon" className="size-10 md:size-8" aria-label="Ações do lançamento">
                               <MoreVertical className="size-4" />
                             </Button>
                           </DropdownMenuTrigger>
@@ -422,9 +514,10 @@ export function PatientFinancialTab({
                 })}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         )}
-        <div className="flex justify-end border-t border-border px-4 py-2.5 text-sm">
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border px-4 py-2.5 text-sm">
           <span className="text-muted-foreground">Saldo a pagar</span>
           <span className="ml-3 font-semibold tabular-nums text-destructive">
             {moneyBrl.format(Number(data.summary.balance))}
@@ -454,7 +547,7 @@ export function PatientFinancialTab({
               <Label htmlFor="pay-method">Forma de pagamento</Label>
               <select
                 id="pay-method"
-                className="h-9 w-full rounded-lg border border-input bg-input-background px-3 text-sm text-foreground"
+                className="h-10 w-full rounded-lg border border-input bg-input-background px-3 text-sm text-foreground"
                 value={method}
                 onChange={(event) => setMethod(event.target.value as (typeof METHODS)[number])}
               >
@@ -467,10 +560,10 @@ export function PatientFinancialTab({
             </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setReceive(null)}>
+            <Button type="button" variant="outline" className="min-h-10" onClick={() => setReceive(null)}>
               Cancelar
             </Button>
-            <Button type="button" onClick={confirmReceive} disabled={paying}>
+            <Button type="button" className="min-h-10" onClick={confirmReceive} disabled={paying}>
               {paying ? "Registrando..." : "Confirmar recebimento"}
             </Button>
           </DialogFooter>

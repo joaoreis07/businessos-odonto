@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import { Label } from "@/shared/components/ui/label";
@@ -84,7 +84,7 @@ export function PatientAnamnesisTab({
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
-  useEffect(() => {
+  const load = useCallback(() => {
     setLoading(true);
     void Promise.all([
       getClinicalRecordAction({ patientId: patient.id }),
@@ -101,6 +101,10 @@ export function PatientAnamnesisTab({
       setLoading(false);
     });
   }, [patient.id]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   function save() {
     start(async () => {
@@ -134,7 +138,7 @@ export function PatientAnamnesisTab({
 
   if (loading) {
     return (
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(260px,0.8fr)]">
+      <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,0.8fr)]">
         <Skeleton className="h-72 rounded-lg" />
         <Skeleton className="h-40 rounded-lg" />
       </div>
@@ -146,13 +150,16 @@ export function PatientAnamnesisTab({
       <div className="surface-card p-5">
         <p className="font-medium text-destructive">Não foi possível carregar a anamnese</p>
         <p className="mt-1 text-sm text-muted-foreground">{error}</p>
+        <Button type="button" size="sm" className="mt-3 min-h-10" onClick={load}>
+          Tentar novamente
+        </Button>
       </div>
     );
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(260px,0.8fr)]">
-      <section className="surface-card p-4">
+    <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,0.8fr)]">
+      <section className="surface-card min-w-0 p-4">
         <div className="mb-3">
           <p className="font-medium text-foreground">Anamnese</p>
           <p className="text-sm text-muted-foreground">
@@ -168,13 +175,14 @@ export function PatientAnamnesisTab({
                 {group.title}
               </p>
               {shortFields.length > 0 ? (
-                <div className="grid gap-2.5 sm:grid-cols-2">
+                <div className="grid min-w-0 gap-2.5 md:grid-cols-2">
                   {shortFields.map(([key, label]) => (
                     <Field
                       key={key}
                       id={`anam-${key}`}
                       label={label}
                       rows={2}
+                      long={false}
                       disabled={!canManage}
                       value={(form[key] as string | undefined) ?? ""}
                       onChange={(value) => setForm((currentForm) => ({ ...currentForm, [key]: value }))}
@@ -189,7 +197,8 @@ export function PatientAnamnesisTab({
                       key={key}
                       id={`anam-${key}`}
                       label={label}
-                      rows={3}
+                      rows={4}
+                      long
                       disabled={!canManage}
                       value={(form[key] as string | undefined) ?? ""}
                       onChange={(value) => setForm((currentForm) => ({ ...currentForm, [key]: value }))}
@@ -201,21 +210,23 @@ export function PatientAnamnesisTab({
           );
         })}
         {canManage ? (
-          <div className="mt-3 flex justify-end">
-            <Button type="button" size="sm" disabled={pending} onClick={save}>
-              {pending ? "Salvando..." : current ? "Salvar anamnese" : "Registrar anamnese"}
-            </Button>
+          <div className="sticky bottom-0 z-10 -mx-4 mt-3 border-t border-border bg-card px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:pb-0">
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button type="button" size="sm" className="min-h-10 w-full sm:w-auto sm:min-h-8" disabled={pending} onClick={save}>
+                {pending ? "Salvando..." : current ? "Salvar anamnese" : "Registrar anamnese"}
+              </Button>
+            </div>
           </div>
         ) : null}
       </section>
 
-      <aside className="space-y-3">
+      <aside className="min-w-0 space-y-3">
         <div className="surface-card p-3.5 text-sm">
           <p className="font-medium">Última atualização</p>
           {current ? (
             <>
-              <p className="mt-1.5 text-muted-foreground">{formatWhen(current.updatedAt)}</p>
-              <p className="mt-0.5 text-muted-foreground">
+              <p className="mt-1.5 break-words text-muted-foreground">{formatWhen(current.updatedAt)}</p>
+              <p className="mt-0.5 break-words text-muted-foreground">
                 {current.updatedByName ? `Responsável: ${current.updatedByName}` : "Responsável não informado"}
               </p>
             </>
@@ -239,9 +250,9 @@ export function PatientAnamnesisTab({
                     <span className="absolute left-[7px] top-6 bottom-0 w-px bg-border" />
                   ) : null}
                   <span className="relative z-10 mt-1.5 size-2 shrink-0 rounded-full bg-primary" />
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <p className="text-xs font-medium text-foreground">Versão anterior</p>
-                    <p className="text-[11px] text-muted-foreground">
+                    <p className="break-words text-[11px] text-muted-foreground">
                       {formatWhen(revision.createdAt)}
                       {revision.actorName ? ` · ${revision.actorName}` : ""}
                     </p>
@@ -261,6 +272,7 @@ function Field({
   label,
   value,
   rows,
+  long = false,
   disabled,
   onChange,
 }: {
@@ -268,11 +280,12 @@ function Field({
   label: string;
   value: string;
   rows: number;
+  long?: boolean;
   disabled: boolean;
   onChange: (value: string) => void;
 }) {
   return (
-    <div className="space-y-1">
+    <div className="min-w-0 space-y-1">
       <Label htmlFor={id} className="text-xs">
         {label}
       </Label>
@@ -282,7 +295,7 @@ function Field({
         disabled={disabled}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="min-h-0"
+        className={long ? "min-h-24 w-full" : "w-full"}
       />
     </div>
   );

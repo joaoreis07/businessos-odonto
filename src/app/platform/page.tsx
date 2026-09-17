@@ -19,20 +19,20 @@ export default async function PlatformPage() {
   const data = await getPlatformOverview(user.id);
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4">
       <PageHeader
         title="Super Admin"
         description="Visão da plataforma: clínicas, usuários, planos e status de assinatura. Isolado do acesso da clínica."
       />
 
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="grid grid-cols-1 gap-3 min-[390px]:grid-cols-2 lg:grid-cols-4">
         <StatCard size="compact" label="Clínicas" value={String(data.summary.clinics)} icon={Building2} tone="primary" />
         <StatCard size="compact" label="Usuários" value={String(data.summary.users)} icon={Users} tone="neutral" />
         <StatCard
           size="compact"
-          label="Planos gratuitos"
+          label="Planos Grátis"
           value={String(data.summary.starterClinics)}
-          hint="STARTER / Gratuito"
+          hint="STARTER / Grátis"
           icon={CreditCard}
           tone="warning"
         />
@@ -47,8 +47,8 @@ export default async function PlatformPage() {
       </section>
 
       <SectionCard title="Clínicas" description="Tenants da plataforma">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+        <div className="min-w-0 overflow-x-auto overscroll-x-contain [scrollbar-width:thin]">
+          <table className="w-full min-w-[44rem] text-sm">
             <thead>
               <tr className="border-b border-border text-left text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
                 <th className="px-3 py-2">Clínica</th>
@@ -62,7 +62,9 @@ export default async function PlatformPage() {
             <tbody>
               {data.clinics.map((clinic) => (
                 <tr key={clinic.id} className="border-b border-border last:border-0">
-                  <td className="px-3 py-2.5 font-medium">{clinic.name}</td>
+                  <td className="px-3 py-2.5 font-medium">
+                    <span className="break-words">{clinic.name}</span>
+                  </td>
                   <td className="px-3 py-2.5">{PLAN_LABELS[clinic.plan]}</td>
                   <td className="px-3 py-2.5">{STATUS_LABEL[clinic.subscriptionStatus] ?? clinic.subscriptionStatus}</td>
                   <td className="px-3 py-2.5">{clinic._count.memberships}</td>
@@ -78,8 +80,8 @@ export default async function PlatformPage() {
       </SectionCard>
 
       <SectionCard title="Usuários" description="Contas da plataforma e vínculo com clínicas">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+        <div className="min-w-0 overflow-x-auto overscroll-x-contain [scrollbar-width:thin]">
+          <table className="w-full min-w-[44rem] text-sm">
             <thead>
               <tr className="border-b border-border text-left text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
                 <th className="px-3 py-2">Usuário</th>
@@ -91,14 +93,20 @@ export default async function PlatformPage() {
             <tbody>
               {data.users.map((item) => (
                 <tr key={item.id} className="border-b border-border last:border-0">
-                  <td className="px-3 py-2.5 font-medium">{item.name ?? "—"}</td>
-                  <td className="px-3 py-2.5">{item.email}</td>
+                  <td className="px-3 py-2.5 font-medium">
+                    <span className="break-words">{item.name ?? "—"}</span>
+                  </td>
+                  <td className="px-3 py-2.5">
+                    <span className="break-all">{item.email}</span>
+                  </td>
                   <td className="px-3 py-2.5 text-muted-foreground">
+                    <span className="break-words">
                     {item.memberships.length
                       ? item.memberships
                           .map((membership) => `${membership.company.name} (${ROLE_LABELS[membership.role]})`)
                           .join(" · ")
                       : "Sem clínica"}
+                    </span>
                   </td>
                   <td className="px-3 py-2.5">{item.isPlatformAdmin ? "Super Admin" : "—"}</td>
                 </tr>

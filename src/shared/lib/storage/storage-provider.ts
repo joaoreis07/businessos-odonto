@@ -2,6 +2,10 @@ export type StorageUploadInput = {
   fileName: string;
   contentType: string;
   data: Buffer | Uint8Array;
+  /**
+   * Prefixo de organização. Chamadores clínicos devem incluir companyId
+   * (ex.: `${companyId}/${patientId}`) para isolamento entre tenants.
+   */
   folder?: string;
 };
 

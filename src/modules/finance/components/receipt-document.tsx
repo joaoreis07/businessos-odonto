@@ -25,24 +25,26 @@ export function ReceiptDocument({
   showActions?: boolean;
 }) {
   return (
-    <article className="bos-receipt mx-auto w-full max-w-[720px] bg-white p-8 text-zinc-900 print:max-w-none print:p-0">
+    <article className="bos-receipt mx-auto w-full min-w-0 max-w-[720px] bg-white p-4 text-zinc-900 sm:p-8 print:max-w-none print:p-0">
       <header className="border-b border-zinc-200 pb-4">
-        <div className="flex items-start justify-between gap-4">
-          <div>
+        <div className="flex flex-col items-start justify-between gap-3 sm:flex-row print:flex-row">
+          <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#0066ff]">
               BusinessOS Odonto
             </p>
-            <h1 className="mt-1 text-2xl font-semibold tracking-tight">Recibo {receipt.number}</h1>
-            <p className="mt-2 text-base font-medium">{receipt.clinic.name}</p>
+            <h1 className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl print:text-2xl">
+              Recibo {receipt.number}
+            </h1>
+            <p className="mt-2 break-words text-base font-medium">{receipt.clinic.name}</p>
             {clinicLine(receipt.clinic) ? (
-              <p className="text-sm text-zinc-600">{clinicLine(receipt.clinic)}</p>
+              <p className="break-words text-sm text-zinc-600">{clinicLine(receipt.clinic)}</p>
             ) : null}
             <div className="mt-1 flex flex-wrap gap-x-4 text-sm text-zinc-600">
               {receipt.clinic.phone ? <span>{receipt.clinic.phone}</span> : null}
               {receipt.clinic.cnpj ? <span>CNPJ {receipt.clinic.cnpj}</span> : null}
             </div>
           </div>
-          <div className="text-right text-sm text-zinc-600">
+          <div className="text-left text-sm text-zinc-600 sm:shrink-0 sm:text-right print:text-right">
             <p className="font-medium text-zinc-900">{dateFmt.format(new Date(receipt.paidAt))}</p>
             {receipt.receivableCode ? <p className="mt-1">{receipt.receivableCode}</p> : null}
           </div>
@@ -52,14 +54,14 @@ export function ReceiptDocument({
       <dl className="mt-5 grid gap-4 sm:grid-cols-2">
         <div>
           <dt className="text-[11px] uppercase tracking-[0.08em] text-zinc-500">Paciente</dt>
-          <dd className="mt-1 text-base font-semibold">{receipt.patient.name}</dd>
+          <dd className="mt-1 break-words text-base font-semibold">{receipt.patient.name}</dd>
           {receipt.patient.cpf ? (
             <dd className="text-sm text-zinc-600">CPF {receipt.patient.cpf}</dd>
           ) : null}
         </div>
         <div>
           <dt className="text-[11px] uppercase tracking-[0.08em] text-zinc-500">Pagamento</dt>
-          <dd className="mt-1 font-medium">{receipt.description}</dd>
+          <dd className="mt-1 break-words font-medium">{receipt.description}</dd>
           <dd className="text-sm text-zinc-600">Identificação {receipt.number}</dd>
         </div>
         <div>
@@ -84,7 +86,7 @@ export function ReceiptDocument({
         </div>
       </dl>
 
-      <p className="mt-8 text-sm leading-6 text-zinc-600">
+      <p className="mt-8 break-words text-sm leading-6 text-zinc-600">
         Recebemos de {receipt.patient.name} a importância de {moneyBrl.format(Number(receipt.amount))}{" "}
         referente ao pagamento associado acima.
       </p>
@@ -92,7 +94,7 @@ export function ReceiptDocument({
       {receipt.notes?.trim() ? (
         <section className="mt-5 rounded-md border border-zinc-200 bg-zinc-50 p-3">
           <p className="text-[11px] uppercase tracking-[0.08em] text-zinc-500">Observações</p>
-          <p className="mt-1 text-sm text-zinc-700">{receipt.notes}</p>
+          <p className="mt-1 break-words text-sm text-zinc-700">{receipt.notes}</p>
         </section>
       ) : null}
 

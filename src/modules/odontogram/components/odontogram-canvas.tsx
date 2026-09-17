@@ -42,8 +42,8 @@ function ArchRow({
   const right = teeth.slice(split);
 
   return (
-    <div className="flex items-end justify-center gap-2 sm:gap-3">
-      <div className="flex min-w-0 flex-1 justify-end gap-px sm:gap-0.5">
+    <div className="flex w-max min-w-full items-end justify-center gap-2 sm:gap-3">
+      <div className="flex justify-end gap-px sm:min-w-0 sm:flex-1 sm:gap-0.5">
         {left.map((number) => {
           const tooth = teethByNumber.get(number);
           if (!tooth) return null;
@@ -60,8 +60,12 @@ function ArchRow({
           );
         })}
       </div>
-      <span className="mb-5 hidden h-8 w-px shrink-0 bg-border sm:block" aria-hidden="true" />
-      <div className="flex min-w-0 flex-1 justify-start gap-px sm:gap-0.5">
+      <span
+        className="mb-5 h-8 w-px shrink-0 bg-border sm:h-10"
+        aria-hidden="true"
+        title="Linha média"
+      />
+      <div className="flex justify-start gap-px sm:min-w-0 sm:flex-1 sm:gap-0.5">
         {right.map((number) => {
           const tooth = teethByNumber.get(number);
           if (!tooth) return null;
@@ -107,7 +111,11 @@ export function OdontogramCanvas({
   return (
     <section
       aria-label="Odontograma interativo"
-      className={embedded || composer ? "p-0" : "surface-card overflow-hidden p-4 sm:p-5"}
+      className={
+        embedded || composer
+          ? "min-w-0 p-0"
+          : "surface-card min-w-0 overflow-hidden p-4 sm:p-5"
+      }
     >
       <div
         className={
@@ -117,23 +125,28 @@ export function OdontogramCanvas({
         }
       >
         {compactChart ? null : (
-          <p className="text-xs text-muted-foreground">
-            Clique na face para selecioná-la. Clique no número FDI para o dente inteiro. Shift ou Ctrl
-            para múltiplos.
-          </p>
+          <>
+            <p className="text-xs leading-snug text-muted-foreground md:hidden">
+              Toque na face para selecioná-la. Toque no número FDI para o dente inteiro.
+            </p>
+            <p className="hidden text-xs text-muted-foreground md:block">
+              Clique na face para selecioná-la. Clique no número FDI para o dente inteiro. Shift ou Ctrl
+              para múltiplos.
+            </p>
+          </>
         )}
-        <ul className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-medium text-muted-foreground">
+        <ul className="grid w-full grid-cols-2 gap-x-3 gap-y-1.5 text-[11px] font-medium text-muted-foreground sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-y-1">
           {LEGEND.map(({ label, color }) => (
             <li key={label} className="inline-flex items-center gap-1.5">
-              <span className="size-2 rounded-full" style={{ backgroundColor: color }} />
+              <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />
               {label}
             </li>
           ))}
         </ul>
       </div>
 
-      <div className="overflow-x-auto">
-        <div className={compactChart ? "min-w-[520px] space-y-2" : "min-w-[680px] space-y-3"}>
+      <div className="min-w-0 overflow-x-auto overscroll-x-contain [scrollbar-width:thin]">
+        <div className={compactChart ? "w-max min-w-full space-y-2" : "w-max min-w-full space-y-3"}>
           {permanent ? (
             <div className="space-y-1.5">
               {compactChart ? null : (
@@ -175,7 +188,7 @@ export function OdontogramCanvas({
                   Dentição decídua
                 </p>
               )}
-              <div className="mx-auto max-w-[72%]">
+              <div className="mx-auto w-max md:max-w-[72%] md:w-full">
                 <ArchRow
                   teeth={DECIDUOUS_UPPER}
                   teethByNumber={teethByNumber}

@@ -1,10 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
-import { Download, Eye, FileUp, Plus, Trash2 } from "lucide-react";
+import { Download, Eye, FileUp, MoreHorizontal, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { EmptyState } from "@/shared/components/empty-state";
 import { Button } from "@/shared/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/shared/components/ui/dropdown-menu";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -240,7 +246,7 @@ function PatientFilesPanel({
       <div className="surface-card p-5">
         <p className="font-medium text-destructive">Não foi possível carregar os arquivos</p>
         <p className="mt-1 text-sm text-muted-foreground">{error}</p>
-        <Button type="button" size="sm" className="mt-3" onClick={() => { setLoading(true); void load(); }}>
+        <Button type="button" size="sm" className="mt-3 min-h-10" onClick={() => { setLoading(true); void load(); }}>
           Tentar novamente
         </Button>
       </div>
@@ -248,15 +254,15 @@ function PatientFilesPanel({
   }
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+    <div className="min-w-0 space-y-3">
+      <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
+        <div className="min-w-0">
           <p className="font-medium text-foreground">{title}</p>
           <p className="text-sm text-muted-foreground">{description}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
           <select
-            className="h-8 rounded-lg border border-input bg-input-background px-2 text-sm"
+            className="h-10 min-w-0 rounded-lg border border-input bg-input-background px-2 text-sm sm:h-8"
             value={categoryFilter}
             onChange={(event) => setCategoryFilter(event.target.value)}
             aria-label="Filtrar por categoria"
@@ -269,7 +275,7 @@ function PatientFilesPanel({
             ))}
           </select>
           {canManage ? (
-            <Button type="button" size="sm" onClick={() => setOpen(true)}>
+            <Button type="button" size="sm" className="min-h-10 w-full sm:min-h-8 sm:w-auto" onClick={() => setOpen(true)}>
               <Plus className="size-3.5" />
               {mode === "exams" ? "Adicionar exame" : "Enviar arquivo"}
             </Button>
@@ -298,9 +304,60 @@ function PatientFilesPanel({
           onAction={canManage && items.length === 0 ? () => setOpen(true) : undefined}
         />
       ) : (
-        <div className="surface-card overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+        <div className="surface-card min-w-0 overflow-hidden">
+          <ul className="divide-y divide-border md:hidden">
+            {visibleItems.map((item) => (
+              <li key={item.id} className="flex items-start gap-1 px-1 py-1">
+                <button
+                  type="button"
+                  className="min-w-0 flex-1 px-2 py-2 text-left"
+                  onClick={() => item.fileKey && setPreview(item)}
+                >
+                  <span className="block truncate font-medium text-foreground">{item.title}</span>
+                  <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                    <span className={`status-pill ${categoryTone(item.category)}`}>
+                      {categoryLabel(item.category, mode)}
+                    </span>
+                    <span>{formatDate(item.occurredAt ?? item.createdAt)}</span>
+                  </span>
+                  <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
+                    {item.professionalName || item.createdByName || "—"}
+                  </span>
+                </button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button type="button" variant="ghost" size="icon" className="mt-1 size-10 shrink-0" aria-label="Ações do arquivo">
+                      <MoreHorizontal className="size-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    {item.fileKey ? (
+                      <>
+                        <DropdownMenuItem onSelect={() => setPreview(item)}>
+                          <Eye className="size-3.5" />
+                          Visualizar
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                          <a href={`/api/files/${item.id}?download=1`}>
+                            <Download className="size-3.5" />
+                            Download
+                          </a>
+                        </DropdownMenuItem>
+                      </>
+                    ) : null}
+                    {canManage ? (
+                      <DropdownMenuItem onSelect={() => setPendingDelete(item)}>
+                        <Trash2 className="size-3.5 text-destructive" />
+                        Excluir
+                      </DropdownMenuItem>
+                    ) : null}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden min-w-0 overflow-x-auto overscroll-x-contain md:block [scrollbar-width:thin]">
+            <table className="w-full min-w-[44rem] text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
                   <th className="px-3 py-2 font-medium">Nome</th>
@@ -340,13 +397,13 @@ function PatientFilesPanel({
                               type="button"
                               variant="ghost"
                               size="icon"
-                              className="size-8"
+                              className="size-10 md:size-8"
                               aria-label="Visualizar"
                               onClick={() => setPreview(item)}
                             >
                               <Eye className="size-3.5" />
                             </Button>
-                            <Button asChild variant="ghost" size="icon" className="size-8" aria-label="Download">
+                            <Button asChild variant="ghost" size="icon" className="size-10 md:size-8" aria-label="Download">
                               <a href={`/api/files/${item.id}?download=1`}>
                                 <Download className="size-3.5" />
                               </a>
@@ -358,7 +415,7 @@ function PatientFilesPanel({
                             type="button"
                             variant="ghost"
                             size="icon"
-                            className="size-8 text-destructive"
+                            className="size-10 text-destructive md:size-8"
                             aria-label="Excluir"
                             onClick={() => setPendingDelete(item)}
                           >
@@ -401,7 +458,7 @@ function PatientFilesPanel({
                 <Label htmlFor="file-category">Categoria</Label>
                 <select
                   id="file-category"
-                  className="h-9 w-full rounded-lg border border-input bg-input-background px-3 text-sm"
+                  className="h-10 w-full rounded-lg border border-input bg-input-background px-3 text-sm"
                   value={category}
                   onChange={(event) => setCategory(event.target.value as typeof category)}
                 >
@@ -426,7 +483,7 @@ function PatientFilesPanel({
               <Label htmlFor="file-pro">Profissional responsável</Label>
               <select
                 id="file-pro"
-                className="h-9 w-full rounded-lg border border-input bg-input-background px-3 text-sm"
+                className="h-10 w-full rounded-lg border border-input bg-input-background px-3 text-sm"
                 value={professionalId}
                 onChange={(event) => setProfessionalId(event.target.value)}
               >
@@ -452,6 +509,7 @@ function PatientFilesPanel({
               <Input
                 id="file-input"
                 type="file"
+                className="min-h-10"
                 accept="application/pdf,image/*,.doc,.docx"
                 onChange={(event) => setFile(event.target.files?.[0] ?? null)}
               />
@@ -461,10 +519,10 @@ function PatientFilesPanel({
             </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setOpen(false)} disabled={pending}>
+            <Button type="button" variant="outline" className="min-h-10" onClick={() => setOpen(false)} disabled={pending}>
               Cancelar
             </Button>
-            <Button type="button" onClick={submit} disabled={pending || !file}>
+            <Button type="button" className="min-h-10" onClick={submit} disabled={pending || !file}>
               {pending ? "Enviando..." : "Salvar"}
             </Button>
           </DialogFooter>
@@ -472,7 +530,7 @@ function PatientFilesPanel({
       </Dialog>
 
       <Dialog open={Boolean(preview)} onOpenChange={(next) => !next && setPreview(null)}>
-        <DialogContent className="max-w-3xl">
+        <DialogContent className="max-w-[calc(100%-1.5rem)] sm:max-w-3xl">
           <DialogHeader>
             <DialogTitle>{preview?.title ?? "Arquivo"}</DialogTitle>
           </DialogHeader>
@@ -502,24 +560,24 @@ function PatientFilesPanel({
                 <img
                   src={`/api/files/${preview.id}`}
                   alt={preview.title}
-                  className="max-h-[60vh] w-full rounded-lg border border-border object-contain bg-muted/30"
+                  className="max-h-[min(50vh,24rem)] w-full rounded-lg border border-border object-contain bg-muted/30 sm:max-h-[60vh]"
                 />
               ) : (
                 <iframe
                   title={preview.title}
                   src={`/api/files/${preview.id}`}
-                  className="h-[60vh] w-full rounded-lg border border-border bg-background"
+                  className="h-[min(50vh,24rem)] w-full rounded-lg border border-border bg-background sm:h-[60vh]"
                 />
               )}
             </div>
           ) : null}
           <DialogFooter>
             {preview?.fileKey ? (
-              <Button asChild variant="outline">
+              <Button asChild variant="outline" className="min-h-10">
                 <a href={`/api/files/${preview.id}?download=1`}>Baixar</a>
               </Button>
             ) : null}
-            <Button type="button" onClick={() => setPreview(null)}>
+            <Button type="button" className="min-h-10" onClick={() => setPreview(null)}>
               Fechar
             </Button>
           </DialogFooter>

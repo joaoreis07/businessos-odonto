@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { ZodError } from "zod";
-import { requirePermission } from "@/shared/lib/session";
+import { requirePermission, rethrowIfNextControlFlow } from "@/shared/lib/session";
 import { hasPermission } from "@/shared/lib/rbac";
 import type {
   PatientAppointmentHistoryDTO,
@@ -137,13 +137,20 @@ export async function createPatientAction(
     });
     return { success: true, data: created, message: "Paciente cadastrado" };
   } catch (error) {
+    rethrowIfNextControlFlow(error);
     if (error instanceof ZodError) return { success: false, error: zodMessage(error) };
     if (error instanceof PatientLimitError) {
       return { success: false, error: error.message, code: error.code };
     }
+    if (error instanceof Error && error.message === "Já existe um paciente com este CPF") {
+      return { success: false, error: error.message };
+    }
+    if (error instanceof Error && error.message === "Você não tem permissão para esta ação") {
+      return { success: false, error: error.message };
+    }
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Não foi possível cadastrar o paciente",
+      error: "Não foi possível cadastrar o paciente",
     };
   }
 }

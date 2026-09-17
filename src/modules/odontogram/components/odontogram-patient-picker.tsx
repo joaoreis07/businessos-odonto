@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { Search, UserRound } from "lucide-react";
 import { toast } from "sonner";
+import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { listPatientsAction } from "@/modules/patients/actions/patient.actions";
 
@@ -48,7 +50,18 @@ export function OdontogramPatientPicker() {
       </div>
       <div className="surface-card divide-y overflow-hidden">
         {items.length === 0 ? (
-          <p className="px-4 py-8 text-center text-sm text-muted-foreground">Nenhum paciente encontrado.</p>
+          <div className="space-y-3 px-4 py-8 text-center">
+            <p className="text-sm text-muted-foreground">
+              {search.trim()
+                ? "Nenhum paciente encontrado."
+                : "Você ainda não possui pacientes. Cadastre o primeiro para abrir o odontograma."}
+            </p>
+            {!search.trim() ? (
+              <Button asChild size="sm" variant="outline">
+                <Link href="/app/patients">Cadastrar paciente</Link>
+              </Button>
+            ) : null}
+          </div>
         ) : (
           items.map((patient) => (
             <button

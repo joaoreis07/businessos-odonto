@@ -185,7 +185,7 @@ export function PatientAppointmentsTab({
   const dayColumns = buildDayColumns(visibleDays, weekAppointments);
 
   return (
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(280px,0.9fr)]">
+    <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(280px,0.9fr)]">
       <section className="surface-card flex min-h-0 flex-col overflow-hidden">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-3">
           <div>
@@ -200,6 +200,7 @@ export function PatientAppointmentsTab({
             <Button
               type="button"
               size="sm"
+              className="min-h-10 md:min-h-8"
               onClick={() => openCreate(new Date(), new Date(Date.now() + 30 * 60_000))}
             >
               <Plus className="size-3.5" />
@@ -210,7 +211,7 @@ export function PatientAppointmentsTab({
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-2.5">
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={() => setAnchor(new Date())}>
+            <Button type="button" variant="outline" size="sm" className="min-h-10 md:min-h-8" onClick={() => setAnchor(new Date())}>
               Hoje
             </Button>
             <div className="flex items-center gap-0.5 rounded-lg border border-border bg-card p-0.5">
@@ -218,7 +219,7 @@ export function PatientAppointmentsTab({
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="size-7"
+                className="size-10 md:size-7"
                 aria-label="Período anterior"
                 onClick={() => shift(-1)}
               >
@@ -228,7 +229,7 @@ export function PatientAppointmentsTab({
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="size-7"
+                className="size-10 md:size-7"
                 aria-label="Próximo período"
                 onClick={() => shift(1)}
               >
@@ -242,7 +243,7 @@ export function PatientAppointmentsTab({
               type="button"
               size="sm"
               variant={view === "day" ? "default" : "ghost"}
-              className="h-7 px-2.5"
+              className="h-10 px-3 md:h-7 md:px-2.5"
               onClick={() => setView("day")}
             >
               Dia
@@ -251,7 +252,7 @@ export function PatientAppointmentsTab({
               type="button"
               size="sm"
               variant={view === "week" ? "default" : "ghost"}
-              className="h-7 px-2.5"
+              className="h-10 px-3 md:h-7 md:px-2.5"
               onClick={() => setView("week")}
             >
               Semana
@@ -259,7 +260,7 @@ export function PatientAppointmentsTab({
           </div>
         </div>
 
-        <div className="flex min-h-[520px] max-h-[680px] flex-1 flex-col overflow-hidden">
+        <div className="flex h-[min(36rem,calc(100dvh-14rem))] min-h-[22rem] max-h-[680px] flex-1 flex-col overflow-hidden md:min-h-[520px]">
           {loading ? (
             <p className="p-6 text-sm text-muted-foreground">Carregando agenda...</p>
           ) : !bootstrap ? (
@@ -277,6 +278,7 @@ export function PatientAppointmentsTab({
               blocks={[]}
               framed={false}
               cardTitleMode="procedure"
+              focusDate={anchor}
               onSelectAppointment={(appt) => {
                 setSelected(appt);
                 setSheetOpen(true);

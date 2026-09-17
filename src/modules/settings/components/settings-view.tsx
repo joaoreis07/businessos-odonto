@@ -12,13 +12,13 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
-import type { Plan } from "@prisma/client";
-import { PLAN_LABELS } from "@/modules/app-shell/labels";
-import { STARTER_PATIENT_LIMIT } from "@/modules/billing/plan-limits";
+import { PlansBillingPanel } from "@/modules/billing/components/plans-billing-panel";
 import { PageHeader } from "@/shared/components/page-header";
 import { SectionCard } from "@/shared/components/section-card";
 import { Button } from "@/shared/components/ui/button";
 import { cn } from "@/shared/lib/utils";
+import type { Plan, SubscriptionStatus } from "@prisma/client";
+import { AgendaProfessionalsPanel } from "@/modules/onboarding/components/agenda-professionals-panel";
 import { ClinicSettingsForm, type ClinicSettingsData } from "./clinic-settings-form";
 
 const CATEGORIES = [
@@ -35,15 +35,13 @@ const CATEGORIES = [
 
 type CategoryId = (typeof CATEGORIES)[number]["id"];
 
-const VISIBLE_PLANS: Plan[] = ["STARTER", "PROFESSIONAL", "BUSINESS"];
-
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-lg border border-border bg-muted/40 px-3 py-2.5">
       <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
         {label}
       </p>
-      <p className="mt-1 text-sm font-medium text-foreground">{value}</p>
+      <p className="mt-1 break-words text-sm font-medium text-foreground">{value}</p>
     </div>
   );
 }
@@ -54,25 +52,34 @@ function InfoNote({ children }: { children: ReactNode }) {
 
 export function SettingsView({
   plan,
+  subscriptionStatus,
+  hasStripeCustomer,
   canManage,
+  canManageAgenda = false,
   initialTab,
+  checkout,
   clinic,
 }: {
   plan: Plan;
+  subscriptionStatus: SubscriptionStatus;
+  hasStripeCustomer: boolean;
   canManage: boolean;
+  canManageAgenda?: boolean;
   initialTab?: CategoryId;
+  checkout?: string | null;
   clinic: ClinicSettingsData;
 }) {
   const [active, setActive] = useState<CategoryId>(initialTab ?? "geral");
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4">
       <PageHeader
         title="Configurações"
         description="Gerencie as preferências e configurações da sua clínica."
       />
 
-      <nav className="surface-card flex flex-wrap gap-1 p-1.5">
+      <nav className="surface-card min-w-0 p-1.5">
+        <div className="flex min-w-0 gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:thin]">
         {CATEGORIES.map((category) => {
           const Icon = category.icon;
           const isActive = active === category.id;
@@ -82,7 +89,7 @@ export function SettingsView({
               type="button"
               onClick={() => setActive(category.id)}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition",
+                "inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition md:min-h-8",
                 isActive
                   ? "bg-primary text-primary-foreground shadow-sm"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -93,6 +100,7 @@ export function SettingsView({
             </button>
           );
         })}
+        </div>
       </nav>
 
       {active === "geral" ? <ClinicSettingsForm initial={clinic} canManage={canManage} /> : null}
@@ -101,13 +109,13 @@ export function SettingsView({
         <div className="grid gap-4 lg:grid-cols-2">
           <SectionCard title="Usuários" description="Área informativa">
             <InfoNote>
-              Os papéis Administrador, Gerente e Colaborador já estão ativos. O editor de convites e
-              usuários ainda não está disponível nesta tela.
+              Quem cria a clínica entra como Administrador. Os papéis Gerente e Colaborador já
+              existem no sistema. O editor de convites ainda não está disponível nesta tela.
             </InfoNote>
           </SectionCard>
           <SectionCard title="Seu perfil" description="Dados da conta conectada">
             <InfoNote>Nome, e-mail e senha são gerenciados na tela de perfil.</InfoNote>
-            <Button asChild variant="outline" size="sm" className="mt-3">
+            <Button asChild variant="outline" size="sm" className="mt-3 min-h-10 sm:min-h-8">
               <Link href="/app/profile">Abrir meu perfil</Link>
             </Button>
           </SectionCard>
@@ -138,15 +146,18 @@ export function SettingsView({
       ) : null}
 
       {active === "agenda" ? (
-        <SectionCard title="Agenda" description="Horários e profissionais">
-          <InfoNote>
-            Horários, profissionais, consultórios e cadeiras já estão disponíveis no módulo de
-            Agenda, com filtros por profissional e consultório.
-          </InfoNote>
-          <Button asChild variant="outline" size="sm" className="mt-3">
-            <Link href="/app/agenda">Abrir Agenda</Link>
-          </Button>
-        </SectionCard>
+        <div className="space-y-4">
+          <AgendaProfessionalsPanel canManage={canManageAgenda} />
+          <SectionCard title="Agenda" description="Consultas e filtros">
+            <InfoNote>
+              Consultórios e cadeiras são opcionais. Depois de cadastrar o profissional, marque a
+              consulta na Agenda.
+            </InfoNote>
+            <Button asChild variant="outline" size="sm" className="mt-3 min-h-10 sm:min-h-8">
+              <Link href="/app/agenda">Abrir Agenda</Link>
+            </Button>
+          </SectionCard>
+        </div>
       ) : null}
 
       {active === "comunicacoes" ? (
@@ -155,7 +166,7 @@ export function SettingsView({
             Não há gateway de WhatsApp, e-mail ou ligação nesta tela. A recepção encontra pacientes
             e abre o aplicativo do dispositivo em Comunicações.
           </InfoNote>
-          <Button asChild variant="outline" size="sm" className="mt-3">
+            <Button asChild variant="outline" size="sm" className="mt-3 min-h-10 sm:min-h-8">
             <Link href="/app/communications">Abrir Comunicações</Link>
           </Button>
         </SectionCard>
@@ -187,48 +198,13 @@ export function SettingsView({
 
       {active === "planos" ? (
         <SectionCard title="Planos" description="Assinatura da clínica">
-          <div className="grid gap-3 md:grid-cols-3">
-            {VISIBLE_PLANS.map((item) => {
-              const current = item === plan;
-              return (
-                <div
-                  key={item}
-                  className={cn(
-                    "rounded-lg border px-3 py-3",
-                    current ? "border-brand-200 bg-brand-50" : "border-border bg-muted/30",
-                  )}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-semibold text-foreground">{PLAN_LABELS[item]}</p>
-                    {current ? (
-                      <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-primary-foreground">
-                        Atual
-                      </span>
-                    ) : null}
-                  </div>
-                  <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                    {item === "STARTER"
-                      ? `Até ${STARTER_PATIENT_LIMIT} pacientes.`
-                      : "Sem limite de pacientes neste plano."}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-          {plan === "ENTERPRISE" ? (
-            <p className="mt-3 text-sm text-muted-foreground">
-              Plano atual: {PLAN_LABELS.ENTERPRISE}.
-            </p>
-          ) : null}
-          {plan === "STARTER" ? (
-            <p className="mt-3 text-sm text-muted-foreground">
-              Ao atingir {STARTER_PATIENT_LIMIT} pacientes, o cadastro de novos pacientes é
-              bloqueado até o upgrade.
-            </p>
-          ) : null}
-          <p className="mt-3 text-xs text-muted-foreground">
-            O checkout de assinatura ainda não está disponível nesta tela.
-          </p>
+          <PlansBillingPanel
+            plan={plan}
+            subscriptionStatus={subscriptionStatus}
+            hasStripeCustomer={hasStripeCustomer}
+            canManage={canManage}
+            checkout={checkout}
+          />
         </SectionCard>
       ) : null}
     </div>

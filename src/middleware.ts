@@ -4,12 +4,18 @@ import { getToken } from "next-auth/jwt";
 
 const authPages = new Set(["/login", "/register"]);
 
+/** Align with Auth.js: __Secure- prefix only when the app URL is HTTPS. */
+function isSecureAuthCookie() {
+  const base = process.env.AUTH_URL || process.env.NEXT_PUBLIC_APP_URL || "";
+  return base.startsWith("https://");
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const token = await getToken({
     req: request,
     secret: process.env.AUTH_SECRET,
-    secureCookie: process.env.NODE_ENV === "production",
+    secureCookie: isSecureAuthCookie(),
   });
 
   const isLoggedIn = Boolean(token?.sub);

@@ -68,14 +68,14 @@ export function StatCard({
           {value}
         </span>
         {hint ? (
-          <span className="mt-1 block text-xs text-muted-foreground">{hint}</span>
+          <span className="mt-1 block break-words text-xs text-muted-foreground">{hint}</span>
         ) : null}
       </span>
     </>
   );
 
   const base = cn(
-    "surface-card flex items-center",
+    "surface-card flex min-w-0 items-center",
     compact ? "gap-3 p-3.5" : "gap-3.5 p-4",
     className,
   );

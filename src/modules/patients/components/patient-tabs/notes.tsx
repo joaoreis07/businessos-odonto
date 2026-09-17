@@ -142,22 +142,22 @@ export function PatientNotesTab({
   if (loading) return <p className="text-sm text-muted-foreground">Carregando anotações...</p>;
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+    <div className="min-w-0 space-y-3">
+      <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
+        <div className="min-w-0">
           <p className="font-medium text-foreground">Anotações</p>
           <p className="text-sm text-muted-foreground">
             Registros próprios da equipe. Alergias, observações do cadastro e evolução clínica ficam em outras abas.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex flex-wrap gap-1">
+        <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+          <div className="flex min-w-0 gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:thin]">
             {([{ value: "all", label: "Todas" }, ...TYPES] as const).map((item) => (
               <button
                 key={item.value}
                 type="button"
                 onClick={() => setTypeFilter(item.value)}
-                className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
+                className={`min-h-10 shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-medium transition md:min-h-8 ${
                   typeFilter === item.value
                     ? "bg-primary text-primary-foreground"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -168,7 +168,7 @@ export function PatientNotesTab({
             ))}
           </div>
           {canManage ? (
-            <Button type="button" size="sm" onClick={openCreate}>
+            <Button type="button" size="sm" className="min-h-10 w-full sm:w-auto md:min-h-8" onClick={openCreate}>
               <Plus className="size-3.5" />
               Nova anotação
             </Button>
@@ -227,7 +227,7 @@ export function PatientNotesTab({
               <Label htmlFor="note-type">Tipo</Label>
               <select
                 id="note-type"
-                className="h-9 w-full rounded-lg border border-input bg-input-background px-3 text-sm"
+                className="h-10 w-full rounded-lg border border-input bg-input-background px-3 text-sm"
                 value={type}
                 onChange={(event) => setType(event.target.value as PatientNoteDTO["type"])}
               >
@@ -242,17 +242,18 @@ export function PatientNotesTab({
               <Label htmlFor="note-body">Texto</Label>
               <Textarea
                 id="note-body"
-                rows={5}
+                rows={6}
                 value={body}
                 onChange={(event) => setBody(event.target.value)}
+                className="min-h-32 w-full"
               />
             </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+            <Button type="button" variant="outline" className="min-h-10" onClick={() => setOpen(false)}>
               Cancelar
             </Button>
-            <Button type="button" onClick={save} disabled={pending || !body.trim()}>
+            <Button type="button" className="min-h-10" onClick={save} disabled={pending || !body.trim()}>
               {pending ? "Salvando..." : "Salvar"}
             </Button>
           </DialogFooter>
@@ -276,9 +277,9 @@ function NoteCard({
   onDelete: () => void;
 }) {
   return (
-    <li className="surface-card p-2.5">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+    <li className="surface-card min-w-0 p-3 sm:p-2.5">
+      <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+        <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className={`status-pill ${typeTone(note.type)}`}>{typeLabel(note.type)}</span>
             <span className="text-xs text-muted-foreground">
@@ -286,12 +287,12 @@ function NoteCard({
               {note.authorName ? ` · ${note.authorName}` : ""}
             </span>
           </div>
-          <p className="mt-1.5 whitespace-pre-wrap text-sm leading-5 text-foreground">{note.body}</p>
+          <p className="mt-1.5 whitespace-pre-wrap break-words text-sm leading-5 text-foreground">{note.body}</p>
         </div>
         {canManage ? (
-          <div className="flex shrink-0 gap-1">
+          <div className="flex gap-1 sm:shrink-0">
             {!note.archivedAt ? (
-              <Button type="button" variant="ghost" size="icon" className="size-8" onClick={onEdit} aria-label="Editar">
+              <Button type="button" variant="ghost" size="icon" className="size-10 md:size-8" onClick={onEdit} aria-label="Editar">
                 <Pencil className="size-3.5" />
               </Button>
             ) : null}
@@ -299,7 +300,7 @@ function NoteCard({
               type="button"
               variant="ghost"
               size="icon"
-              className="size-8"
+              className="size-10 md:size-8"
               onClick={onArchive}
               aria-label={note.archivedAt ? "Restaurar" : "Arquivar"}
             >
@@ -309,7 +310,7 @@ function NoteCard({
               type="button"
               variant="ghost"
               size="icon"
-              className="size-8 text-destructive"
+              className="size-10 text-destructive md:size-8"
               onClick={onDelete}
               aria-label="Excluir"
             >

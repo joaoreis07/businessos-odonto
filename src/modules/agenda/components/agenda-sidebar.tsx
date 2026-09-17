@@ -41,6 +41,12 @@ export function AgendaSidebar({
   waitingList,
   returnAlerts,
   onReturnCompleted,
+  className,
+  touch = false,
+  showWeekends,
+  onShowWeekendsChange,
+  includeCanceled,
+  onIncludeCanceledChange,
 }: {
   anchor: Date;
   onAnchorChange: (date: Date) => void;
@@ -56,8 +62,18 @@ export function AgendaSidebar({
   waitingList: WaitingListClientDTO[];
   returnAlerts: ReturnAlertClientDTO[];
   onReturnCompleted: (id: string) => void;
+  className?: string;
+  touch?: boolean;
+  showWeekends?: boolean;
+  onShowWeekendsChange?: (value: boolean) => void;
+  includeCanceled?: boolean;
+  onIncludeCanceledChange?: (value: boolean) => void;
 }) {
   const [monthCursor, setMonthCursor] = useState(startOfMonth(anchor));
+  const daySize = touch ? "size-9" : "size-7";
+  const rowClass = touch
+    ? "flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-1 py-2 hover:bg-muted/50"
+    : "flex cursor-pointer items-center gap-2 rounded-md px-1 py-1 hover:bg-muted/50";
 
   const days = useMemo(() => {
     const start = startOfWeek(startOfMonth(monthCursor));
@@ -69,7 +85,7 @@ export function AgendaSidebar({
     professionals.length > 0 && professionals.every((pro) => selectedProfessionalIds.includes(pro.id));
 
   return (
-    <aside className="flex w-full shrink-0 flex-col gap-2 lg:w-56 lg:overflow-y-auto lg:pr-0.5">
+    <aside className={cn("flex w-full shrink-0 flex-col gap-2", className)}>
       <div className="surface-card p-3">
         <div className="mb-2 flex items-center justify-between">
           <p className="text-sm font-semibold text-foreground first-letter:uppercase">
@@ -80,7 +96,8 @@ export function AgendaSidebar({
               type="button"
               size="icon"
               variant="ghost"
-              className="size-7"
+              className={touch ? "size-10" : "size-7"}
+              aria-label="Mês anterior"
               onClick={() => setMonthCursor(addDays(monthCursor, -30))}
             >
               <ChevronLeft className="size-4" />
@@ -89,7 +106,8 @@ export function AgendaSidebar({
               type="button"
               size="icon"
               variant="ghost"
-              className="size-7"
+              className={touch ? "size-10" : "size-7"}
+              aria-label="Próximo mês"
               onClick={() => setMonthCursor(addDays(monthCursor, 30))}
             >
               <ChevronRight className="size-4" />
@@ -114,7 +132,8 @@ export function AgendaSidebar({
                 type="button"
                 onClick={() => onAnchorChange(day)}
                 className={cn(
-                  "mx-auto grid size-7 place-items-center rounded-full text-[11px] transition",
+                  "mx-auto grid place-items-center rounded-full text-[11px] transition",
+                  daySize,
                   selected && "bg-primary font-semibold text-white",
                   !selected && today && "font-semibold text-primary",
                   !selected && !today && "text-foreground hover:bg-muted",
@@ -128,9 +147,40 @@ export function AgendaSidebar({
         </div>
       </div>
 
+      {onShowWeekendsChange && onIncludeCanceledChange ? (
+        <FilterGroup title="Exibição">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className={cn(
+              "w-full justify-start",
+              touch && "min-h-11",
+              showWeekends && "border-primary/40 bg-brand-50 text-primary",
+            )}
+            onClick={() => onShowWeekendsChange(!showWeekends)}
+          >
+            Fins de semana
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className={cn(
+              "mt-1.5 w-full justify-start",
+              touch && "min-h-11",
+              includeCanceled && "border-primary/40 bg-brand-50 text-primary",
+            )}
+            onClick={() => onIncludeCanceledChange(!includeCanceled)}
+          >
+            Desmarcações
+          </Button>
+        </FilterGroup>
+      ) : null}
+
       <FilterGroup title="Profissionais">
         {professionals.length > 1 ? (
-          <label className="flex cursor-pointer items-center gap-2 rounded-md px-1 py-1 hover:bg-muted/50">
+          <label className={rowClass}>
             <Checkbox
               checked={allProfessionalsSelected}
               onCheckedChange={() => {
@@ -149,10 +199,7 @@ export function AgendaSidebar({
           </label>
         ) : null}
         {professionals.map((pro) => (
-          <label
-            key={pro.id}
-            className="flex cursor-pointer items-center gap-2 rounded-md px-1 py-1 hover:bg-muted/50"
-          >
+          <label key={pro.id} className={rowClass}>
             <Checkbox
               checked={selectedProfessionalIds.includes(pro.id)}
               onCheckedChange={() => onToggleProfessional(pro.id)}
@@ -166,10 +213,7 @@ export function AgendaSidebar({
       <FilterGroup title="Consultórios">
         {rooms.length === 0 && <EmptyHint text="Nenhum consultório cadastrado" />}
         {rooms.map((room) => (
-          <label
-            key={room.id}
-            className="flex cursor-pointer items-center gap-2 rounded-md px-1 py-1 hover:bg-muted/50"
-          >
+          <label key={room.id} className={rowClass}>
             <Checkbox
               checked={selectedRoomIds.includes(room.id)}
               onCheckedChange={() => onToggleRoom(room.id)}
@@ -185,10 +229,7 @@ export function AgendaSidebar({
       {chairs.length > 0 ? (
         <FilterGroup title="Cadeiras">
           {chairs.map((chair) => (
-            <label
-              key={chair.id}
-              className="flex cursor-pointer items-center gap-2 rounded-md px-1 py-1 hover:bg-muted/50"
-            >
+            <label key={chair.id} className={rowClass}>
               <Checkbox
                 checked={selectedChairIds.includes(chair.id)}
                 onCheckedChange={() => onToggleChair(chair.id)}
@@ -236,7 +277,8 @@ export function AgendaSidebar({
               type="button"
               size="icon"
               variant="ghost"
-              className="size-7"
+              className={touch ? "size-10" : "size-7"}
+              aria-label={`Concluir retorno de ${item.patientName}`}
               onClick={async () => {
                 const result = await completeReturnAlertAction(item.id);
                 if (!result.success) {

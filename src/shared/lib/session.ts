@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import type { Role } from "@prisma/client";
 import { auth } from "@/shared/lib/auth";
 import { prisma } from "@/shared/lib/prisma";
+import { greetingGivenName } from "@/shared/lib/display-name";
 import { assertPermission, hasPermission, type Permission } from "@/shared/lib/rbac";
 
 export type AppSessionUser = {
@@ -27,6 +28,21 @@ export async function requireSession(): Promise<AppSessionUser> {
     role: session.user.role,
     emailVerified: session.user.emailVerified ?? null,
   };
+}
+
+/** Evita que `catch` de server actions engula redirect/notFound do Next. */
+export function rethrowIfNextControlFlow(error: unknown): void {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "digest" in error &&
+    typeof (error as { digest?: unknown }).digest === "string"
+  ) {
+    const digest = (error as { digest: string }).digest;
+    if (digest.startsWith("NEXT_REDIRECT") || digest.startsWith("NEXT_NOT_FOUND")) {
+      throw error;
+    }
+  }
 }
 
 export async function requirePermission(permission: Permission): Promise<AppSessionUser> {
@@ -67,8 +83,5 @@ export function getUserInitials(name: string | null, email: string | null): stri
 }
 
 export function getFirstName(name: string | null): string {
-  if (!name) {
-    return "usuário";
-  }
-  return name.trim().split(/\s+/)[0] ?? "usuário";
+  return greetingGivenName(name);
 }

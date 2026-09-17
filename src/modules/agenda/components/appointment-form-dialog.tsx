@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import Link from "next/link";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -123,10 +124,13 @@ export function AppointmentFormDialog({
         return;
       }
 
+      if (mode === "appointment" && !patientId) {
+        toast.error("Selecione o paciente da lista antes de salvar.");
+        return;
+      }
+
       const result = await createAppointmentAction({
         patientId,
-        patientName: patientId ? undefined : patientName || patientQuery,
-        patientPhone: patientPhone || undefined,
         professionalId,
         roomId: roomId || undefined,
         chairId: chairId || undefined,
@@ -154,18 +158,18 @@ export function AppointmentFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="flex max-h-[min(90dvh,calc(100%-2rem))] flex-col overflow-y-auto overscroll-contain sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Nova {mode === "appointment" ? "consulta" : "indisponibilidade"}</DialogTitle>
         </DialogHeader>
 
         {defaultPatient ? null : (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
               type="button"
               size="sm"
               variant={mode === "appointment" ? "default" : "outline"}
-              className="rounded-lg"
+              className="min-h-10 rounded-lg"
               onClick={() => setMode("appointment")}
             >
               Consulta
@@ -174,7 +178,7 @@ export function AppointmentFormDialog({
               type="button"
               size="sm"
               variant={mode === "block" ? "default" : "outline"}
-              className="rounded-lg"
+              className="min-h-10 rounded-lg"
               onClick={() => setMode("block")}
             >
               Bloqueio / almoço
@@ -186,27 +190,56 @@ export function AppointmentFormDialog({
           {mode === "appointment" && (
             <>
               <div className="space-y-2">
-                <Label>Paciente</Label>
+                <Label htmlFor="agenda-patient-search">Paciente</Label>
                 {defaultPatient ? (
-                  <Input value={defaultPatient.name} readOnly className="bg-muted/50" />
+                  <Input
+                    id="agenda-patient-search"
+                    value={defaultPatient.name}
+                    readOnly
+                    className="bg-muted/50"
+                  />
                 ) : (
                   <>
                     <Input
+                      id="agenda-patient-search"
                       value={patientQuery || patientName}
                       onChange={(e) => {
                         setPatientQuery(e.target.value);
                         setPatientName(e.target.value);
                         setPatientId(undefined);
                       }}
-                      placeholder="Buscar ou criar paciente"
+                      placeholder="Buscar paciente cadastrado"
+                      autoComplete="off"
+                      aria-autocomplete="list"
+                      aria-expanded={matches.length > 0}
                     />
+                    {patientId ? (
+                      <p className="text-xs text-muted-foreground">
+                        Paciente selecionado. A consulta usa este cadastro.
+                      </p>
+                    ) : (
+                      <p className="text-xs text-muted-foreground">
+                        Selecione um paciente da lista. Para cadastrar um novo, use{" "}
+                        <Link href="/app/patients" className="font-medium text-primary underline-offset-2 hover:underline">
+                          Pacientes
+                        </Link>
+                        .
+                      </p>
+                    )}
+                    {patientQuery.trim().length >= 2 && matches.length === 0 && !patientId ? (
+                      <p className="text-xs text-muted-foreground">
+                        Nenhum paciente encontrado para essa busca.
+                      </p>
+                    ) : null}
                     {matches.length > 0 && (
-                      <div className="rounded-lg border border-border bg-card p-1">
+                      <div className="rounded-lg border border-border bg-card p-1" role="listbox">
                         {matches.map((match) => (
                           <button
                             key={match.id}
                             type="button"
-                            className="block w-full rounded-lg px-2 py-1.5 text-left text-sm hover:bg-muted"
+                            role="option"
+                            aria-selected={patientId === match.id}
+                            className="block min-h-11 w-full rounded-lg px-2 py-2 text-left text-sm hover:bg-muted"
                             onClick={() => {
                               setPatientId(match.id);
                               setPatientName(match.name);
@@ -231,7 +264,7 @@ export function AppointmentFormDialog({
             </>
           )}
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-2">
               <Label>Início</Label>
               <Input type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />
@@ -244,21 +277,28 @@ export function AppointmentFormDialog({
 
           <div className="space-y-2">
             <Label>Profissional</Label>
-            <Select value={professionalId} onValueChange={setProfessionalId}>
-              <SelectTrigger>
-                <SelectValue placeholder="Selecione" />
-              </SelectTrigger>
-              <SelectContent>
-                {professionals.map((pro) => (
-                  <SelectItem key={pro.id} value={pro.id}>
-                    {pro.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            {professionals.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                Nenhum profissional cadastrado. Abra Configurações › Agenda e adicione um nome
+                antes de salvar a consulta.
+              </p>
+            ) : (
+              <Select value={professionalId} onValueChange={setProfessionalId}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Selecione" />
+                </SelectTrigger>
+                <SelectContent>
+                  {professionals.map((pro) => (
+                    <SelectItem key={pro.id} value={pro.id}>
+                      {pro.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-2">
               <Label>Consultório</Label>
               <Select value={roomId || "none"} onValueChange={(v) => setRoomId(v === "none" ? "" : v)}>
@@ -308,7 +348,7 @@ export function AppointmentFormDialog({
                 <Label>Observações</Label>
                 <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} />
               </div>
-              <label className="flex items-center gap-2 text-sm">
+              <label className="flex min-h-11 items-center gap-2 text-sm">
                 <input
                   type="checkbox"
                   checked={recurring}
@@ -324,7 +364,11 @@ export function AppointmentFormDialog({
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
-          <Button type="button" onClick={submit} disabled={pending || !professionalId}>
+          <Button
+            type="button"
+            onClick={submit}
+            disabled={pending || !professionalId || (mode === "appointment" && !patientId && !defaultPatient)}
+          >
             {pending ? "Salvando..." : "Salvar"}
           </Button>
         </DialogFooter>

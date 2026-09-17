@@ -35,7 +35,7 @@ export function ProcedureCatalogPicker({
   if (procedures.length === 0) {
     return (
       <p className="rounded-lg border border-dashed border-border bg-muted/40 px-3 py-3 text-sm text-muted-foreground">
-        Nenhum procedimento cadastrado.
+        Nenhum procedimento no catálogo desta clínica.
       </p>
     );
   }
@@ -64,7 +64,11 @@ export function ProcedureCatalogPicker({
           <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
+      <PopoverContent
+        align="start"
+        collisionPadding={16}
+        className="w-[var(--radix-popover-trigger-width)] max-w-[calc(100vw-2rem)] p-0"
+      >
         <Command>
           <CommandInput placeholder="Pesquisar procedimento..." />
           <CommandList>
@@ -74,16 +78,17 @@ export function ProcedureCatalogPicker({
                 <CommandItem
                   key={item.id}
                   value={`${item.name} ${item.code}`}
+                  className="min-h-11 items-start py-2"
                   onSelect={() => {
                     onSelect(item);
                     setOpen(false);
                   }}
                 >
                   <Check
-                    className={cn("size-4", valueCode === item.code ? "opacity-100" : "opacity-0")}
+                    className={cn("mt-0.5 size-4", valueCode === item.code ? "opacity-100" : "opacity-0")}
                   />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate">{item.name}</span>
+                    <span className="block break-words">{item.name}</span>
                     <span className="block text-xs text-muted-foreground">
                       {item.code} · {money.format(Number(item.defaultPrice))}
                     </span>

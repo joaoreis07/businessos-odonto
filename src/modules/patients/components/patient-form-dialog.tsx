@@ -190,8 +190,8 @@ export function PatientFormDialog({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
-        <SheetHeader>
+      <SheetContent className="flex w-full flex-col overflow-y-auto overscroll-contain pb-[max(1rem,env(safe-area-inset-bottom))] sm:max-w-xl">
+        <SheetHeader className="pr-10">
           <SheetTitle>{editing ? "Editar paciente" : "Novo paciente"}</SheetTitle>
           <SheetDescription>
             Cadastro completo com validação e busca de CEP.
@@ -203,7 +203,7 @@ export function PatientFormDialog({
             <Field label="Nome completo">
               <Input value={form.fullName} onChange={(e) => set("fullName", e.target.value)} />
             </Field>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label="Apelido">
                 <Input
                   value={form.preferredName}
@@ -218,7 +218,7 @@ export function PatientFormDialog({
                 />
               </Field>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label="Sexo">
                 <Select
                   value={form.gender}
@@ -256,7 +256,7 @@ export function PatientFormDialog({
                 </Select>
               </Field>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label="CPF">
                 <Input
                   value={form.cpf}
@@ -274,7 +274,7 @@ export function PatientFormDialog({
           </Section>
 
           <Section title="Contato">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label="Telefone">
                 <Input
                   value={form.phone}
@@ -309,7 +309,7 @@ export function PatientFormDialog({
             <Field label="Endereço">
               <Input value={form.address} onChange={(e) => set("address", e.target.value)} />
             </Field>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <Field label="Número">
                 <Input value={form.number} onChange={(e) => set("number", e.target.value)} />
               </Field>
@@ -330,7 +330,7 @@ export function PatientFormDialog({
           </Section>
 
           <Section title="Responsável & convênio">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label="Responsável">
                 <Input
                   value={form.responsibleName}
@@ -344,7 +344,7 @@ export function PatientFormDialog({
                 />
               </Field>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label="Convênio">
                 <Input value={form.insurance} onChange={(e) => set("insurance", e.target.value)} />
               </Field>
@@ -425,7 +425,7 @@ export function PatientFormDialog({
           </Section>
         </div>
 
-        <SheetFooter className="mt-5">
+        <SheetFooter className="sticky bottom-0 mt-5 border-t border-border bg-card pt-3">
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>

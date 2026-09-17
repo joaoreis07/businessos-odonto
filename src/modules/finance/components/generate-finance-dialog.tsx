@@ -54,7 +54,7 @@ export function GenerateFinanceDialog({
 
   return (
     <>
-      <Button size="sm" onClick={() => setOpen(true)}>
+      <Button size="sm" className="min-h-10 sm:min-h-8" onClick={() => setOpen(true)}>
         Gerar financeiro
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
@@ -94,7 +94,7 @@ export function GenerateFinanceDialog({
               />
             </label>
           </div>
-          <div className="space-y-1 rounded-lg border border-border bg-muted/30 p-3 text-sm">
+          <div className="max-h-48 space-y-1 overflow-y-auto overscroll-contain rounded-lg border border-border bg-muted/30 p-3 text-sm">
             {entry > 0 ? <p>Entrada — {moneyBrl.format(entry)}</p> : null}
             {preview.map((item) => (
               <p key={item.sequence} className="text-muted-foreground">
@@ -104,10 +104,10 @@ export function GenerateFinanceDialog({
             ))}
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+            <Button type="button" variant="outline" className="min-h-10" onClick={() => setOpen(false)}>
               Cancelar
             </Button>
-            <Button type="button" disabled={pending || !preview.length} onClick={confirm}>
+            <Button type="button" className="min-h-10" disabled={pending || !preview.length} onClick={confirm}>
               {pending ? "Gerando..." : "Confirmar geração"}
             </Button>
           </DialogFooter>

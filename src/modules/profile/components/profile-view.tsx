@@ -19,7 +19,7 @@ export function ProfileView({
   companyName: string;
 }) {
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
+    <div className="mx-auto min-w-0 max-w-2xl space-y-4">
       <PageHeader title="Perfil" description="Informações da conta autenticada." />
       <section className="surface-card p-5 text-center">
         <Avatar className="mx-auto size-20">
@@ -44,7 +44,7 @@ function Field({ label, value }: { label: string; value: string | null | undefin
   return (
     <div>
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-1 text-sm font-medium">{value || "—"}</dd>
+      <dd className="mt-1 break-words text-sm font-medium">{value || "—"}</dd>
     </div>
   );
 }

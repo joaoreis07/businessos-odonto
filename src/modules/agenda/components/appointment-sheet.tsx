@@ -67,8 +67,8 @@ export function AppointmentSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-md">
-        <SheetHeader className="space-y-3 text-left">
+      <SheetContent className="flex w-full flex-col overflow-y-auto overscroll-contain pb-[max(1rem,env(safe-area-inset-bottom))] sm:max-w-md">
+        <SheetHeader className="space-y-3 pr-10 text-left">
           <div className="flex items-start gap-3">
             <span
               className="mt-1 size-3 rounded-full"
@@ -188,8 +188,8 @@ export function AppointmentSheet({
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-start justify-between gap-3">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="text-right font-medium text-foreground">{value}</span>
+      <span className="shrink-0 text-muted-foreground">{label}</span>
+      <span className="min-w-0 break-words text-right font-medium text-foreground">{value}</span>
     </div>
   );
 }
@@ -211,7 +211,7 @@ function Action({
       variant="outline"
       disabled={disabled}
       onClick={onClick}
-      className="h-auto justify-start gap-2 rounded-lg px-3 py-2"
+      className="h-auto min-h-11 justify-start gap-2 rounded-lg px-3 py-2"
     >
       <Icon className="size-4" />
       {label}
@@ -233,7 +233,7 @@ function ModuleLink({
   return (
     <Link
       href={href}
-      className="flex items-center gap-3 rounded-lg border border-border px-3 py-2 text-sm transition hover:bg-muted/60"
+      className="flex min-h-11 items-center gap-3 rounded-lg border border-border px-3 py-2 text-sm transition hover:bg-muted/60"
     >
       <Icon className="size-4 text-muted-foreground" />
       <span className="flex-1 font-medium">{label}</span>

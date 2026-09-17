@@ -50,6 +50,7 @@ export function PatientTable({
   onCreate,
   onEdit,
   canManage,
+  isFiltered = false,
   page,
   total,
   totalPages,
@@ -60,6 +61,7 @@ export function PatientTable({
   onCreate: () => void;
   onEdit?: (patient: PatientClientDTO) => void;
   canManage: boolean;
+  isFiltered?: boolean;
   page: number;
   total: number;
   totalPages: number;
@@ -134,7 +136,7 @@ export function PatientTable({
               type="button"
               variant="ghost"
               size="icon"
-              className="size-7"
+              className="size-8"
               onClick={() => onOpen(row.original)}
               aria-label="Abrir paciente"
             >
@@ -145,7 +147,7 @@ export function PatientTable({
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="size-7"
+                className="size-8"
                 onClick={() => onEdit(row.original)}
                 aria-label="Editar paciente"
               >
@@ -158,7 +160,7 @@ export function PatientTable({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="size-7"
+                  className="size-8"
                   aria-label="Mais ações"
                 >
                   <MoreHorizontal className="size-3.5" />
@@ -194,9 +196,13 @@ export function PatientTable({
     return (
       <EmptyState
         icon={Users}
-        title="Nenhum paciente encontrado"
-        description="Ajuste os filtros ou cadastre o primeiro paciente da clínica."
-        actionLabel={canManage ? "Novo paciente" : undefined}
+        title={isFiltered ? "Nenhum paciente encontrado" : "Você ainda não possui pacientes"}
+        description={
+          isFiltered
+            ? "Ajuste a busca ou os filtros, ou cadastre um paciente."
+            : "Cadastre o primeiro paciente para abrir a ficha, o odontograma e os orçamentos."
+        }
+        actionLabel={canManage ? "Cadastrar paciente" : undefined}
         onAction={canManage ? onCreate : undefined}
       />
     );
@@ -208,13 +214,71 @@ export function PatientTable({
 
   return (
     <div className="surface-card overflow-hidden">
-      <div className="overflow-x-auto">
+      <ul className="divide-y divide-border md:hidden">
+        {items.map((patient) => (
+          <li key={patient.id} className="flex items-center gap-1 pr-1">
+            <button
+              type="button"
+              onClick={() => onOpen(patient)}
+              className="flex min-h-16 min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left"
+            >
+              <PatientAvatar name={patient.fullName} photoUrl={patient.photoUrl} />
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-2">
+                  <span className="truncate text-sm font-medium text-foreground">{patient.fullName}</span>
+                  <PatientStatusBadge isActive={patient.isActive} status={patient.status} />
+                </span>
+                <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                  {formatPhone(patient.phone) || "Sem telefone"}
+                  {patient.lastAppointmentAt
+                    ? ` · ${new Intl.DateTimeFormat("pt-BR").format(new Date(patient.lastAppointmentAt))}`
+                    : ""}
+                </span>
+              </span>
+            </button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-10 shrink-0"
+                  aria-label="Mais ações"
+                >
+                  <MoreHorizontal className="size-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => onOpen(patient)}>
+                  <Eye className="size-3.5" />
+                  Abrir ficha
+                </DropdownMenuItem>
+                {onEdit ? (
+                  <DropdownMenuItem onSelect={() => onEdit(patient)}>
+                    <Pencil className="size-3.5" />
+                    Editar
+                  </DropdownMenuItem>
+                ) : null}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </li>
+        ))}
+      </ul>
+
+      <div className="hidden overflow-x-auto md:block">
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id} className="surface-subtle hover:bg-transparent">
                 {headerGroup.headers.map((header) => (
-                  <TableHead key={header.id} className="h-9 px-4 text-[11px] font-semibold uppercase tracking-[0.06em]">
+                  <TableHead
+                    key={header.id}
+                    className={
+                      header.column.id === "birthDate"
+                        ? "hidden h-9 px-4 text-[11px] font-semibold uppercase tracking-[0.06em] lg:table-cell"
+                        : "h-9 px-4 text-[11px] font-semibold uppercase tracking-[0.06em]"
+                    }
+                  >
                     {header.isPlaceholder
                       ? null
                       : flexRender(header.column.columnDef.header, header.getContext())}
@@ -231,7 +295,14 @@ export function PatientTable({
                 onClick={() => onOpen(row.original)}
               >
                 {row.getVisibleCells().map((cell) => (
-                  <TableCell key={cell.id} className="px-4 py-2.5">
+                  <TableCell
+                    key={cell.id}
+                    className={
+                      cell.column.id === "birthDate"
+                        ? "hidden px-4 py-2.5 lg:table-cell"
+                        : "px-4 py-2.5"
+                    }
+                  >
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </TableCell>
                 ))}
@@ -249,36 +320,41 @@ export function PatientTable({
             type="button"
             variant="outline"
             size="icon"
-            className="size-7"
+            className="size-10 md:size-7"
             disabled={page <= 1}
             onClick={() => onPageChange(page - 1)}
             aria-label="Página anterior"
           >
             <ChevronLeft className="size-3.5" />
           </Button>
-          {pages.map((item, index) =>
-            item === "ellipsis" ? (
-              <span key={`e-${index}`} className="px-1 text-xs text-muted-foreground">
-                …
-              </span>
-            ) : (
-              <Button
-                key={item}
-                type="button"
-                size="icon"
-                variant={item === page ? "default" : "outline"}
-                className="size-7 text-xs"
-                onClick={() => onPageChange(item)}
-              >
-                {item}
-              </Button>
-            ),
-          )}
+          <span className="px-2 text-xs tabular-nums text-muted-foreground md:hidden">
+            {page} / {totalPages}
+          </span>
+          <div className="hidden items-center gap-1 md:flex">
+            {pages.map((item, index) =>
+              item === "ellipsis" ? (
+                <span key={`e-${index}`} className="px-1 text-xs text-muted-foreground">
+                  …
+                </span>
+              ) : (
+                <Button
+                  key={item}
+                  type="button"
+                  size="icon"
+                  variant={item === page ? "default" : "outline"}
+                  className="size-7 text-xs"
+                  onClick={() => onPageChange(item)}
+                >
+                  {item}
+                </Button>
+              ),
+            )}
+          </div>
           <Button
             type="button"
             variant="outline"
             size="icon"
-            className="size-7"
+            className="size-10 md:size-7"
             disabled={page >= totalPages}
             onClick={() => onPageChange(page + 1)}
             aria-label="Próxima página"

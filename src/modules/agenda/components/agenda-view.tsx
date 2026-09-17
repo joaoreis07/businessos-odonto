@@ -1,10 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
+import Link from "next/link";
 import { toast } from "sonner";
 import { CalendarDays } from "lucide-react";
 import { EmptyState } from "@/shared/components/empty-state";
+import { PageHeader } from "@/shared/components/page-header";
 import { PageSkeleton } from "@/shared/components/page-skeleton";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+} from "@/shared/components/ui/sheet";
 import {
   getAgendaBootstrapAction,
   getAgendaRangeAction,
@@ -56,6 +64,7 @@ export function AgendaView({
   const [selected, setSelected] = useState<AppointmentClientDTO | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [draftStart, setDraftStart] = useState(() => new Date());
   const [draftEnd, setDraftEnd] = useState(() => new Date(Date.now() + 30 * 60_000));
   const [, startTransition] = useTransition();
@@ -104,6 +113,15 @@ export function AgendaView({
   }, []);
 
   useEffect(() => {
+    const media = window.matchMedia("(min-width: 1024px)");
+    const closeOnDesktop = () => {
+      if (media.matches) setFiltersOpen(false);
+    };
+    media.addEventListener("change", closeOnDesktop);
+    return () => media.removeEventListener("change", closeOnDesktop);
+  }, []);
+
+  useEffect(() => {
     if (!bootstrap) return;
     const handle = setTimeout(() => {
       void loadRange();
@@ -145,6 +163,10 @@ export function AgendaView({
 
   function openCreate(startsAt: Date, endsAt: Date) {
     if (!canManage) return;
+    if (!bootstrap?.professionals.length) {
+      toast.error("Cadastre um profissional em Configurações › Agenda antes de marcar a consulta.");
+      return;
+    }
     setDraftStart(startsAt);
     setDraftEnd(endsAt);
     setFormOpen(true);
@@ -175,10 +197,36 @@ export function AgendaView({
     appointments,
   );
 
+  const sidebarShared = {
+    anchor,
+    onAnchorChange: setAnchor,
+    professionals: bootstrap.professionals,
+    rooms: bootstrap.rooms,
+    chairs: bootstrap.chairs,
+    selectedProfessionalIds,
+    selectedRoomIds,
+    selectedChairIds,
+    onToggleProfessional: (id: string) =>
+      toggle(selectedProfessionalIds, id, setSelectedProfessionalIds),
+    onToggleRoom: (id: string) => toggle(selectedRoomIds, id, setSelectedRoomIds),
+    onToggleChair: (id: string) => toggle(selectedChairIds, id, setSelectedChairIds),
+    waitingList: bootstrap.waitingList,
+    returnAlerts: bootstrap.returnAlerts,
+    onReturnCompleted: (id: string) =>
+      setBootstrap((prev) =>
+        prev
+          ? {
+              ...prev,
+              returnAlerts: prev.returnAlerts.filter((item) => item.id !== id),
+            }
+          : prev,
+      ),
+  };
+
   return (
-    <div className="space-y-3">
-      <header className="flex flex-col gap-3">
-        <h2 className="text-[26px] font-semibold tracking-[-0.035em] text-foreground">Agenda</h2>
+    <div className="flex min-h-0 min-w-0 flex-col gap-3 max-lg:h-[calc(100dvh-5.75rem)] max-lg:overflow-hidden">
+      <header className="flex shrink-0 flex-col gap-3">
+        <PageHeader title="Agenda" />
         <AgendaToolbar
           view={view}
           onViewChange={setView}
@@ -191,84 +239,94 @@ export function AgendaView({
           showWeekends={showWeekends}
           onShowWeekendsChange={setShowWeekends}
           onCreate={() => openCreate(new Date(), new Date(Date.now() + 30 * 60_000))}
+          onOpenFilters={() => setFiltersOpen(true)}
           title={title}
         />
       </header>
 
-      <div className="flex flex-col gap-3 lg:h-[calc(100vh-11.5rem)] lg:min-h-[560px] lg:flex-row">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-hidden max-lg:min-h-[18rem] lg:h-[calc(100vh-11.5rem)] lg:min-h-[560px] lg:flex-row">
         <AgendaSidebar
-        anchor={anchor}
-        onAnchorChange={setAnchor}
-        professionals={bootstrap.professionals}
-        rooms={bootstrap.rooms}
-        chairs={bootstrap.chairs}
-        selectedProfessionalIds={selectedProfessionalIds}
-        selectedRoomIds={selectedRoomIds}
-        selectedChairIds={selectedChairIds}
-        onToggleProfessional={(id) =>
-          toggle(selectedProfessionalIds, id, setSelectedProfessionalIds)
-        }
-        onToggleRoom={(id) => toggle(selectedRoomIds, id, setSelectedRoomIds)}
-        onToggleChair={(id) => toggle(selectedChairIds, id, setSelectedChairIds)}
-        waitingList={bootstrap.waitingList}
-        returnAlerts={bootstrap.returnAlerts}
-        onReturnCompleted={(id) =>
-          setBootstrap((prev) =>
-            prev
-              ? {
-                  ...prev,
-                  returnAlerts: prev.returnAlerts.filter((item) => item.id !== id),
-                }
-              : prev,
-          )
-        }
-      />
+          {...sidebarShared}
+          className="hidden lg:flex lg:w-56 lg:overflow-y-auto lg:pr-0.5"
+        />
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
-        {(view === "day" || view === "week" || view === "timeline") && <NowHint />}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+          {bootstrap.professionals.length === 0 ? (
+            <div className="rounded-lg border border-dashed border-border bg-card px-4 py-3 text-sm text-muted-foreground">
+              A agenda precisa de um profissional cadastrado para marcar consultas.{" "}
+              <Link href="/app/settings?tab=agenda" className="font-medium text-primary hover:underline">
+                Cadastrar profissional
+              </Link>
+            </div>
+          ) : null}
+          {(view === "day" || view === "week" || view === "timeline") && <NowHint />}
 
-        {(view === "day" || view === "week" || view === "timeline") && (
-          <TimeGrid
-            days={
-              view === "timeline"
-                ? buildDayColumns([anchor], appointments)
-                : dayColumns
-            }
-            appointments={appointments}
-            blocks={blocks}
-            onSelectAppointment={(appt) => {
-              setSelected(appt);
-              setSheetOpen(true);
-            }}
-            onCreateAt={openCreate}
-            onReschedule={onReschedule}
-          />
-        )}
+          {(view === "day" || view === "week" || view === "timeline") && (
+            <TimeGrid
+              days={
+                view === "timeline"
+                  ? buildDayColumns([anchor], appointments)
+                  : dayColumns
+              }
+              appointments={appointments}
+              blocks={blocks}
+              focusDate={anchor}
+              onSelectAppointment={(appt) => {
+                setSelected(appt);
+                setSheetOpen(true);
+              }}
+              onCreateAt={openCreate}
+              onReschedule={onReschedule}
+            />
+          )}
 
-        {view === "month" && (
-          <MonthView
-            anchor={anchor}
-            appointments={appointments}
-            showWeekends={showWeekends}
-            onSelectDay={setAnchor}
-            onSelectAppointment={(appt) => {
-              setSelected(appt);
-              setSheetOpen(true);
-            }}
-          />
-        )}
+          {view === "month" && (
+            <MonthView
+              anchor={anchor}
+              appointments={appointments}
+              showWeekends={showWeekends}
+              onSelectDay={setAnchor}
+              onSelectAppointment={(appt) => {
+                setSelected(appt);
+                setSheetOpen(true);
+              }}
+            />
+          )}
 
-        {view === "list" && (
-          <ListView
-            appointments={appointments}
-            onSelect={(appt) => {
-              setSelected(appt);
-              setSheetOpen(true);
-            }}
-          />
-        )}
+          {view === "list" && (
+            <ListView
+              appointments={appointments}
+              canManage={canManage}
+              hasProfessionals={bootstrap.professionals.length > 0}
+              onCreate={() => openCreate(new Date(), new Date(Date.now() + 30 * 60_000))}
+              onSelect={(appt) => {
+                setSelected(appt);
+                setSheetOpen(true);
+              }}
+            />
+          )}
         </div>
       </div>
+
+      <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
+        <SheetContent
+          side="left"
+          className="w-[min(20rem,calc(100vw-2.5rem))] gap-0 overflow-y-auto overscroll-contain bg-background p-3 pt-12 sm:max-w-[20rem]"
+        >
+          <SheetTitle className="px-1 pb-3 text-base">Filtros da agenda</SheetTitle>
+          <SheetDescription className="sr-only">
+            Profissionais, consultórios, status e opções de exibição.
+          </SheetDescription>
+          <AgendaSidebar
+            {...sidebarShared}
+            touch
+            showWeekends={showWeekends}
+            onShowWeekendsChange={setShowWeekends}
+            includeCanceled={includeCanceled}
+            onIncludeCanceledChange={setIncludeCanceled}
+          />
+        </SheetContent>
+      </Sheet>
 
       <AppointmentSheet
         appointment={selected}
@@ -331,7 +389,7 @@ function MonthView({
         {headers.map((label) => (
           <div
             key={label}
-            className="border-r border-border px-2 py-2 text-center text-[11px] font-medium text-muted-foreground last:border-r-0"
+            className="border-r border-border px-0.5 py-2 text-center text-[10px] font-medium text-muted-foreground last:border-r-0 sm:px-2 sm:text-[11px]"
           >
             {label}
           </div>
@@ -353,7 +411,7 @@ function MonthView({
               type="button"
               onClick={() => onSelectDay(day)}
               className={cn(
-                "min-h-[108px] border-b border-r border-border p-1.5 text-left last:border-r-0 hover:bg-muted/40",
+                "min-h-[4.75rem] border-b border-r border-border p-1 text-left last:border-r-0 hover:bg-muted/40 sm:min-h-[90px] sm:p-1.5 lg:min-h-[108px]",
                 !inMonth && "opacity-40",
                 isToday && "bg-brand-50/20",
               )}
@@ -367,11 +425,29 @@ function MonthView({
                 {day.getDate()}
               </p>
               <div className="space-y-0.5">
-                {items.slice(0, 3).map((item) => (
+                {items.slice(0, 1).map((item) => (
                   <span
                     key={item.id}
                     role="presentation"
-                    className="block w-full truncate rounded-sm px-1 py-0.5 text-left text-[10px] font-medium"
+                    className="block w-full truncate rounded-sm px-1 py-0.5 text-left text-[10px] font-medium sm:hidden"
+                    style={{
+                      backgroundColor: `${item.professionalColor}22`,
+                      borderLeft: `2px solid ${item.professionalColor}`,
+                      color: "var(--foreground)",
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onSelectAppointment(item);
+                    }}
+                  >
+                    {formatTime(item.startsAt)}
+                  </span>
+                ))}
+                {items.slice(0, 3).map((item) => (
+                  <span
+                    key={`d-${item.id}`}
+                    role="presentation"
+                    className="hidden w-full truncate rounded-sm px-1 py-0.5 text-left text-[10px] font-medium sm:block"
                     style={{
                       backgroundColor: `${item.professionalColor}22`,
                       borderLeft: `2px solid ${item.professionalColor}`,
@@ -385,9 +461,14 @@ function MonthView({
                     {formatTime(item.startsAt)} {item.patientName}
                   </span>
                 ))}
-                {items.length > 3 && (
-                  <p className="text-[10px] text-muted-foreground">+{items.length - 3}</p>
-                )}
+                {items.length > 1 ? (
+                  <p className="text-[10px] text-muted-foreground sm:hidden">+{items.length - 1}</p>
+                ) : null}
+                {items.length > 3 ? (
+                  <p className="hidden text-[10px] text-muted-foreground sm:block">
+                    +{items.length - 3}
+                  </p>
+                ) : null}
               </div>
             </button>
           );
@@ -400,9 +481,15 @@ function MonthView({
 function ListView({
   appointments,
   onSelect,
+  canManage,
+  hasProfessionals,
+  onCreate,
 }: {
   appointments: AppointmentClientDTO[];
   onSelect: (appointment: AppointmentClientDTO) => void;
+  canManage: boolean;
+  hasProfessionals: boolean;
+  onCreate: () => void;
 }) {
   const sorted = [...appointments].sort(
     (a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime(),
@@ -412,15 +499,24 @@ function ListView({
     return (
       <EmptyState
         icon={CalendarDays}
-        title="Nenhuma consulta neste período"
-        description="Ajuste a data, os filtros ou crie uma nova consulta."
+        title={hasProfessionals ? "Nenhuma consulta neste período" : "Agenda ainda sem profissional"}
+        description={
+          hasProfessionals
+            ? "Ajuste a data, os filtros ou crie a primeira consulta."
+            : "Cadastre o profissional em Configurações › Agenda e depois marque o horário."
+        }
+        actionLabel={
+          canManage ? (hasProfessionals ? "Nova consulta" : "Cadastrar profissional") : undefined
+        }
+        onAction={canManage && hasProfessionals ? onCreate : undefined}
+        href={!hasProfessionals && canManage ? "/app/settings?tab=agenda" : undefined}
       />
     );
   }
 
   return (
     <div className="surface-card min-h-0 flex-1 overflow-auto">
-      <div className="grid grid-cols-[1.2fr_1.1fr_1fr_110px] gap-3 border-b border-border px-4 py-2.5 text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
+      <div className="hidden grid-cols-[minmax(8rem,1.2fr)_minmax(10rem,1.1fr)_minmax(7rem,1fr)_110px] gap-3 border-b border-border px-4 py-2.5 text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground md:grid">
         <span>Paciente</span>
         <span>Horário</span>
         <span>Profissional</span>
@@ -433,7 +529,7 @@ function ListView({
             key={item.id}
             type="button"
             onClick={() => onSelect(item)}
-            className="grid w-full grid-cols-[1.2fr_1.1fr_1fr_110px] gap-3 border-b border-border px-4 py-2.5 text-left text-sm last:border-b-0 hover:bg-muted/40"
+            className="flex w-full min-h-14 flex-col gap-1 border-b border-border px-4 py-3 text-left last:border-b-0 hover:bg-muted/40 md:grid md:min-h-0 md:grid-cols-[minmax(8rem,1.2fr)_minmax(10rem,1.1fr)_minmax(7rem,1fr)_110px] md:gap-3 md:py-2.5 md:text-sm"
           >
             <span className="min-w-0 truncate font-medium">
               {item.patientName}
@@ -445,7 +541,7 @@ function ListView({
               {formatDayLabel(new Date(item.startsAt))} · {formatTime(item.startsAt)}–
               {formatTime(item.endsAt)}
             </span>
-            <span className="flex items-center gap-2 truncate">
+            <span className="flex items-center gap-2 truncate text-sm">
               <span
                 className="size-2 shrink-0 rounded-full"
                 style={{ backgroundColor: item.professionalColor }}

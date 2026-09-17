@@ -31,6 +31,7 @@ export function PatientFilters({
   insurances,
   onClear,
   canClear,
+  layout = "inline",
 }: {
   status: PatientStatusFilter;
   onStatusChange: (value: PatientStatusFilter) => void;
@@ -52,11 +53,14 @@ export function PatientFilters({
   insurances: string[];
   onClear: () => void;
   canClear: boolean;
+  layout?: "inline" | "stack";
 }) {
+  const stacked = layout === "stack";
+
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className={stacked ? "flex flex-col gap-2.5" : "flex flex-wrap items-center gap-2"}>
       <Select value={status} onValueChange={(v) => onStatusChange(v as PatientStatusFilter)}>
-        <SelectTrigger size="sm" className="w-[132px]">
+        <SelectTrigger size="sm" className={stacked ? "h-10 w-full" : "w-[132px]"}>
           <SelectValue placeholder="Status" />
         </SelectTrigger>
         <SelectContent>
@@ -68,7 +72,7 @@ export function PatientFilters({
       </Select>
 
       <Select value={city || "all"} onValueChange={(v) => onCityChange(v === "all" ? "" : v)}>
-        <SelectTrigger size="sm" className="w-[150px]">
+        <SelectTrigger size="sm" className={stacked ? "h-10 w-full" : "w-[150px]"}>
           <SelectValue placeholder="Cidade" />
         </SelectTrigger>
         <SelectContent>
@@ -85,7 +89,7 @@ export function PatientFilters({
         value={insurance || "all"}
         onValueChange={(v) => onInsuranceChange(v === "all" ? "" : v)}
       >
-        <SelectTrigger size="sm" className="w-[160px]">
+        <SelectTrigger size="sm" className={stacked ? "h-10 w-full" : "w-[160px]"}>
           <SelectValue placeholder="Convênio" />
         </SelectTrigger>
         <SelectContent>
@@ -103,6 +107,7 @@ export function PatientFilters({
         type="button"
         size="sm"
         variant={hasUpcoming ? "default" : "outline"}
+        className={stacked ? "h-10 w-full justify-start" : undefined}
         onClick={() => onHasUpcomingChange(!hasUpcoming)}
       >
         Com consultas futuras
@@ -111,6 +116,7 @@ export function PatientFilters({
         type="button"
         size="sm"
         variant={missingReturn ? "default" : "outline"}
+        className={stacked ? "h-10 w-full justify-start" : undefined}
         onClick={() => onMissingReturnChange(!missingReturn)}
       >
         Sem retorno
@@ -119,6 +125,7 @@ export function PatientFilters({
         type="button"
         size="sm"
         variant={createdThisMonth ? "default" : "outline"}
+        className={stacked ? "h-10 w-full justify-start" : undefined}
         onClick={() => onCreatedThisMonthChange(!createdThisMonth)}
       >
         Novos este mês
@@ -127,13 +134,14 @@ export function PatientFilters({
         type="button"
         size="sm"
         variant={birthdayThisMonth ? "default" : "outline"}
+        className={stacked ? "h-10 w-full justify-start" : undefined}
         onClick={() => onBirthdayThisMonthChange(!birthdayThisMonth)}
       >
         Aniversariantes
       </Button>
 
       <Select value={sort} onValueChange={(v) => onSortChange(v as PatientListSort)}>
-        <SelectTrigger size="sm" className="ml-auto w-[148px]">
+        <SelectTrigger size="sm" className={stacked ? "h-10 w-full" : "ml-auto w-[148px]"}>
           <SelectValue placeholder="Ordenar" />
         </SelectTrigger>
         <SelectContent>
@@ -146,7 +154,13 @@ export function PatientFilters({
       </Select>
 
       {canClear ? (
-        <Button type="button" size="sm" variant="ghost" onClick={onClear}>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          className={stacked ? "h-10 w-full" : undefined}
+          onClick={onClear}
+        >
           Limpar
         </Button>
       ) : null}

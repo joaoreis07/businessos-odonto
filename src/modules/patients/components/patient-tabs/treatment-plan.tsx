@@ -128,9 +128,9 @@ export function PatientTreatmentPlanTab({
   if (loading) return <p className="text-sm text-muted-foreground">Carregando planos...</p>;
 
   return (
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(280px,0.9fr)]">
-      <div className="surface-card overflow-hidden">
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-3">
+    <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(280px,0.9fr)]">
+      <div className="surface-card min-w-0 overflow-hidden">
+        <div className="flex min-w-0 flex-col gap-3 border-b border-border px-4 py-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-[15px] font-semibold tracking-[-0.01em] text-foreground">
@@ -150,7 +150,7 @@ export function PatientTreatmentPlanTab({
                   {` · ${dateFmt.format(new Date(active.createdAt))}`}
                 </p>
                 <div className="mt-2 flex items-center gap-2">
-                  <div className="h-1.5 min-w-[120px] flex-1 overflow-hidden rounded-full bg-muted">
+                  <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
                     <div
                       className="h-full rounded-full bg-primary"
                       style={{ width: `${active.summary.progressPercent}%` }}
@@ -167,10 +167,10 @@ export function PatientTreatmentPlanTab({
               </p>
             )}
           </div>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex w-full min-w-0 flex-col gap-1.5 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-end">
             {plans.length > 1 ? (
               <select
-                className="h-8 rounded-lg border border-input bg-input-background px-2 text-sm"
+                className="h-10 min-w-0 rounded-lg border border-input bg-input-background px-2 text-sm sm:h-8"
                 value={active?.id ?? ""}
                 onChange={(event) => setSelectedId(event.target.value)}
               >
@@ -182,27 +182,29 @@ export function PatientTreatmentPlanTab({
               </select>
             ) : null}
             {canManage ? (
-              <Button asChild size="sm">
+              <Button asChild size="sm" className="min-h-10 w-full sm:min-h-8 sm:w-auto">
                 <Link href={`/app/treatment-plans?patientId=${patient.id}`}>
                   <FilePlus2 className="size-3.5" />
                   Novo procedimento
                 </Link>
               </Button>
             ) : null}
-            <Button asChild size="sm" variant="outline">
-              <Link href={`/app/patients/${patient.id}?tab=odontograma`}>
-                <Smile className="size-3.5" />
-                Odontograma
-              </Link>
-            </Button>
-            <Button type="button" size="sm" variant="outline" onClick={() => window.print()}>
-              <Printer className="size-3.5" />
-              Imprimir
-            </Button>
+            <div className="flex flex-wrap gap-1.5">
+              <Button asChild size="sm" variant="outline" className="min-h-10 sm:min-h-8">
+                <Link href={`/app/patients/${patient.id}?tab=odontograma`}>
+                  <Smile className="size-3.5" />
+                  Odontograma
+                </Link>
+              </Button>
+              <Button type="button" size="sm" variant="outline" className="min-h-10 sm:min-h-8" onClick={() => window.print()}>
+                <Printer className="size-3.5" />
+                Imprimir
+              </Button>
+            </div>
           </div>
         </div>
 
-        <section className="grid gap-2 border-b border-border px-4 py-3 sm:grid-cols-2 lg:grid-cols-4">
+        <section className="grid grid-cols-1 gap-2 border-b border-border px-4 py-3 min-[390px]:grid-cols-2 xl:grid-cols-4">
           <Metric label="Total do plano" value={money.format(totals.total)} tone="neutral" icon={Wallet} />
           <Metric label="Já realizado" value={money.format(totals.done)} tone="success" icon={CheckCircle2} />
           <Metric label="Em andamento" value={money.format(totals.running)} tone="info" icon={Clock} />
@@ -212,8 +214,8 @@ export function PatientTreatmentPlanTab({
         {!active ? (
           <p className="p-5 text-sm text-muted-foreground">Nenhum plano de tratamento registrado.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+          <div className="min-w-0 overflow-x-auto overscroll-x-contain [scrollbar-width:thin]">
+            <table className="w-full min-w-[40rem] text-sm">
               <thead>
                 <tr className="surface-subtle text-left text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
                   <th className="px-4 py-2 font-medium">Procedimento</th>
@@ -267,7 +269,7 @@ export function PatientTreatmentPlanTab({
         )}
       </div>
 
-      <aside className="space-y-3">
+      <aside className="min-w-0 space-y-3">
         <PatientOdontogramPreview patientId={patient.id} variant="composer" />
         {active ? (
           <div className="surface-card p-3.5 text-sm">
@@ -350,7 +352,7 @@ function Metric({
       </span>
       <div className="min-w-0">
         <p className="text-[11px] text-muted-foreground">{label}</p>
-        <p className={`truncate text-[15px] font-semibold tracking-[-0.02em] ${METRIC_VALUE_TONE[tone]}`}>
+        <p className={`text-[15px] font-semibold tracking-[-0.02em] ${METRIC_VALUE_TONE[tone]}`}>
           {value}
         </p>
       </div>
@@ -362,7 +364,7 @@ function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between gap-3">
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className="font-medium">{value}</dd>
+      <dd className="min-w-0 break-words text-right font-medium">{value}</dd>
     </div>
   );
 }

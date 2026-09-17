@@ -6,8 +6,12 @@ import type { StorageProvider } from "./storage-provider";
 
 let cached: StorageProvider | null = null;
 
+export function getStorageDriverName(): string {
+  return (process.env.STORAGE_DRIVER ?? "local").trim().toLowerCase() || "local";
+}
+
 function createStorage(): StorageProvider {
-  const driver = (process.env.STORAGE_DRIVER ?? "local").trim().toLowerCase();
+  const driver = getStorageDriverName();
   switch (driver) {
     case "local":
       return new LocalStorageProvider();

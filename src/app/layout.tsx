@@ -1,13 +1,39 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import { AppProviders } from "@/shared/components/providers";
 import "./globals.css";
 
+function metadataBase(): URL {
+  const raw = process.env.NEXT_PUBLIC_APP_URL?.trim() || process.env.AUTH_URL?.trim();
+  try {
+    if (raw) return new URL(raw);
+  } catch {
+    /* URL inválida no ambiente — fallback local. */
+  }
+  return new URL("http://localhost:3000");
+}
+
 export const metadata: Metadata = {
-  title: "BusinessOS Odonto",
+  metadataBase: metadataBase(),
+  title: {
+    default: "BusinessOS Odonto",
+    template: "%s · BusinessOS Odonto",
+  },
   description:
-    "SaaS premium para gestão de clínicas odontológicas: agenda, pacientes, odontograma, orçamentos e financeiro.",
+    "Sistema de gestão para clínicas odontológicas: agenda, pacientes, odontograma, orçamentos e financeiro.",
+  applicationName: "BusinessOS Odonto",
+  openGraph: {
+    type: "website",
+    locale: "pt_BR",
+    siteName: "BusinessOS Odonto",
+  },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

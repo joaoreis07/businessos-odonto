@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, useTransition } from "react";
 import Link from "next/link";
-import { AlertCircle, CheckCircle2, Clock, Search, Wallet } from "lucide-react";
+import { AlertCircle, CheckCircle2, Clock, Search, SlidersHorizontal, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { PageSkeleton } from "@/shared/components/page-skeleton";
 import { StatCard } from "@/shared/components/stat-card";
@@ -16,6 +16,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/shared/components/ui/dialog";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+} from "@/shared/components/ui/sheet";
 import { formatToothRefsCompact } from "@/modules/odontogram/utils/tooth-surfaces";
 import { getFinanceDashboardAction, registerPaymentAction } from "../actions/finance.actions";
 import type { getFinanceDashboard } from "../services/finance.service";
@@ -67,6 +73,7 @@ export function FinanceView({
   const [receive, setReceive] = useState<FlatRow | null>(null);
   const [amount, setAmount] = useState("");
   const [method, setMethod] = useState<(typeof METHODS)[number]>("PIX");
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const load = useCallback(() => {
     setError(undefined);
@@ -164,17 +171,17 @@ export function FinanceView({
   }
 
   return (
-    <div className="space-y-4">
-      <header className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <h2 className="text-[26px] font-semibold tracking-[-0.035em] text-foreground">Financeiro</h2>
+    <div className="min-w-0 space-y-4">
+      <header className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="min-w-0">
+          <h2 className="text-[22px] font-semibold tracking-[-0.035em] text-foreground sm:text-[26px]">Financeiro</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Recebíveis, parcelas e saldo da clínica.
           </p>
         </div>
       </header>
 
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="grid grid-cols-1 gap-3 min-[390px]:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label="Total"
           value={moneyBrl.format(Number(data.summary.total))}
@@ -210,73 +217,143 @@ export function FinanceView({
         />
       </section>
 
-      <div className="surface-card flex flex-wrap items-center gap-2 p-1.5 pr-3">
-        <div className="relative min-w-[220px] flex-1">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Paciente, lançamento ou orçamento"
-            className="h-9 pl-8"
-          />
-        </div>
-        <div className="flex flex-wrap gap-1">
-          {(
-            [
-              ["ALL", "Todos"],
-              ["OPEN", "Em aberto"],
-              ["PAID", "Pagos"],
-              ["OVERDUE", "Atrasados"],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
+      <div className="surface-card flex min-w-0 flex-col gap-2 p-1.5 sm:pr-3">
+        <div className="flex min-w-0 flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center">
+          <div className="relative min-w-0 w-full lg:min-w-[220px] lg:flex-1">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Paciente, lançamento ou orçamento"
+              className="h-10 pl-8 lg:h-9"
+            />
+          </div>
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:thin]">
+              {(
+                [
+                  ["ALL", "Todos"],
+                  ["OPEN", "Em aberto"],
+                  ["PAID", "Pagos"],
+                  ["OVERDUE", "Atrasados"],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setStatusFilter(id)}
+                  className={`min-h-10 shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium transition lg:min-h-8 ${
+                    statusFilter === id
+                      ? "bg-primary text-primary-foreground shadow-sm"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <Button
               type="button"
-              onClick={() => setStatusFilter(id)}
-              className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
-                statusFilter === id
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
-              }`}
+              size="sm"
+              variant="outline"
+              className="min-h-10 shrink-0 lg:hidden"
+              onClick={() => setFiltersOpen(true)}
             >
-              {label}
-            </button>
-          ))}
+              <SlidersHorizontal className="size-4" />
+              Filtros
+            </Button>
+          </div>
+          <div className="hidden min-w-0 items-center gap-2 lg:flex">
+            <FinanceExtraFilters
+              period={period}
+              onPeriodChange={setPeriod}
+              methodFilter={methodFilter}
+              onMethodChange={setMethodFilter}
+              methodsPresent={methodsPresent}
+            />
+            <p className="ml-auto text-xs text-muted-foreground">{visible.length} parcela(s)</p>
+          </div>
         </div>
-        <select
-          value={period}
-          onChange={(event) => setPeriod(event.target.value as typeof period)}
-          className="h-9 rounded-lg border border-input bg-input-background px-2.5 text-sm"
-          aria-label="Período"
-        >
-          <option value="ALL">Todo o período</option>
-          <option value="MONTH">Vencimento neste mês</option>
-          <option value="OVERDUE">Somente atrasados</option>
-        </select>
-        <select
-          value={methodFilter}
-          onChange={(event) => setMethodFilter(event.target.value)}
-          className="h-9 rounded-lg border border-input bg-input-background px-2.5 text-sm"
-          aria-label="Forma de pagamento"
-        >
-          <option value="ALL">Todas as formas</option>
-          {methodsPresent.map((item) => (
-            <option key={item} value={item}>
-              {paymentMethodLabel(item)}
-            </option>
-          ))}
-        </select>
-        <p className="ml-auto text-xs text-muted-foreground">{visible.length} parcela(s)</p>
+        <p className="px-2 pb-1 text-xs text-muted-foreground lg:hidden">{visible.length} parcela(s)</p>
       </div>
 
-      <section className="surface-card overflow-hidden">
+      <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
+        <SheetContent className="flex w-full flex-col overflow-y-auto overscroll-contain pb-[max(1rem,env(safe-area-inset-bottom))] sm:max-w-md">
+          <SheetTitle className="px-1 pb-3 text-base">Filtros do financeiro</SheetTitle>
+          <SheetDescription className="sr-only">
+            Período e forma de pagamento. O status continua na barra principal.
+          </SheetDescription>
+          <div className="space-y-3 px-1">
+            <FinanceExtraFilters
+              stacked
+              period={period}
+              onPeriodChange={setPeriod}
+              methodFilter={methodFilter}
+              onMethodChange={setMethodFilter}
+              methodsPresent={methodsPresent}
+            />
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      <section className="surface-card min-w-0 overflow-hidden">
         {visible.length === 0 ? (
           <p className="p-5 text-center text-sm text-muted-foreground">
             Nenhum lançamento encontrado para os filtros selecionados.
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+          <>
+            <ul className="divide-y divide-border md:hidden">
+              {visible.map((row) => {
+                const canReceiveRow =
+                  canReceive &&
+                  Number(row.installment.balance) > 0 &&
+                  row.installment.status !== "CANCELLED";
+                return (
+                  <li key={row.installment.id} className="min-w-0 px-3 py-3">
+                    <button
+                      type="button"
+                      className="w-full min-w-0 text-left"
+                      onClick={() => setSelectedId(row.receivable.id)}
+                    >
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="truncate font-medium text-foreground">
+                          {row.receivable.patient.name}
+                        </span>
+                        <span className={`status-pill ${financeStatusTone(row.installment.status)}`}>
+                          {financeStatusLabel(row.installment.status)}
+                        </span>
+                      </span>
+                      <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                        {row.receivable.title} · {row.installment.sequence}/{row.receivable.installments.length}
+                      </span>
+                      <span className="mt-1 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                        <span>{formatFinanceDate(row.installment.dueDate)}</span>
+                        <span className="font-semibold text-foreground">
+                          {moneyBrl.format(Number(row.installment.amount))}
+                        </span>
+                      </span>
+                    </button>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {canReceiveRow ? (
+                        <Button type="button" size="sm" className="min-h-10" onClick={() => openReceive(row)}>
+                          Receber
+                        </Button>
+                      ) : null}
+                      {row.paymentId ? (
+                        <Button asChild variant="outline" size="sm" className="min-h-10">
+                          <Link href={`/recibo/${row.paymentId}`} target="_blank" rel="noreferrer">
+                            Recibo
+                          </Link>
+                        </Button>
+                      ) : null}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="hidden min-w-0 overflow-x-auto overscroll-x-contain md:block [scrollbar-width:thin]">
+            <table className="w-full min-w-[56rem] text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
                   <th className="px-3 py-2 font-medium">Paciente</th>
@@ -345,12 +422,12 @@ export function FinanceView({
                       <td className="px-3 py-2">
                         <div className="flex flex-wrap gap-1">
                           {canReceiveRow ? (
-                            <Button type="button" variant="ghost" size="sm" className="h-8 px-2" onClick={() => openReceive(row)}>
+                            <Button type="button" variant="ghost" size="sm" className="min-h-10 px-2 md:h-8 md:min-h-8" onClick={() => openReceive(row)}>
                               Receber
                             </Button>
                           ) : null}
                           {row.paymentId ? (
-                            <Button asChild variant="ghost" size="sm" className="h-8 px-2">
+                            <Button asChild variant="ghost" size="sm" className="min-h-10 px-2 md:h-8 md:min-h-8">
                               <Link href={`/recibo/${row.paymentId}`} target="_blank" rel="noreferrer">
                                 Recibo
                               </Link>
@@ -363,9 +440,10 @@ export function FinanceView({
                 })}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         )}
-        <div className="flex justify-end border-t border-border px-4 py-2.5 text-sm">
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border px-4 py-2.5 text-sm">
           <span className="text-muted-foreground">Saldo em aberto</span>
           <span className="ml-3 font-semibold tabular-nums text-destructive">
             {moneyBrl.format(Number(data.summary.balance))}
@@ -374,10 +452,10 @@ export function FinanceView({
       </section>
 
       {selected ? (
-        <section className="surface-card p-3.5">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-sm font-semibold text-foreground">
+        <section className="surface-card min-w-0 p-3.5">
+          <div className="flex min-w-0 items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="break-words text-sm font-semibold text-foreground">
                 {selected.code} · {selected.patient.name}
               </p>
               <p className="mt-0.5 text-xs text-muted-foreground">
@@ -385,7 +463,7 @@ export function FinanceView({
                 {selected.budgetCode ? ` · ${selected.budgetCode}` : ""}
               </p>
             </div>
-            <Button type="button" variant="ghost" size="sm" onClick={() => setSelectedId(undefined)}>
+            <Button type="button" variant="ghost" size="sm" className="min-h-10 shrink-0 sm:min-h-8" onClick={() => setSelectedId(undefined)}>
               Fechar
             </Button>
           </div>
@@ -444,7 +522,7 @@ export function FinanceView({
               <Label htmlFor="clinic-pay-method">Forma de pagamento</Label>
               <select
                 id="clinic-pay-method"
-                className="h-9 w-full rounded-lg border border-input bg-input-background px-3 text-sm text-foreground"
+                className="h-10 w-full rounded-lg border border-input bg-input-background px-3 text-sm text-foreground"
                 value={method}
                 onChange={(event) => setMethod(event.target.value as (typeof METHODS)[number])}
               >
@@ -457,15 +535,67 @@ export function FinanceView({
             </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setReceive(null)}>
+            <Button type="button" variant="outline" className="min-h-10" onClick={() => setReceive(null)}>
               Cancelar
             </Button>
-            <Button type="button" onClick={confirmReceive} disabled={paying}>
+            <Button type="button" className="min-h-10" onClick={confirmReceive} disabled={paying}>
               {paying ? "Registrando..." : "Confirmar recebimento"}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+function FinanceExtraFilters({
+  stacked = false,
+  period,
+  onPeriodChange,
+  methodFilter,
+  onMethodChange,
+  methodsPresent,
+}: {
+  stacked?: boolean;
+  period: "ALL" | "MONTH" | "OVERDUE";
+  onPeriodChange: (value: "ALL" | "MONTH" | "OVERDUE") => void;
+  methodFilter: string;
+  onMethodChange: (value: string) => void;
+  methodsPresent: string[];
+}) {
+  return (
+    <div className={stacked ? "flex flex-col gap-3" : "flex flex-wrap items-center gap-2"}>
+      <select
+        value={period}
+        onChange={(event) => onPeriodChange(event.target.value as typeof period)}
+        className={
+          stacked
+            ? "h-10 w-full rounded-lg border border-input bg-input-background px-2.5 text-sm"
+            : "h-9 rounded-lg border border-input bg-input-background px-2.5 text-sm"
+        }
+        aria-label="Período"
+      >
+        <option value="ALL">Todo o período</option>
+        <option value="MONTH">Vencimento neste mês</option>
+        <option value="OVERDUE">Somente atrasados</option>
+      </select>
+      <select
+        value={methodFilter}
+        onChange={(event) => onMethodChange(event.target.value)}
+        className={
+          stacked
+            ? "h-10 w-full rounded-lg border border-input bg-input-background px-2.5 text-sm"
+            : "h-9 rounded-lg border border-input bg-input-background px-2.5 text-sm"
+        }
+        aria-label="Forma de pagamento"
+      >
+        <option value="ALL">Todas as formas</option>
+        {methodsPresent.map((item) => (
+          <option key={item} value={item}>
+            {paymentMethodLabel(item)}
+          </option>
+        ))}
+      </select>
     </div>
   );
 }

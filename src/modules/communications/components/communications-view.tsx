@@ -86,7 +86,7 @@ export function CommunicationsView() {
 
   if (error && items.length === 0) {
     return (
-      <div className="space-y-4">
+      <div className="min-w-0 space-y-4">
         <PageHeader
           title="Comunicações"
           description="Encontre rapidamente o contato dos seus pacientes."
@@ -97,7 +97,7 @@ export function CommunicationsView() {
           <Button
             type="button"
             size="sm"
-            className="mt-3"
+            className="mt-3 min-h-10"
             onClick={() => {
               setLoading(true);
               void load(search, page);
@@ -111,13 +111,13 @@ export function CommunicationsView() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4">
       <PageHeader
         title="Comunicações"
         description="Encontre rapidamente o contato dos seus pacientes."
       />
 
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="grid grid-cols-1 gap-3 min-[390px]:grid-cols-2 lg:grid-cols-4">
         <StatCard
           size="compact"
           label="WhatsApp"
@@ -152,9 +152,9 @@ export function CommunicationsView() {
         />
       </section>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="space-y-3">
-          <div className="relative">
+      <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_280px]">
+        <div className="min-w-0 space-y-3">
+          <div className="relative min-w-0">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={search}
@@ -163,23 +163,91 @@ export function CommunicationsView() {
                 setPage(1);
               }}
               placeholder="Buscar por nome, telefone ou CPF do paciente..."
-              className="h-8 pl-8"
+              className="h-10 min-w-0 pl-8 lg:h-8"
             />
           </div>
 
           {items.length === 0 ? (
             <EmptyState
               icon={Users}
-              title="Nenhum contato encontrado"
-              description="Ajuste a busca ou cadastre pacientes ativos para iniciar o contato."
-              actionLabel="Abrir pacientes"
-              onAction={() => {
-                window.location.href = "/app/patients";
-              }}
+              title={search.trim() ? "Nenhum contato encontrado" : "Você ainda não possui pacientes"}
+              description={
+                search.trim()
+                  ? "Ajuste a busca ou cadastre pacientes ativos para iniciar o contato."
+                  : "Cadastre pacientes para ligar ou enviar WhatsApp pela recepção."
+              }
+              actionLabel="Cadastrar paciente"
+              href="/app/patients"
             />
           ) : (
-            <div className="surface-card overflow-hidden">
-              <Table>
+            <div className="surface-card min-w-0 overflow-hidden">
+              <ul className="divide-y divide-border md:hidden">
+                {items.map((patient) => {
+                  const phone = digits(patient.phone);
+                  const wa = digits(patient.whatsapp ?? patient.phone);
+                  return (
+                    <li key={patient.id} className="min-w-0 px-3 py-3">
+                      <Link
+                        href={`/app/patients/${patient.id}`}
+                        className="flex min-w-0 items-center gap-2.5"
+                      >
+                        <PatientAvatar
+                          name={patient.fullName}
+                          photoUrl={patient.photoUrl}
+                          className="size-8 shrink-0"
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-medium text-foreground">
+                            {patient.fullName}
+                          </span>
+                          <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                            {formatPhone(patient.phone) || "Sem telefone"}
+                            {patient.email ? ` · ${patient.email}` : ""}
+                          </span>
+                        </span>
+                      </Link>
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {wa.length >= 10 ? (
+                          <Button
+                            asChild
+                            variant="outline"
+                            size="sm"
+                            className="min-h-10 border-success/40 text-success hover:bg-success/10"
+                          >
+                            <a href={`https://wa.me/55${wa}`} target="_blank" rel="noreferrer">
+                              <MessageCircle className="size-3.5" />
+                              WhatsApp
+                            </a>
+                          </Button>
+                        ) : null}
+                        {phone.length >= 8 ? (
+                          <Button
+                            asChild
+                            variant="outline"
+                            size="sm"
+                            className="min-h-10 border-primary/40 text-primary hover:bg-primary/10"
+                          >
+                            <a href={`tel:+55${phone}`}>
+                              <Phone className="size-3.5" />
+                              Ligar
+                            </a>
+                          </Button>
+                        ) : null}
+                        {patient.email ? (
+                          <Button asChild variant="outline" size="sm" className="min-h-10" aria-label="E-mail">
+                            <a href={`mailto:${patient.email}`}>
+                              <Mail className="size-3.5" />
+                              E-mail
+                            </a>
+                          </Button>
+                        ) : null}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className="hidden md:block">
+              <Table className="min-w-[48rem]">
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
                     <TableHead>Paciente</TableHead>
@@ -231,7 +299,7 @@ export function CommunicationsView() {
                                 asChild
                                 variant="outline"
                                 size="sm"
-                                className="border-success/40 text-success hover:bg-success/10"
+                                className="min-h-10 border-success/40 text-success hover:bg-success/10 md:h-8 md:min-h-8"
                               >
                                 <a href={`https://wa.me/55${wa}`} target="_blank" rel="noreferrer">
                                   <MessageCircle className="size-3.5" />
@@ -244,7 +312,7 @@ export function CommunicationsView() {
                                 asChild
                                 variant="outline"
                                 size="sm"
-                                className="border-primary/40 text-primary hover:bg-primary/10"
+                                className="min-h-10 border-primary/40 text-primary hover:bg-primary/10 md:h-8 md:min-h-8"
                               >
                                 <a href={`tel:+55${phone}`}>
                                   <Phone className="size-3.5" />
@@ -253,7 +321,7 @@ export function CommunicationsView() {
                               </Button>
                             ) : null}
                             {patient.email ? (
-                              <Button asChild variant="outline" size="icon" className="size-8" aria-label="E-mail">
+                              <Button asChild variant="outline" size="icon" className="size-10 md:size-8" aria-label="E-mail">
                                 <a href={`mailto:${patient.email}`}>
                                   <Mail className="size-3.5" />
                                 </a>
@@ -266,6 +334,7 @@ export function CommunicationsView() {
                   })}
                 </TableBody>
               </Table>
+              </div>
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-3 py-2">
                 <p className="text-xs text-muted-foreground">
                   Mostrando {firstRow} a {lastRow} de {total} contato(s) ativos
@@ -276,7 +345,7 @@ export function CommunicationsView() {
                       type="button"
                       variant="outline"
                       size="icon"
-                      className="size-7"
+                      className="size-10 md:size-8"
                       disabled={page <= 1}
                       onClick={() => setPage((value) => Math.max(1, value - 1))}
                       aria-label="Página anterior"
@@ -290,7 +359,7 @@ export function CommunicationsView() {
                       type="button"
                       variant="outline"
                       size="icon"
-                      className="size-7"
+                      className="size-10 md:size-8"
                       disabled={page >= totalPages}
                       onClick={() => setPage((value) => Math.min(totalPages, value + 1))}
                       aria-label="Próxima página"
@@ -304,10 +373,10 @@ export function CommunicationsView() {
           )}
         </div>
 
-        <aside className="space-y-3">
+        <aside className="min-w-0 space-y-3">
           <SectionCard title="Atalhos">
             <div className="grid gap-1.5">
-              <Button asChild variant="outline" size="sm" className="justify-start">
+              <Button asChild variant="outline" size="sm" className="min-h-10 justify-start sm:min-h-8">
                 <Link href="/app/patients">
                   <Users className="size-3.5" />
                   Abrir pacientes

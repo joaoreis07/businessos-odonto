@@ -35,6 +35,12 @@ function seedToothCreates(teeth: SeedToothRef[]) {
 }
 
 async function main() {
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "Seed recusado: NODE_ENV=production. O seed demo é somente para desenvolvimento.",
+    );
+  }
+
   const passwordHash = await bcrypt.hash("Demo@123456", 12);
 
   let company = await prisma.company.findFirst({

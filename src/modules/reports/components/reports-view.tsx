@@ -8,6 +8,7 @@ import { EmptyState } from "@/shared/components/empty-state";
 import { PageHeader } from "@/shared/components/page-header";
 import { SectionCard } from "@/shared/components/section-card";
 import { StatCard } from "@/shared/components/stat-card";
+import { Button } from "@/shared/components/ui/button";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/shared/components/ui/chart";
 import { cn } from "@/shared/lib/utils";
 import type { DashboardOverviewDTO } from "@/modules/dashboard/dto/dashboard.dto";
@@ -65,20 +66,21 @@ export function ReportsView({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4">
       <PageHeader
         title="Relatórios"
         description="Acompanhe os principais indicadores da sua clínica."
       />
 
-      <nav className="surface-card flex flex-wrap gap-1 p-1.5">
+      <nav className="surface-card min-w-0 p-1.5">
+        <div className="flex min-w-0 gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:thin]">
         {TABS.map((item) => (
           <button
             key={item.id}
             type="button"
             onClick={() => setTab(item.id)}
             className={cn(
-              "rounded-lg px-3.5 py-2 text-sm font-medium transition",
+              "min-h-10 shrink-0 rounded-lg px-3.5 py-2 text-sm font-medium transition md:min-h-8",
               tab === item.id
                 ? "bg-primary text-primary-foreground shadow-sm"
                 : "text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -87,10 +89,11 @@ export function ReportsView({
             {item.label}
           </button>
         ))}
+        </div>
       </nav>
 
       {tab === "overview" ? (
-        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <section className="grid grid-cols-1 gap-3 min-[390px]:grid-cols-2 lg:grid-cols-4">
           {data.kpis.patients != null ? (
             <StatCard
               size="compact"
@@ -143,7 +146,7 @@ export function ReportsView({
       ) : null}
 
       {tab === "financeiro" && canViewFinance ? (
-        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <section className="grid grid-cols-1 gap-3 min-[390px]:grid-cols-2 lg:grid-cols-4">
           <StatCard
             size="compact"
             label="Faturamento bruto"
@@ -188,7 +191,7 @@ export function ReportsView({
       ) : null}
 
       {tab === "financeiro" && canViewFinance ? (
-        <section className="grid gap-3 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <section className="grid min-w-0 gap-3 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <SectionCard
             title="Recebimentos"
             description="Últimos 6 meses, apenas valores confirmados."
@@ -261,7 +264,7 @@ export function ReportsView({
       ) : null}
 
       {tab === "overview" && canViewFinance ? (
-        <section className="grid gap-3 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <section className="grid min-w-0 gap-3 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <SectionCard
             title="Recebimentos"
             description="Últimos 6 meses, apenas valores confirmados."
@@ -333,7 +336,7 @@ export function ReportsView({
       ) : null}
 
       {tab === "overview" ? (
-        <section className="grid gap-3 lg:grid-cols-3">
+        <section className="grid min-w-0 gap-3 lg:grid-cols-3">
           <ProceduresCard items={data.topProcedures} total={totalProcedures} />
           <AppointmentsChartCard
             series={weekSeries}
@@ -345,7 +348,7 @@ export function ReportsView({
       ) : null}
 
       {tab === "atendimentos" ? (
-        <section className="grid gap-3 xl:grid-cols-2">
+        <section className="grid min-w-0 gap-3 xl:grid-cols-2">
           <AppointmentsChartCard
             series={weekSeries}
             total={data.weekAppointments.length}
@@ -371,7 +374,14 @@ export function ReportsView({
           footerLabel="Ver pacientes"
         >
           {data.recentPatients.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Nenhum paciente cadastrado.</p>
+            <div className="space-y-3">
+              <p className="text-sm text-muted-foreground">
+                Você ainda não possui pacientes. Cadastre o primeiro para ver indicadores.
+              </p>
+              <Button asChild size="sm" variant="outline">
+                <Link href="/app/patients">Cadastrar paciente</Link>
+              </Button>
+            </div>
           ) : (
             <ul className="-mx-2 space-y-0.5">
               {data.recentPatients.map((patient) => (
@@ -394,7 +404,7 @@ export function ReportsView({
         </SectionCard>
       ) : null}
 
-      <p className="flex items-start gap-2 text-xs text-muted-foreground">
+      <p className="flex min-w-0 items-start gap-2 break-words text-xs text-muted-foreground">
         <span className="mt-0.5 inline-block size-1.5 shrink-0 rounded-full bg-primary" />
         Recebimentos do gráfico: últimos 6 meses. Consultas: semana atual. Indicadores financeiros:
         saldo atual da clínica.
@@ -417,12 +427,12 @@ function FinanceRow({
   valueClass: string;
 }) {
   return (
-    <li className="flex items-center justify-between gap-3">
+    <li className="flex min-w-0 items-center justify-between gap-3">
       <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
         <span className={`size-2 shrink-0 rounded-full ${tone}`} />
-        {label}
+        <span className="truncate">{label}</span>
       </span>
-      <span className="flex items-baseline gap-2">
+      <span className="flex shrink-0 items-baseline gap-2">
         {share ? <span className="text-xs text-muted-foreground">{share}</span> : null}
         <span className={`font-semibold tabular-nums ${valueClass}`}>{value}</span>
       </span>
@@ -444,8 +454,8 @@ function ProceduresCard({
           Nenhum procedimento clínico registrado.
         </p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+        <div className="min-w-0 overflow-x-auto overscroll-x-contain [scrollbar-width:thin]">
+          <table className="w-full min-w-[28rem] text-sm">
             <thead>
               <tr className="border-b border-border text-left text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
                 <th className="px-3 py-2 font-medium">Procedimento</th>
@@ -461,7 +471,7 @@ function ProceduresCard({
                       <span className="grid size-5 shrink-0 place-items-center rounded-md bg-brand-50 text-[11px] font-semibold text-primary">
                         {index + 1}
                       </span>
-                      <span className="text-foreground">{item.name}</span>
+                      <span className="min-w-0 break-words text-foreground">{item.name}</span>
                     </span>
                   </td>
                   <td className="px-3 py-2 text-right font-semibold tabular-nums text-foreground">

@@ -71,7 +71,7 @@ import { PatientReceiptsTab } from "./patient-tabs/receipts";
 import { PatientTreatmentPlanTab } from "./patient-tabs/treatment-plan";
 
 const TAB_TRIGGER =
-  "inline-flex h-10 shrink-0 flex-row items-center gap-1.5 rounded-none border-0 border-b-2 border-transparent bg-transparent px-3 text-[13px] font-medium whitespace-nowrap text-muted-foreground shadow-none transition hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:text-primary data-[state=active]:shadow-none";
+  "inline-flex h-11 shrink-0 snap-start flex-row items-center gap-1.5 rounded-none border-0 border-b-2 border-transparent bg-transparent px-2.5 text-[13px] font-medium whitespace-nowrap text-muted-foreground shadow-none transition hover:text-foreground sm:px-3 data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:text-primary data-[state=active]:shadow-none";
 
 const TABS = [
   { value: "resumo", label: "Resumo", icon: LayoutDashboard },
@@ -211,20 +211,20 @@ export function PatientRecord({
     : "—";
 
   return (
-    <div>
-      <p className="mb-3 text-sm text-muted-foreground">
+    <div className="min-w-0">
+      <p className="mb-3 flex min-w-0 flex-wrap items-center text-sm text-muted-foreground">
         <Link href="/app/patients" className="hover:text-primary">
           Pacientes
         </Link>
         <span className="mx-1.5">›</span>
-        <span className="text-foreground">{patient.fullName}</span>
+        <span className="min-w-0 truncate text-foreground">{patient.fullName}</span>
         <span className="mx-1.5">›</span>
-        <span className="text-foreground">{TABS.find((item) => item.value === tab)?.label}</span>
+        <span className="shrink-0 text-foreground">{TABS.find((item) => item.value === tab)?.label}</span>
       </p>
 
-      <header className="flex flex-col gap-3 pb-3 lg:flex-row lg:items-start lg:justify-between">
+      <header className="flex min-w-0 flex-col gap-3 pb-3 lg:flex-row lg:items-start lg:justify-between">
         <div className="flex min-w-0 items-start gap-3">
-          <Button asChild variant="outline" size="icon" className="mt-1 size-8 shrink-0">
+          <Button asChild variant="outline" size="icon" className="mt-1 size-10 shrink-0 sm:size-8">
             <Link href="/app/patients" aria-label="Voltar">
               <ArrowLeft className="size-4" />
             </Link>
@@ -232,16 +232,37 @@ export function PatientRecord({
           <PatientAvatar
             name={patient.fullName}
             photoUrl={patient.photoUrl}
-            className="size-16"
+            className="size-14 sm:size-16"
           />
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="truncate text-[26px] font-semibold tracking-[-0.035em] text-foreground">
+              <h1 className="scroll-mt-[calc(var(--app-header-height)+0.75rem)] break-words text-[22px] font-semibold tracking-[-0.035em] text-foreground sm:text-[26px]">
                 {patient.fullName}
               </h1>
               <PatientStatusBadge isActive={patient.isActive} status={patient.status} />
             </div>
-            <p className="mt-0.5 text-[13px] text-muted-foreground">
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-foreground">
+              {patient.phone ? (
+                <span className="inline-flex min-w-0 items-center gap-1.5">
+                  <Phone className="size-3.5 shrink-0 text-primary" />
+                  {formatPhone(patient.phone)}
+                  <span className="status-pill status-info">Principal</span>
+                </span>
+              ) : null}
+              {patient.whatsapp ? (
+                <span className="inline-flex items-center gap-1.5 text-success">
+                  <MessageCircle className="size-3.5 shrink-0" />
+                  WhatsApp
+                </span>
+              ) : null}
+              {patient.email ? (
+                <span className="inline-flex min-w-0 items-center gap-1.5">
+                  <Mail className="size-3.5 shrink-0 text-primary" />
+                  <span className="break-all">{patient.email}</span>
+                </span>
+              ) : null}
+            </div>
+            <p className="mt-1.5 text-[13px] text-muted-foreground">
               Paciente desde {new Intl.DateTimeFormat("pt-BR").format(new Date(patient.createdAt))}
               {patient.age != null ? ` · ${patient.age} anos` : ""}
               {patient.birthDate
@@ -250,32 +271,11 @@ export function PatientRecord({
               {genderLabel && genderLabel !== "Não informado" ? ` · ${genderLabel}` : ""}
               {patient.cpf ? ` · CPF ${formatCpf(patient.cpf)}` : ""}
             </p>
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-foreground">
-              {patient.phone ? (
-                <span className="inline-flex items-center gap-1.5">
-                  <Phone className="size-3.5 text-primary" />
-                  {formatPhone(patient.phone)}
-                  <span className="status-pill status-info">Principal</span>
-                </span>
-              ) : null}
-              {patient.whatsapp ? (
-                <span className="inline-flex items-center gap-1.5 text-success">
-                  <MessageCircle className="size-3.5" />
-                  WhatsApp
-                </span>
-              ) : null}
-              {patient.email ? (
-                <span className="inline-flex items-center gap-1.5">
-                  <Mail className="size-3.5 text-primary" />
-                  {patient.email}
-                </span>
-              ) : null}
-            </div>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-start gap-4 lg:justify-end">
-          <div className="flex flex-wrap items-stretch gap-4 lg:border-r lg:border-border lg:pr-4">
+        <div className="flex min-w-0 flex-wrap items-start gap-3 sm:gap-4 lg:justify-end">
+          <div className="flex min-w-0 flex-wrap items-stretch gap-3 sm:gap-4 lg:border-r lg:border-border lg:pr-4">
             <HeaderFact
               icon={CalendarClock}
               label="Próxima consulta"
@@ -289,7 +289,7 @@ export function PatientRecord({
             />
             <button
               type="button"
-              className="min-w-[120px] text-left"
+              className="min-h-11 min-w-0 text-left sm:min-w-[120px]"
               onClick={() => {
                 if (!patient.cpf) {
                   toast.message("Este paciente não possui CPF cadastrado.");
@@ -315,7 +315,7 @@ export function PatientRecord({
                 asChild
                 variant="outline"
                 size="sm"
-                className="border-success/40 text-success hover:bg-success/10"
+                className="min-h-10 border-success/40 text-success hover:bg-success/10 md:min-h-8"
               >
                 <a href={wa} target="_blank" rel="noreferrer">
                   <MessageCircle className="size-3.5" />
@@ -324,7 +324,12 @@ export function PatientRecord({
               </Button>
             ) : null}
             {call ? (
-              <Button asChild variant="outline" size="sm" className="border-primary/40 text-primary hover:bg-primary/10">
+              <Button
+                asChild
+                variant="outline"
+                size="sm"
+                className="min-h-10 border-primary/40 text-primary hover:bg-primary/10 md:min-h-8"
+              >
                 <a href={call}>
                   <Phone className="size-3.5" />
                   Ligar
@@ -332,7 +337,13 @@ export function PatientRecord({
               </Button>
             ) : null}
             {canManage ? (
-              <Button type="button" variant="outline" size="sm" onClick={() => setFormOpen(true)}>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="min-h-10 md:min-h-8"
+                onClick={() => setFormOpen(true)}
+              >
                 <Pencil className="size-3.5" />
                 Editar
               </Button>
@@ -340,13 +351,13 @@ export function PatientRecord({
             {canManage ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="icon" className="size-8" aria-label="Mais ações">
+                  <Button variant="outline" size="icon" className="size-10 md:size-8" aria-label="Mais ações">
                     <MoreHorizontal className="size-4" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem
-                    className="text-destructive focus:text-destructive"
+                    className="min-h-10 text-destructive focus:text-destructive"
                     onSelect={() => setDeleteOpen(true)}
                   >
                     <Trash2 className="size-3.5" />
@@ -359,16 +370,18 @@ export function PatientRecord({
         </div>
       </header>
 
-      <Tabs value={tab} onValueChange={handleTabChange} className="gap-0">
-        <TabsList className="-mx-1 h-auto w-full justify-start gap-0 overflow-x-auto rounded-none border-b border-border bg-transparent p-0">
-          {TABS.map(({ value, label, icon: Icon }) => (
-            <TabsTrigger key={value} value={value} className={TAB_TRIGGER}>
-              <Icon className="size-3.5" />
-              {label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-        <div className="pt-5">
+      <Tabs value={tab} onValueChange={handleTabChange} className="min-w-0 gap-0">
+        <div className="min-w-0 overflow-x-auto overscroll-x-contain border-b border-border [scrollbar-width:thin]">
+          <TabsList className="inline-flex h-11 w-max min-w-full snap-x snap-mandatory justify-start gap-0 rounded-none border-0 bg-transparent p-0">
+            {TABS.map(({ value, label, icon: Icon }) => (
+              <TabsTrigger key={value} value={value} className={TAB_TRIGGER}>
+                <Icon className="size-3.5" />
+                {label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
+        <div className="min-w-0 pt-5">
           <TabsContent value="resumo">
             <PatientOverviewTab
               patient={patient}
@@ -412,7 +425,9 @@ export function PatientRecord({
             <PatientHistoryTab patient={patient} />
           </TabsContent>
           <TabsContent value="odontograma">
-            <PatientOdontogramTab patient={patient} canManage={canManageOdontogram} />
+            <div className="min-w-0">
+              <PatientOdontogramTab patient={patient} canManage={canManageOdontogram} />
+            </div>
           </TabsContent>
           <TabsContent value="anamnese">
             <PatientAnamnesisTab patient={patient} canManage={canManageAnamnesis} />
@@ -478,7 +493,7 @@ function HeaderFact({
   tone?: "warning";
 }) {
   return (
-    <div className="min-w-[132px]">
+    <div className="min-w-0 sm:min-w-[132px]">
       <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
         <Icon className="size-3.5" />
         {label}

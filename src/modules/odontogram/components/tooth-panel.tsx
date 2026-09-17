@@ -196,10 +196,13 @@ export function ToothPanel({
 
   if (selected.length === 0) {
     return (
-      <aside className="flex min-h-[280px] flex-col items-center justify-center rounded-lg border border-border bg-card px-5 py-8 text-center lg:sticky lg:top-5">
-        <Smile className="size-8 text-muted-foreground/70" />
+      <aside className="flex min-h-[8.5rem] flex-col items-center justify-center rounded-lg border border-border bg-card px-4 py-6 text-center sm:min-h-[220px] sm:px-5 sm:py-8 xl:sticky xl:top-5 xl:min-h-[280px]">
+        <Smile className="size-6 text-muted-foreground/70 sm:size-8" />
         <p className="mt-3 text-sm font-medium">Selecione um dente</p>
-        <p className="mt-1 max-w-[16rem] text-xs text-muted-foreground">
+        <p className="mt-1 max-w-[16rem] text-xs text-muted-foreground md:hidden">
+          Toque na face ou no número FDI para ver condição, procedimento e histórico.
+        </p>
+        <p className="mt-1 hidden max-w-[16rem] text-xs text-muted-foreground md:block">
           Clique na face ou no número FDI para ver condição, procedimento e histórico.
         </p>
       </aside>
@@ -207,18 +210,18 @@ export function ToothPanel({
   }
 
   return (
-    <aside className="space-y-4 rounded-lg border border-border bg-card p-4 lg:sticky lg:top-5">
+    <aside className="min-w-0 space-y-4 rounded-lg border border-border bg-card p-4 xl:sticky xl:top-5">
       <div>
         <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
           {selected.length === 1 ? `Dente ${primary}` : `${selected.length} dentes`}
         </p>
         {selected.length === 1 ? (
-          <div className="mt-2 grid gap-1.5 text-sm">
-            <p>
+          <div className="mt-2 grid min-w-0 gap-1.5 text-sm">
+            <p className="break-words">
               <span className="text-muted-foreground">Condição · </span>
               {currentCondition ? currentCondition.title : "Sem registro"}
             </p>
-            <p>
+            <p className="break-words">
               <span className="text-muted-foreground">Procedimento · </span>
               {currentProcedure ? currentProcedure.title : "Nenhum"}
             </p>
@@ -243,7 +246,7 @@ export function ToothPanel({
                 type="button"
                 variant={mode === item ? "secondary" : "ghost"}
                 size="sm"
-                className="text-xs"
+                className="min-h-10 px-1 text-xs sm:min-h-8"
                 onClick={() => {
                   resetForm();
                   setMode(item);
@@ -304,7 +307,7 @@ export function ToothPanel({
                 />
               </Field>
               )}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Field label="Fase">
                   <Select value={phase} onValueChange={(value) => setPhase(value as typeof phase)}>
                     <SelectTrigger>
@@ -334,7 +337,7 @@ export function ToothPanel({
               <div>
                 <Label>Superfícies</Label>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  O · M · D · V · L/P · I — clique no odontograma ou ajuste aqui.
+                  O · M · D · V · L/P · I — toque no odontograma ou ajuste aqui.
                 </p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {SURFACES.map(([surface, label]) => (
@@ -343,7 +346,7 @@ export function ToothPanel({
                       type="button"
                       variant={surfaces.includes(surface) ? "secondary" : "outline"}
                       size="sm"
-                      className="h-8 min-w-8 px-2"
+                      className="h-10 min-w-10 px-2 sm:h-8 sm:min-w-8"
                       title={SURFACE_LABELS[surface]}
                       onClick={() => toggleSurface(surface)}
                     >
@@ -354,7 +357,7 @@ export function ToothPanel({
                     type="button"
                     variant={primarySelection?.surfaces.includes("WHOLE") ? "secondary" : "outline"}
                     size="sm"
-                    className="h-8 px-2 text-xs"
+                    className="h-10 px-2 text-xs sm:h-8"
                     onClick={() => {
                       setSurfaces([]);
                       if (selected.length === 1) onPrimarySurfacesChange(["WHOLE"]);
@@ -469,9 +472,9 @@ export function ToothPanel({
         ) : (
           <ol className="space-y-2">
             {history.map((event) => (
-              <li key={event.id} className="text-xs leading-5">
-                <p className="font-medium text-foreground">{EVENT_LABELS[event.type] ?? event.type}</p>
-                <p className="text-muted-foreground">
+              <li key={event.id} className="min-w-0 text-xs leading-5">
+                <p className="break-words font-medium text-foreground">{EVENT_LABELS[event.type] ?? event.type}</p>
+                <p className="break-words text-muted-foreground">
                   {new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(
                     new Date(event.createdAt),
                   )}
@@ -509,19 +512,19 @@ function Record({
   canManage: boolean;
 }) {
   return (
-    <div className="border-b border-border py-2 last:border-0">
-      <p className="line-clamp-2 text-sm font-medium">{title}</p>
-      <p className="mt-0.5 text-xs text-muted-foreground">{meta}</p>
+    <div className="min-w-0 border-b border-border py-2 last:border-0">
+      <p className="break-words text-sm font-medium">{title}</p>
+      <p className="mt-0.5 break-words text-xs text-muted-foreground">{meta}</p>
       {canManage && (
-        <div className="mt-1 flex gap-1">
-          <Button type="button" size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={onEdit}>
+        <div className="mt-1 flex flex-wrap gap-1">
+          <Button type="button" size="sm" variant="ghost" className="h-10 px-3 text-xs sm:h-7 sm:px-2" onClick={onEdit}>
             Editar
           </Button>
           <Button
             type="button"
             size="sm"
             variant="ghost"
-            className="h-7 px-2 text-xs text-destructive"
+            className="h-10 px-3 text-xs text-destructive sm:h-7 sm:px-2"
             onClick={onRemove}
           >
             <Trash2 className="size-3" />

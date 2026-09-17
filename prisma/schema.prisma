@@ -197,6 +197,8 @@ model Company {
 
   @@index([deletedAt])
   @@index([cnpj])
+  @@index([stripeCustomerId])
+  @@index([stripeSubscriptionId])
 }
 
 model Membership {
@@ -267,6 +269,18 @@ model AuditLog {
   @@index([companyId, createdAt])
   @@index([userId, createdAt])
   @@index([module, action])
+}
+
+/// Idempotência de webhooks Stripe (event.id).
+model StripeEvent {
+  id          String    @id @default(cuid())
+  eventId     String    @unique
+  type        String
+  processedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([type, createdAt])
 }
 
 model SystemLog {

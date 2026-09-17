@@ -350,8 +350,8 @@ export function ClinicalRecordsView({
   }, [record]);
 
   return (
-    <div className="flex min-h-[calc(100vh-8rem)] flex-col gap-4 lg:flex-row">
-      <aside className="w-full shrink-0 space-y-3 lg:w-72">
+    <div className="flex min-h-[calc(100vh-8rem)] min-w-0 flex-col gap-4 lg:flex-row">
+      <aside className="w-full min-w-0 shrink-0 space-y-3 lg:w-72">
         <div>
           <p className="text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">
             Prontuário clínico
@@ -360,14 +360,19 @@ export function ClinicalRecordsView({
         </div>
         <div className="surface-card max-h-[60vh] space-y-1 overflow-y-auto p-2 lg:max-h-[calc(100vh-12rem)]">
           {patients.length === 0 ? (
-            <p className="px-3 py-6 text-sm text-muted-foreground">Nenhum paciente ativo.</p>
+            <div className="px-3 py-4">
+              <p className="text-sm text-muted-foreground">Você ainda não possui pacientes.</p>
+              <Button asChild size="sm" variant="outline" className="mt-3">
+                <Link href="/app/patients">Cadastrar paciente</Link>
+              </Button>
+            </div>
           ) : (
             patients.map((patient) => (
               <button
                 key={patient.id}
                 type="button"
                 onClick={() => handlePatientChange(patient.id)}
-                className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition ${
+                className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition ${
                   patientId === patient.id ? "bg-primary/10 text-primary" : "hover:bg-muted/60"
                 }`}
               >
@@ -379,12 +384,18 @@ export function ClinicalRecordsView({
         </div>
       </aside>
 
-      <main className="min-h-0 flex-1 space-y-4 overflow-y-auto">
+      <main className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto">
         {!patientId ? (
           <EmptyState
             icon={NotebookPen}
-            title="Selecione um paciente"
-            description="O prontuário reúne anamnese, evoluções e o histórico clínico sem duplicar odontograma, plano ou financeiro."
+            title={patients.length === 0 ? "Você ainda não possui pacientes" : "Selecione um paciente"}
+            description={
+              patients.length === 0
+                ? "Cadastre o primeiro paciente para abrir o prontuário clínico."
+                : "O prontuário reúne anamnese, evoluções e o histórico clínico sem duplicar odontograma, plano ou financeiro."
+            }
+            actionLabel={patients.length === 0 ? "Cadastrar paciente" : undefined}
+            href={patients.length === 0 ? "/app/patients" : undefined}
           />
         ) : loading && !record ? (
           <RecordSkeleton />

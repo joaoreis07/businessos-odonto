@@ -139,7 +139,7 @@ export function PatientOverviewTab({
     .join(" · ");
 
   return (
-    <div className="grid gap-x-8 gap-y-5 xl:grid-cols-[minmax(220px,0.82fr)_minmax(0,1.18fr)]">
+    <div className="grid min-w-0 gap-x-8 gap-y-5 xl:grid-cols-[minmax(220px,0.82fr)_minmax(0,1.18fr)]">
       <aside className="space-y-5">
         <Panel title="Dados do paciente">
           <dl>
@@ -186,7 +186,7 @@ export function PatientOverviewTab({
       </aside>
 
       <div className="space-y-5">
-        <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2">
+        <div className="grid min-w-0 gap-x-8 gap-y-5 md:grid-cols-2">
           <div className="space-y-5">
             <Panel
               title="Próximas consultas"
@@ -290,7 +290,8 @@ export function PatientOverviewTab({
               {recent.length === 0 ? (
                 <p className="text-sm text-muted-foreground">Nenhum atendimento concluído.</p>
               ) : (
-                <table className="w-full text-sm">
+                <div className="-mx-1 overflow-x-auto">
+                <table className="w-full min-w-[28rem] text-sm">
                   <thead>
                     <tr className="text-left text-[11px] uppercase tracking-[0.06em] text-muted-foreground">
                       <th className="pb-2 font-medium">Data</th>
@@ -312,6 +313,7 @@ export function PatientOverviewTab({
                     ))}
                   </tbody>
                 </table>
+                </div>
               )}
             </Panel>
           </div>
@@ -460,7 +462,7 @@ export function PatientOverviewTab({
           </div>
         </div>
 
-        <div className="border-t border-border pt-5">
+        <div className="min-w-0 border-t border-border pt-5">
           <PatientOdontogramPreview patientId={patient.id} framed={false} variant="composer" />
         </div>
 
@@ -522,7 +524,7 @@ function Field({ label, value }: { label: string; value?: string | null }) {
   return (
     <div className="border-b border-border py-1.5 last:border-0">
       <dt className="text-[11px] uppercase tracking-[0.08em] text-muted-foreground">{label}</dt>
-      <dd className="mt-0.5 text-sm font-medium text-foreground">{value || "—"}</dd>
+      <dd className="mt-0.5 break-words text-sm font-medium text-foreground">{value || "—"}</dd>
     </div>
   );
 }

@@ -8,7 +8,7 @@ export class PatientLimitError extends Error {
 
   constructor(limit: number) {
     super(
-      `O plano Gratuito permite até ${limit} pacientes. Faça upgrade para cadastrar mais.`,
+      `O plano Grátis permite até ${limit} pacientes. Faça upgrade para cadastrar mais.`,
     );
     this.name = "PatientLimitError";
     this.limit = limit;

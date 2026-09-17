@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { ZodError } from "zod";
-import { requirePermission } from "@/shared/lib/session";
+import { requirePermission, rethrowIfNextControlFlow } from "@/shared/lib/session";
 import type {
   AgendaBootstrapDTO,
   AgendaRangeDTO,
@@ -53,6 +53,22 @@ function zodMessage(error: ZodError): string {
   return error.issues[0]?.message ?? "Dados inválidos";
 }
 
+function publicAppointmentError(error: unknown, fallback: string) {
+  if (error instanceof ZodError) return zodMessage(error);
+  if (error instanceof Error) {
+    const allowed = new Set([
+      "Selecione um paciente cadastrado",
+      "Paciente não encontrado",
+      "Consulta não encontrada",
+      "Selecione o profissional",
+      "Horário final deve ser após o início",
+      "Você não tem permissão para esta ação",
+    ]);
+    if (allowed.has(error.message)) return error.message;
+  }
+  return fallback;
+}
+
 export async function getAgendaBootstrapAction(): Promise<
   AgendaActionResult<AgendaBootstrapDTO>
 > {
@@ -61,9 +77,10 @@ export async function getAgendaBootstrapAction(): Promise<
     const data = await getAgendaBootstrap(user.companyId);
     return { success: true, data };
   } catch (error) {
+    rethrowIfNextControlFlow(error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Não foi possível carregar a agenda",
+      error: publicAppointmentError(error, "Não foi possível carregar a agenda"),
     };
   }
 }
@@ -87,9 +104,10 @@ export async function getAgendaRangeAction(
     return { success: true, data };
   } catch (error) {
     if (error instanceof ZodError) return { success: false, error: zodMessage(error) };
+    rethrowIfNextControlFlow(error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Não foi possível carregar consultas",
+      error: publicAppointmentError(error, "Não foi possível carregar consultas"),
     };
   }
 }
@@ -110,10 +128,10 @@ export async function createAppointmentAction(
     });
     return { success: true, data: created, message: "Consulta criada" };
   } catch (error) {
-    if (error instanceof ZodError) return { success: false, error: zodMessage(error) };
+    rethrowIfNextControlFlow(error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Não foi possível criar a consulta",
+      error: publicAppointmentError(error, "Não foi possível criar a consulta"),
     };
   }
 }
@@ -135,9 +153,10 @@ export async function updateAppointmentAction(
     return { success: true, data: updated, message: "Consulta atualizada" };
   } catch (error) {
     if (error instanceof ZodError) return { success: false, error: zodMessage(error) };
+    rethrowIfNextControlFlow(error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Não foi possível atualizar a consulta",
+      error: publicAppointmentError(error, "Não foi possível atualizar a consulta"),
     };
   }
 }
@@ -159,9 +178,10 @@ export async function rescheduleAppointmentAction(
     return { success: true, data: updated, message: "Horário atualizado" };
   } catch (error) {
     if (error instanceof ZodError) return { success: false, error: zodMessage(error) };
+    rethrowIfNextControlFlow(error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Não foi possível reagendar",
+      error: publicAppointmentError(error, "Não foi possível reagendar"),
     };
   }
 }
@@ -180,9 +200,10 @@ export async function createScheduleBlockAction(
     return { success: true, data: block, message: "Bloqueio criado" };
   } catch (error) {
     if (error instanceof ZodError) return { success: false, error: zodMessage(error) };
+    rethrowIfNextControlFlow(error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Não foi possível criar o bloqueio",
+      error: publicAppointmentError(error, "Não foi possível criar o bloqueio"),
     };
   }
 }
@@ -197,9 +218,10 @@ export async function createWaitingListAction(
     return { success: true, data: entry, message: "Adicionado à lista de espera" };
   } catch (error) {
     if (error instanceof ZodError) return { success: false, error: zodMessage(error) };
+    rethrowIfNextControlFlow(error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Não foi possível adicionar à espera",
+      error: publicAppointmentError(error, "Não foi possível adicionar à espera"),
     };
   }
 }
@@ -214,9 +236,10 @@ export async function createReturnAlertAction(
     return { success: true, data: alert, message: "Retorno agendado" };
   } catch (error) {
     if (error instanceof ZodError) return { success: false, error: zodMessage(error) };
+    rethrowIfNextControlFlow(error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Não foi possível criar o retorno",
+      error: publicAppointmentError(error, "Não foi possível criar o retorno"),
     };
   }
 }
@@ -229,9 +252,10 @@ export async function completeReturnAlertAction(
     await completeReturnAlert(user.companyId, id);
     return { success: true, data: undefined, message: "Retorno concluído" };
   } catch (error) {
+    rethrowIfNextControlFlow(error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Não foi possível concluir o retorno",
+      error: publicAppointmentError(error, "Não foi possível concluir o retorno"),
     };
   }
 }
@@ -244,9 +268,10 @@ export async function searchPatientsAction(
     const data = await searchPatients(user.companyId, query);
     return { success: true, data };
   } catch (error) {
+    rethrowIfNextControlFlow(error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Falha na busca",
+      error: publicAppointmentError(error, "Falha na busca"),
     };
   }
 }

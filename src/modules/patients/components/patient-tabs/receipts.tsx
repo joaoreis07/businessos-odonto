@@ -88,8 +88,8 @@ export function PatientReceiptsTab({
   }
 
   return (
-    <div className="space-y-3">
-      <div>
+    <div className="min-w-0 space-y-3">
+      <div className="min-w-0">
         <p className="font-medium text-foreground">Recibos</p>
         <p className="text-sm text-muted-foreground">
           Comprovantes gerados a partir dos pagamentos registrados no financeiro deste paciente.
@@ -105,9 +105,47 @@ export function PatientReceiptsTab({
           description="Os recibos aparecem automaticamente após o registro de um pagamento."
         />
       ) : (
-        <div className="surface-card overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+        <div className="surface-card min-w-0 overflow-hidden">
+          <ul className="divide-y divide-border md:hidden">
+            {rows.map((row) => (
+              <li key={row.paymentId} className="min-w-0 px-3 py-3">
+                <p className="truncate font-medium text-foreground">{row.number}</p>
+                <p className="mt-0.5 truncate text-xs text-muted-foreground">{row.description}</p>
+                <p className="mt-1 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                  <span>
+                    {formatFinanceDate(row.paidAt)} · {paymentMethodLabel(row.method)}
+                  </span>
+                  <span className="font-semibold tabular-nums text-[var(--success-foreground)]">
+                    {moneyBrl.format(Number(row.amount))}
+                  </span>
+                </p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="min-h-10"
+                    onClick={() => void openReceipt(row.paymentId)}
+                  >
+                    <Eye className="size-3.5" />
+                    Visualizar
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="min-h-10"
+                    onClick={() => printReceipt(row.paymentId)}
+                  >
+                    <Printer className="size-3.5" />
+                    Imprimir
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden min-w-0 overflow-x-auto overscroll-x-contain md:block [scrollbar-width:thin]">
+            <table className="w-full min-w-[40rem] text-sm">
               <thead>
                 <tr className="border-b border-border text-left text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
                   <th className="px-3 py-2 font-medium">Número</th>
@@ -136,7 +174,7 @@ export function PatientReceiptsTab({
                           type="button"
                           variant="ghost"
                           size="icon"
-                          className="size-8"
+                          className="size-10 md:size-8"
                           aria-label="Visualizar"
                           onClick={() => void openReceipt(row.paymentId)}
                         >
@@ -146,7 +184,7 @@ export function PatientReceiptsTab({
                           type="button"
                           variant="ghost"
                           size="icon"
-                          className="size-8"
+                          className="size-10 md:size-8"
                           aria-label="Imprimir"
                           onClick={() => printReceipt(row.paymentId)}
                         >
@@ -156,7 +194,7 @@ export function PatientReceiptsTab({
                           type="button"
                           variant="ghost"
                           size="sm"
-                          className="h-8 px-2"
+                          className="min-h-10 px-2 md:h-8 md:min-h-8"
                           onClick={() => printReceipt(row.paymentId)}
                         >
                           PDF
@@ -172,17 +210,21 @@ export function PatientReceiptsTab({
       )}
 
       <Dialog open={Boolean(selected)} onOpenChange={(open) => !open && setSelected(null)}>
-        <DialogContent className="max-w-2xl print:border-0 print:shadow-none">
+        <DialogContent className="max-w-[calc(100%-1.5rem)] sm:max-w-2xl print:max-w-none print:border-0 print:shadow-none">
           <DialogHeader className="print:hidden">
             <DialogTitle>Recibo {selected?.number}</DialogTitle>
           </DialogHeader>
-          {selected ? <ReceiptDocument receipt={selected} /> : null}
+          {selected ? (
+            <div className="min-w-0 overflow-x-auto overscroll-x-contain rounded-lg border border-border">
+              <ReceiptDocument receipt={selected} />
+            </div>
+          ) : null}
           <DialogFooter className="print:hidden">
-            <Button type="button" variant="outline" onClick={() => setSelected(null)}>
+            <Button type="button" variant="outline" className="min-h-10" onClick={() => setSelected(null)}>
               Fechar
             </Button>
             {selected ? (
-              <Button type="button" onClick={() => printReceipt(selected.paymentId)}>
+              <Button type="button" className="min-h-10" onClick={() => printReceipt(selected.paymentId)}>
                 <Printer className="size-3.5" />
                 Imprimir / Gerar PDF
               </Button>

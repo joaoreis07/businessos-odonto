@@ -35,8 +35,8 @@ export async function GET() {
     headers.set("Content-Type", contentType);
     headers.set("Cache-Control", "private, no-store");
     return new NextResponse(new Uint8Array(data), { status: 200, headers });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "Logo não encontrada";
-    return NextResponse.json({ error: message }, { status: 404 });
+  } catch {
+    console.error("[company.logo] leitura recusada");
+    return NextResponse.json({ error: "Logo não encontrada" }, { status: 404 });
   }
 }

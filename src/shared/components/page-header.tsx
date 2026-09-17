@@ -17,7 +17,7 @@ export function PageHeader({
   return (
     <header
       className={cn(
-        "flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between",
+        "flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between",
         className,
       )}
     >
@@ -27,14 +27,16 @@ export function PageHeader({
             {eyebrow}
           </p>
         ) : null}
-        <h2 className={cn("text-[26px] font-semibold tracking-[-0.035em] text-foreground", eyebrow && "mt-1")}>
+        <h1 className={cn("scroll-mt-[calc(var(--app-header-height)+0.75rem)] text-[22px] font-semibold tracking-[-0.035em] text-foreground sm:text-[26px]", eyebrow && "mt-1")}>
           {title}
-        </h2>
+        </h1>
         {description ? (
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{description}</p>
         ) : null}
       </div>
-      {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? (
+        <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-2">{actions}</div>
+      ) : null}
     </header>
   );
 }

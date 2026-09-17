@@ -85,3 +85,6 @@ export function formatBudgetDateTime(value: string) {
     minute: "2-digit",
   }).format(new Date(value));
 }
+
+/** O domínio atual não possui validade. Usar só para apresentação. */
+export const BUDGET_VALIDITY_UNSET = "Sem validade cadastrada";

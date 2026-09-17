@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { cn } from "@/shared/lib/utils";
 import type { AppointmentClientDTO, ScheduleBlockClientDTO } from "../dto/agenda.dto";
 import {
@@ -33,6 +33,7 @@ export function TimeGrid({
   dimPast = true,
   framed = true,
   cardTitleMode = "patient",
+  focusDate,
 }: {
   days: DayColumn[];
   appointments: AppointmentClientDTO[];
@@ -43,6 +44,7 @@ export function TimeGrid({
   dimPast?: boolean;
   framed?: boolean;
   cardTitleMode?: "patient" | "procedure";
+  focusDate?: Date;
 }) {
   const totalMinutes = (CLINIC_END_HOUR - CLINIC_START_HOUR) * 60;
   const height = totalMinutes * PX_PER_MINUTE;
@@ -58,6 +60,18 @@ export function TimeGrid({
     originalEnd: Date;
     dayIndex: number;
   } | null>(null);
+  const scrollerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const root = scrollerRef.current;
+    if (!root) return;
+    if (root.scrollWidth <= root.clientWidth + 8) return;
+    const target =
+      root.querySelector("[data-agenda-focus='true']") ??
+      root.querySelector("[data-agenda-today='true']");
+    if (!(target instanceof HTMLElement)) return;
+    target.scrollIntoView({ inline: "center", block: "nearest", behavior: "auto" });
+  }, [days, focusDate]);
 
   function yToDate(day: Date, clientY: number, columnTop: number) {
     const offset = Math.max(0, Math.min(totalMinutes, (clientY - columnTop) / PX_PER_MINUTE));
@@ -67,8 +81,11 @@ export function TimeGrid({
   }
 
   return (
-    <div className={cn("flex min-h-0 flex-1 overflow-auto", framed && "surface-card")}>
-      <div className="sticky left-0 z-20 w-14 shrink-0 border-r border-border bg-card">
+    <div
+      ref={scrollerRef}
+      className={cn("flex min-h-0 flex-1 overflow-auto overscroll-contain", framed && "surface-card")}
+    >
+      <div className="sticky left-0 z-20 w-12 shrink-0 border-r border-border bg-card sm:w-14">
         <div className="surface-subtle h-12 border-b border-border" />
         <div style={{ height }} className="relative">
           {Array.from({ length: (CLINIC_END_HOUR - CLINIC_START_HOUR) * 2 + 1 }, (_, index) => {
@@ -94,12 +111,20 @@ export function TimeGrid({
 
       <div
         className="grid min-w-0 flex-1"
-        style={{ gridTemplateColumns: `repeat(${days.length}, minmax(128px, 1fr))` }}
+        style={{ gridTemplateColumns: `repeat(${days.length}, minmax(9.5rem, 1fr))` }}
       >
         {days.map((day) => {
           const isToday = day.date.toDateString() === new Date().toDateString();
+          const isFocus = focusDate
+            ? day.date.toDateString() === focusDate.toDateString()
+            : isToday;
           return (
-          <div key={day.key} className="min-w-[128px] border-r border-border last:border-r-0">
+          <div
+            key={day.key}
+            data-agenda-today={isToday ? "true" : undefined}
+            data-agenda-focus={isFocus ? "true" : undefined}
+            className="min-w-[9.5rem] border-r border-border last:border-r-0"
+          >
             <div
               className={cn(
                 "surface-subtle sticky top-0 z-10 flex h-12 flex-col items-center justify-center border-b border-border px-2 text-center",
@@ -223,9 +248,10 @@ export function TimeGrid({
                         }}
                       />
                       <div
-                        className="absolute inset-x-2 bottom-0 z-20 h-2 cursor-ns-resize rounded-b-md opacity-0 transition group-hover:opacity-100"
+                        className="absolute inset-x-2 bottom-0 z-20 hidden h-2 cursor-ns-resize rounded-b-md opacity-0 transition group-hover:opacity-100 md:block"
                         title="Redimensionar (ou arraste com Shift)"
                         onPointerDown={(event) => {
+                          if (event.pointerType !== "mouse") return;
                           event.stopPropagation();
                           event.preventDefault();
                           dragRef.current = {
@@ -299,7 +325,10 @@ export function buildDayColumns(dates: Date[], appointments: AppointmentClientDT
 export function NowHint({ className }: { className?: string }) {
   return (
     <p className={cn("text-[11px] text-muted-foreground", className)}>
-      Dica: duplo clique cria · arrastar move · Shift+arrastar ou alça redimensiona · {formatTime(new Date())}
+      <span className="md:hidden">Toque em uma consulta para abrir. Use Nova consulta para agendar.</span>
+      <span className="hidden md:inline">
+        Dica: duplo clique cria · arrastar move · Shift+arrastar ou alça redimensiona · {formatTime(new Date())}
+      </span>
     </p>
   );
 }

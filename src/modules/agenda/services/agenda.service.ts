@@ -1,5 +1,5 @@
 import { createId } from "@/modules/agenda/utils/create-id";
-import { revalidateTag } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import type { Prisma } from "@prisma/client";
 import { assertTenantId } from "@/shared/lib/tenant";
 import { prisma } from "@/shared/lib/prisma";
@@ -28,6 +28,8 @@ export function getAgendaCacheTag(companyId: string): string {
 function invalidateAgenda(companyId: string) {
   try {
     revalidateTag(getAgendaCacheTag(companyId));
+    revalidatePath("/app");
+    revalidatePath("/app/agenda");
   } catch {
     // ignore outside Next request
   }
@@ -219,10 +221,11 @@ export async function createAppointment(input: {
   userAgent?: string | null;
 }): Promise<AppointmentClientDTO[]> {
   assertTenantId(input.companyId);
+  if (!input.data.patientId) {
+    throw new Error("Selecione um paciente cadastrado");
+  }
   const patient = await repo.findOrCreatePatient(input.companyId, {
     id: input.data.patientId,
-    name: input.data.patientName,
-    phone: input.data.patientPhone,
   });
 
   const startsAt = new Date(input.data.startsAt);
@@ -379,9 +382,11 @@ export async function createWaitingListEntry(input: {
   };
 }) {
   assertTenantId(input.companyId);
+  if (!input.data.patientId) {
+    throw new Error("Selecione um paciente cadastrado");
+  }
   const patient = await repo.findOrCreatePatient(input.companyId, {
     id: input.data.patientId,
-    name: input.data.patientName,
   });
   const entry = await repo.createWaitingEntry(input.companyId, {
     patientId: patient.id,

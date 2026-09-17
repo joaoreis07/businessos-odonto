@@ -34,7 +34,7 @@ export function AppShell({
         plan={plan}
         isPlatformAdmin={isPlatformAdmin}
       />
-      <div className="app-content lg:pl-60">
+      <div className="app-content min-w-0 lg:pl-60">
         <AppHeader
           role={role}
           flags={flags}
@@ -45,7 +45,9 @@ export function AppShell({
           isPlatformAdmin={isPlatformAdmin}
           alerts={alerts}
         />
-        <main className="w-full p-4 lg:px-8 lg:py-5">{children}</main>
+        <main className="w-full min-w-0 overflow-x-clip p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4 lg:px-8 lg:py-5 [scroll-padding-top:calc(var(--app-header-height)+0.75rem)]">
+          {children}
+        </main>
       </div>
     </div>
   );

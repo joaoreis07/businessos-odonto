@@ -25,9 +25,7 @@ export const agendaRangeQuerySchema = z.object({
 
 export const createAppointmentSchema = z
   .object({
-    patientId: z.string().min(1).optional(),
-    patientName: z.string().trim().min(2).optional(),
-    patientPhone: z.string().trim().optional(),
+    patientId: z.string().min(1, "Selecione um paciente cadastrado"),
     professionalId: z.string().min(1, "Selecione o profissional"),
     roomId: z.string().optional(),
     chairId: z.string().optional(),
@@ -40,11 +38,11 @@ export const createAppointmentSchema = z
     recurrenceCount: z.number().int().min(1).max(52).optional(),
   })
   .superRefine((data, ctx) => {
-    if (!data.patientId && !data.patientName) {
+    if (!data.patientId) {
       ctx.addIssue({
         code: "custom",
-        message: "Informe o paciente",
-        path: ["patientName"],
+        message: "Selecione um paciente cadastrado",
+        path: ["patientId"],
       });
     }
     const start = new Date(data.startsAt);
@@ -88,14 +86,24 @@ export const createScheduleBlockSchema = z.object({
   allDay: z.boolean().optional().default(false),
 });
 
-export const createWaitingListSchema = z.object({
-  patientId: z.string().min(1).optional(),
-  patientName: z.string().trim().min(2).optional(),
-  professionalId: z.string().optional(),
-  preferredDate: z.string().optional(),
-  notes: z.string().trim().optional(),
-  priority: z.number().int().min(0).max(10).optional().default(0),
-});
+export const createWaitingListSchema = z
+  .object({
+    patientId: z.string().min(1).optional(),
+    patientName: z.string().trim().min(2).optional(),
+    professionalId: z.string().optional(),
+    preferredDate: z.string().optional(),
+    notes: z.string().trim().optional(),
+    priority: z.number().int().min(0).max(10).optional().default(0),
+  })
+  .superRefine((data, ctx) => {
+    if (!data.patientId) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Selecione um paciente cadastrado",
+        path: ["patientId"],
+      });
+    }
+  });
 
 export const createReturnAlertSchema = z.object({
   patientId: z.string().min(1),
