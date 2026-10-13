@@ -11,6 +11,11 @@
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "brand:assets": "node scripts/build-brand-assets.mjs",
+    "test": "tsx src/modules/agenda/utils/layout.test.ts && tsx src/modules/demo/agenda-reference-seed.test.ts",
+    "test:visual": "playwright test",
+    "test:visual:agenda": "playwright test --grep agenda-freeze",
+    "test:crawler": "playwright test crawler",
+    "reference:telas": "node scripts/copy-reference-telas.mjs",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
     "db:logs": "docker compose logs -f postgres",
@@ -85,6 +90,7 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.1",
+    "@playwright/test": "1.49.1",
     "@tailwindcss/postcss": "^4.1.12",
     "@types/bcryptjs": "^3.0.0",
     "@types/node": "^22.17.2",
@@ -92,9 +98,12 @@
     "@types/react-dom": "^19.1.7",
     "eslint": "^9.33.0",
     "eslint-config-next": "^15.5.2",
+    "pixelmatch": "6.0.0",
+    "pngjs": "7.0.0",
     "prisma": "^6.16.2",
     "tailwindcss": "4.1.12",
     "tsx": "^4.23.1",
-    "typescript": "^5.9.2"
+    "typescript": "^5.9.2",
+    "vitest": "2.1.8"
   }
 }
