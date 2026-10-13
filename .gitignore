@@ -48,3 +48,14 @@ next-env.d.ts
 .idea
 .vscode
 .env*
+
+# build/test artefacts
+/.next-build/
+/test-results/
+/playwright-report/
+/tests/visual/output/
+*-out.txt
+/.next-*/
+/.pnpm-store/
+/.shots/
+/.next-server.*
