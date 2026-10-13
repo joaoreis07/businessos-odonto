@@ -100,6 +100,7 @@ export function PatientFinancialTab({
   const [data, setData] = useState<FinanceData>();
   const [paying, startPay] = useTransition();
   const [receive, setReceive] = useState<Row | null>(null);
+  const [parcelsFor, setParcelsFor] = useState<string | null>(null);
   const [amount, setAmount] = useState("");
   const [method, setMethod] = useState<(typeof METHODS)[number]>("PIX");
 
@@ -209,7 +210,7 @@ export function PatientFinancialTab({
           <div className="hidden min-w-0 overflow-x-auto overscroll-x-contain md:block [scrollbar-width:thin]">
             <table className="w-full min-w-[44rem] text-sm">
               <thead>
-                <tr className="border-b border-border text-left text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
+                <tr className="border-b border-sidebar bg-sidebar text-left text-[11px] font-medium uppercase tracking-[0.06em] text-white">
                   <th className="px-3 py-2 font-medium">Descrição</th>
                   <th className="px-3 py-2 text-right font-medium">Valor pago</th>
                   <th className="px-3 py-2 font-medium">Forma</th>
@@ -299,8 +300,8 @@ export function PatientFinancialTab({
       <div className="surface-card min-w-0 overflow-hidden">
         {visible.length === 0 ? (
           <p className="p-5 text-sm text-muted-foreground">
-            Nenhum lançamento financeiro para este paciente. O financeiro é gerado a partir de um
-            orçamento aprovado.
+            Nenhum lançamento financeiro para este paciente. Ao aprovar um orçamento, o valor
+            aprovado aparece aqui aguardando a confirmação do recebimento.
           </p>
         ) : (
           <>
@@ -334,7 +335,7 @@ export function PatientFinancialTab({
                         {canReceiveRow ? (
                           <DropdownMenuItem onSelect={() => openReceive(row)}>
                             <Wallet className="size-3.5 text-success" />
-                            Receber parcela
+                            Confirmar recebimento
                           </DropdownMenuItem>
                         ) : null}
                         <DropdownMenuItem
@@ -362,9 +363,7 @@ export function PatientFinancialTab({
                           <Ban className="size-3.5 text-warning" />
                           Cancelar pagamento
                         </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onSelect={() => toast.message(`Parcela ${row.sequence} deste lançamento.`)}
-                        >
+                        <DropdownMenuItem onSelect={() => setParcelsFor(row.receivableId)}>
                           <FileText className="size-3.5" />
                           Parcelas
                         </DropdownMenuItem>
@@ -383,7 +382,7 @@ export function PatientFinancialTab({
             <div className="hidden min-w-0 overflow-x-auto overscroll-x-contain md:block [scrollbar-width:thin]">
             <table className="w-full min-w-[44rem] text-sm">
               <thead>
-                <tr className="border-b border-border text-left text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
+                <tr className="border-b border-sidebar bg-sidebar text-left text-[11px] font-medium uppercase tracking-[0.06em] text-white">
                   <th className="w-10 px-2 py-2 font-medium" />
                   <th className="px-3 py-2 font-medium">Lançamento</th>
                   <th className="px-3 py-2 font-medium">Descrição</th>
@@ -415,7 +414,7 @@ export function PatientFinancialTab({
                             {canReceiveRow ? (
                               <DropdownMenuItem onSelect={() => openReceive(row)}>
                                 <Wallet className="size-3.5 text-success" />
-                                Receber parcela
+                                Confirmar recebimento
                               </DropdownMenuItem>
                             ) : null}
                             <DropdownMenuItem
@@ -443,9 +442,7 @@ export function PatientFinancialTab({
                                 Recibo
                               </Link>
                             </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onSelect={() => toast.message(`Parcela ${row.sequence} deste lançamento.`)}
-                            >
+                            <DropdownMenuItem onSelect={() => setParcelsFor(row.receivableId)}>
                               <FileText className="size-3.5" />
                               Parcelas
                             </DropdownMenuItem>
@@ -525,13 +522,91 @@ export function PatientFinancialTab({
         </div>
       </div>
 
+      <Dialog open={Boolean(parcelsFor)} onOpenChange={(open) => !open && setParcelsFor(null)}>
+        <DialogContent className="max-h-[min(80dvh,40rem)] overflow-hidden sm:max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>Parcelas</DialogTitle>
+          </DialogHeader>
+          <div className="max-h-[60vh] overflow-auto">
+            <table className="w-full min-w-[40rem] text-sm">
+              <thead>
+                <tr className="border-b border-sidebar bg-sidebar text-left text-[11px] font-medium uppercase tracking-[0.06em] text-white">
+                  <th className="px-2 py-2">Parcela</th>
+                  <th className="px-2 py-2">Vencimento</th>
+                  <th className="px-2 py-2">Recebimento</th>
+                  <th className="px-2 py-2">Status</th>
+                  <th className="px-2 py-2">Forma</th>
+                  <th className="px-2 py-2 text-right">Valor</th>
+                  <th className="px-2 py-2">Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(data?.receivables.find((item) => item.id === parcelsFor)?.installments ?? []).map((installment) => {
+                  const payment = installment.payments[0];
+                  return (
+                    <tr key={installment.id} className="border-b border-border">
+                      <td className="px-2 py-1.5 tabular-nums">{installment.sequence}</td>
+                      <td className="px-2 py-1.5">{formatFinanceDate(installment.dueDate)}</td>
+                      <td className="px-2 py-1.5">{payment ? formatFinanceDate(payment.paidAt) : "—"}</td>
+                      <td className="px-2 py-1.5">
+                        <span className={`status-pill ${financeStatusTone(installment.status)}`}>
+                          {financeStatusLabel(installment.status)}
+                        </span>
+                      </td>
+                      <td className="px-2 py-1.5">{payment ? paymentMethodLabel(payment.method) : "—"}</td>
+                      <td className="px-2 py-1.5 text-right tabular-nums">{moneyBrl.format(Number(installment.amount))}</td>
+                      <td className="px-2 py-1.5">
+                        {Number(installment.balance) > 0 && installment.status !== "CANCELLED" && canReceive ? (
+                          <Button
+                            type="button"
+                            size="sm"
+                            className="h-8"
+                            onClick={() => {
+                              const row = rows.find((item) => item.installmentId === installment.id);
+                              setParcelsFor(null);
+                              if (row) openReceive(row);
+                            }}
+                          >
+                            Receber
+                          </Button>
+                        ) : payment ? (
+                          <Link href={`/app/patients/${patient.id}?tab=recibos&paymentId=${payment.id}`} className="text-xs font-medium text-primary hover:underline">
+                            Recibo
+                          </Link>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setParcelsFor(null)}>
+              Fechar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={Boolean(receive)} onOpenChange={(open) => !open && setReceive(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Receber parcela</DialogTitle>
+            <DialogTitle>Confirmar recebimento</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">{receive?.description}</p>
+            <div className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm">
+              <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
+                Informações de checkout
+              </p>
+              <p className="mt-1 font-medium text-foreground">{patient.fullName}</p>
+              <p className="text-muted-foreground">
+                {receive?.budgetCode ? `Origem ${receive.budgetCode} · ` : ""}
+                {receive?.description}
+              </p>
+            </div>
             <div className="space-y-1.5">
               <Label htmlFor="pay-amount">Valor</Label>
               <Input

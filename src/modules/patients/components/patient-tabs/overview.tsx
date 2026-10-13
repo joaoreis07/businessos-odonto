@@ -139,8 +139,8 @@ export function PatientOverviewTab({
     .join(" · ");
 
   return (
-    <div className="grid min-w-0 gap-x-8 gap-y-5 xl:grid-cols-[minmax(220px,0.82fr)_minmax(0,1.18fr)]">
-      <aside className="space-y-5">
+    <div className="grid min-w-0 gap-3 xl:grid-cols-[minmax(240px,0.9fr)_minmax(0,1.2fr)]">
+      <aside className="space-y-3">
         <Panel title="Dados do paciente">
           <dl>
             <Field label="CPF" value={formatCpf(patient.cpf)} />
@@ -185,9 +185,9 @@ export function PatientOverviewTab({
         </Panel>
       </aside>
 
-      <div className="space-y-5">
-        <div className="grid min-w-0 gap-x-8 gap-y-5 md:grid-cols-2">
-          <div className="space-y-5">
+      <div className="space-y-3">
+        <div className="grid min-w-0 gap-3 md:grid-cols-2">
+          <div className="space-y-3">
             <Panel
               title="Próximas consultas"
               action={
@@ -318,7 +318,7 @@ export function PatientOverviewTab({
             </Panel>
           </div>
 
-          <div className="space-y-5">
+          <div className="space-y-3">
             <Panel
               title="Financeiro em aberto"
               action={
@@ -334,10 +334,7 @@ export function PatientOverviewTab({
             >
               {canViewFinance ? (
                 <>
-                  <p className="text-[28px] font-semibold tracking-[-0.04em] text-success">
-                    {openBalance == null ? "—" : money.format(Number(openBalance))}
-                  </p>
-                  <div className="mt-1 space-y-0 text-sm">
+                  <div className="space-y-0 text-sm">
                     <div className="flex justify-between gap-3 border-b border-border py-1.5">
                       <span className="text-muted-foreground">Total</span>
                       <span className="font-medium">
@@ -373,6 +370,14 @@ export function PatientOverviewTab({
                       </span>
                     </div>
                   </div>
+                  {openBalance != null && Number(openBalance) > 0 ? (
+                    <Link
+                      href={`/app/patients/${patient.id}?tab=financeiro`}
+                      className="mt-2 inline-flex text-xs font-medium text-primary hover:underline"
+                    >
+                      Confirmar pagamento
+                    </Link>
+                  ) : null}
                 </>
               ) : (
                 <p className="text-sm text-muted-foreground">Sem permissão para visualizar o financeiro.</p>
@@ -405,6 +410,21 @@ export function PatientOverviewTab({
                           <p className="truncate text-sm font-medium">{budget.code}</p>
                           <p className="mt-0.5 truncate text-xs text-muted-foreground">
                             {budget.title} · {new Intl.DateTimeFormat("pt-BR").format(new Date(budget.createdAt))}
+                          </p>
+                          <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+                            <Link href={`/app/patients/${patient.id}?tab=orcamentos&budgetId=${budget.id}`} className="font-medium text-primary hover:underline">
+                              Abrir orçamento
+                            </Link>
+                            {budget.treatmentPlan ? (
+                              <Link href={`/app/patients/${patient.id}?tab=tratamentos`} className="font-medium text-primary hover:underline">
+                                Ver tratamento
+                              </Link>
+                            ) : null}
+                            {budget.receivableId ? (
+                              <Link href={`/app/patients/${patient.id}?tab=financeiro`} className="font-medium text-primary hover:underline">
+                                Ver financeiro
+                              </Link>
+                            ) : null}
                           </p>
                         </div>
                         <div className="shrink-0 text-right">
@@ -478,7 +498,13 @@ export function PatientOverviewTab({
                   ) : null}
                   <span className="relative z-10 mt-1.5 size-2 shrink-0 rounded-full bg-primary" />
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-foreground">{item.title}</p>
+                    {item.href ? (
+                      <Link href={item.href} className="text-sm font-medium text-foreground hover:text-primary">
+                        {item.title}
+                      </Link>
+                    ) : (
+                      <p className="text-sm font-medium text-foreground">{item.title}</p>
+                    )}
                     <p className="mt-0.5 text-xs text-muted-foreground">
                       {new Intl.DateTimeFormat("pt-BR", {
                         day: "2-digit",
@@ -510,9 +536,9 @@ function Panel({
   children: ReactNode;
 }) {
   return (
-    <section>
+    <section className="surface-card p-3">
       <div className="mb-2 flex items-center justify-between gap-3">
-        <h3 className="text-sm font-semibold tracking-[-0.01em] text-foreground">{title}</h3>
+        <h3 className="text-[13px] font-semibold tracking-[-0.01em] text-foreground">{title}</h3>
         {action}
       </div>
       {children}

@@ -5,7 +5,6 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { CalendarDays } from "lucide-react";
 import { EmptyState } from "@/shared/components/empty-state";
-import { PageHeader } from "@/shared/components/page-header";
 import { PageSkeleton } from "@/shared/components/page-skeleton";
 import {
   Sheet,
@@ -38,7 +37,7 @@ import { AgendaSidebar } from "./agenda-sidebar";
 import { AgendaToolbar } from "./agenda-toolbar";
 import { AppointmentFormDialog } from "./appointment-form-dialog";
 import { AppointmentSheet } from "./appointment-sheet";
-import { NowHint, TimeGrid, buildDayColumns } from "./time-grid";
+import { TimeGrid, buildDayColumns, buildProfessionalDayColumns, buildProfessionalWeekColumns } from "./time-grid";
 import { STATUS_META, formatTime } from "../utils/agenda.utils";
 import { cn } from "@/shared/lib/utils";
 
@@ -58,15 +57,21 @@ export function AgendaView({
   const [search, setSearch] = useState("");
   const [includeCanceled, setIncludeCanceled] = useState(false);
   const [showWeekends, setShowWeekends] = useState(true);
+  const [showWaitingList, setShowWaitingList] = useState(true);
+  const [showLunch, setShowLunch] = useState(true);
+  const [dimPastAppointments, setDimPastAppointments] = useState(true);
   const [selectedProfessionalIds, setSelectedProfessionalIds] = useState<string[]>([]);
   const [selectedRoomIds, setSelectedRoomIds] = useState<string[]>([]);
   const [selectedChairIds, setSelectedChairIds] = useState<string[]>([]);
   const [selected, setSelected] = useState<AppointmentClientDTO | null>(null);
+  const [appointmentAnchor, setAppointmentAnchor] = useState<DOMRect | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [sidebarVisible, setSidebarVisible] = useState(true);
   const [draftStart, setDraftStart] = useState(() => new Date());
   const [draftEnd, setDraftEnd] = useState(() => new Date(Date.now() + 30 * 60_000));
+  const [draftProfessionalId, setDraftProfessionalId] = useState<string | undefined>();
   const [, startTransition] = useTransition();
 
   const loadRange = useCallback(async () => {
@@ -151,17 +156,16 @@ export function AgendaView({
     }
     const start = startOfWeek(anchor);
     const end = addDays(start, 6);
-    const monthYear = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric" }).format(
-      anchor,
-    );
-    return `${start.getDate()} – ${end.getDate()} de ${monthYear}`;
+    const month = new Intl.DateTimeFormat("pt-BR", { month: "long" }).format(end);
+    const monthLabel = month.charAt(0).toUpperCase() + month.slice(1);
+    return `De ${start.getDate()} a ${end.getDate()} de ${monthLabel} de ${end.getFullYear()}`;
   }, [view, anchor]);
 
   function toggle(list: string[], id: string, setter: (v: string[]) => void) {
     setter(list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
   }
 
-  function openCreate(startsAt: Date, endsAt: Date) {
+  function openCreate(startsAt: Date, endsAt: Date, professionalId?: string) {
     if (!canManage) return;
     if (!bootstrap?.professionals.length) {
       toast.error("Cadastre um profissional em Configurações › Agenda antes de marcar a consulta.");
@@ -169,6 +173,7 @@ export function AgendaView({
     }
     setDraftStart(startsAt);
     setDraftEnd(endsAt);
+    setDraftProfessionalId(professionalId);
     setFormOpen(true);
   }
 
@@ -192,11 +197,7 @@ export function AgendaView({
 
   if (loading || !bootstrap) return <PageSkeleton />;
 
-  const dayColumns = buildDayColumns(
-    view === "month" ? visibleDays.slice(0, 7) : visibleDays,
-    appointments,
-  );
-
+  const professionalDayColumns = buildProfessionalDayColumns(anchor, bootstrap.professionals.filter((professional) => selectedProfessionalIds.includes(professional.id)), appointments);
   const sidebarShared = {
     anchor,
     onAnchorChange: setAnchor,
@@ -225,8 +226,8 @@ export function AgendaView({
 
   return (
     <div className="flex min-h-0 min-w-0 flex-col gap-3 max-lg:h-[calc(100dvh-5.75rem)] max-lg:overflow-hidden">
-      <header className="flex shrink-0 flex-col gap-3">
-        <PageHeader title="Agenda" />
+      <header className="shrink-0">
+        <h1 className="sr-only">Agenda</h1>
         <AgendaToolbar
           view={view}
           onViewChange={setView}
@@ -238,17 +239,30 @@ export function AgendaView({
           onIncludeCanceledChange={setIncludeCanceled}
           showWeekends={showWeekends}
           onShowWeekendsChange={setShowWeekends}
+          showWaitingList={showWaitingList}
+          onShowWaitingListChange={setShowWaitingList}
+          showLunch={showLunch}
+          onShowLunchChange={setShowLunch}
+          dimPastAppointments={dimPastAppointments}
+          onDimPastAppointmentsChange={setDimPastAppointments}
           onCreate={() => openCreate(new Date(), new Date(Date.now() + 30 * 60_000))}
           onOpenFilters={() => setFiltersOpen(true)}
           title={title}
+          sidebarVisible={sidebarVisible}
+          onToggleSidebar={() => setSidebarVisible((visible) => !visible)}
+          canCreate={canManage}
         />
       </header>
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-hidden max-lg:min-h-[18rem] lg:h-[calc(100vh-11.5rem)] lg:min-h-[560px] lg:flex-row">
-        <AgendaSidebar
-          {...sidebarShared}
-          className="hidden lg:flex lg:w-56 lg:overflow-y-auto lg:pr-0.5"
-        />
+      <div className={cn("grid min-h-0 min-w-0 flex-1 grid-cols-1 gap-3 overflow-hidden max-lg:min-h-[18rem] lg:h-[calc(100vh-8.5rem)] lg:min-h-[560px] lg:gap-0", sidebarVisible ? "lg:grid-cols-[270px_minmax(0,1fr)]" : "lg:grid-cols-1")}>
+        {sidebarVisible ? <aside className="hidden min-h-0 flex-col border-r border-[#e3e8f0] bg-[#fbfcfe] lg:flex">
+          <AgendaSidebar
+            {...sidebarShared}
+            touch
+            showWaitingList={showWaitingList}
+            className="min-h-0 flex-1 overflow-y-auto px-3"
+          />
+        </aside> : null}
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
           {bootstrap.professionals.length === 0 ? (
@@ -259,20 +273,25 @@ export function AgendaView({
               </Link>
             </div>
           ) : null}
-          {(view === "day" || view === "week" || view === "timeline") && <NowHint />}
-
           {(view === "day" || view === "week" || view === "timeline") && (
             <TimeGrid
               days={
-                view === "timeline"
-                  ? buildDayColumns([anchor], appointments)
-                  : dayColumns
+                view === "day"
+                  ? professionalDayColumns
+                  : view === "week"
+                    ? buildProfessionalWeekColumns(visibleDays, bootstrap.professionals.filter((professional) => selectedProfessionalIds.includes(professional.id)), appointments)
+                    : buildDayColumns(view === "timeline" ? [anchor] : visibleDays, appointments)
               }
+              dense={view === "week"}
+              groupByDate={view === "week"}
               appointments={appointments}
               blocks={blocks}
+              dimPast={dimPastAppointments}
+              showLunch={showLunch}
               focusDate={anchor}
-              onSelectAppointment={(appt) => {
+              onSelectAppointment={(appt, anchorRect) => {
                 setSelected(appt);
+                setAppointmentAnchor(anchorRect ?? null);
                 setSheetOpen(true);
               }}
               onCreateAt={openCreate}
@@ -322,6 +341,7 @@ export function AgendaView({
             touch
             showWeekends={showWeekends}
             onShowWeekendsChange={setShowWeekends}
+            showWaitingList={showWaitingList}
             includeCanceled={includeCanceled}
             onIncludeCanceledChange={setIncludeCanceled}
           />
@@ -330,8 +350,12 @@ export function AgendaView({
 
       <AppointmentSheet
         appointment={selected}
+        anchorRect={appointmentAnchor}
         open={sheetOpen}
-        onOpenChange={setSheetOpen}
+        onOpenChange={(open) => {
+          setSheetOpen(open);
+          if (!open) setAppointmentAnchor(null);
+        }}
         canManage={canManage}
         canViewFinance={canViewFinance}
         onUpdated={(appt) => {
@@ -348,6 +372,9 @@ export function AgendaView({
         chairs={bootstrap.chairs}
         initialStart={draftStart}
         initialEnd={draftEnd}
+        initialProfessionalId={draftProfessionalId}
+        appointments={appointments}
+        blocks={blocks}
         onCreated={(created) => {
           setAppointments((prev) => [...prev, ...created]);
           void loadRange();

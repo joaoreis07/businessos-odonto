@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState, useTransition } from "react";
-import { Check, Eye, FilePlus2, MoreHorizontal, Pencil, Printer, Send } from "lucide-react";
+import { Check, CircleDollarSign, Eye, FilePlus2, MoreHorizontal, Pencil, Printer, Send, Stethoscope } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -322,6 +322,20 @@ export function PatientBudgetsTab({
                         >
                           <Printer className="size-3.5" />
                         </Button>
+                        {budget.treatmentPlan ? (
+                          <Button asChild variant="ghost" size="icon" className="size-8" aria-label="Ver tratamento">
+                            <Link href={`/app/patients/${patient.id}?tab=tratamentos`}>
+                              <Stethoscope className="size-3.5" />
+                            </Link>
+                          </Button>
+                        ) : null}
+                        {budget.receivableId ? (
+                          <Button asChild variant="ghost" size="icon" className="size-8" aria-label="Ver financeiro">
+                            <Link href={`/app/patients/${patient.id}?tab=financeiro`}>
+                              <CircleDollarSign className="size-3.5" />
+                            </Link>
+                          </Button>
+                        ) : null}
                       </div>
                     </td>
                   </tr>

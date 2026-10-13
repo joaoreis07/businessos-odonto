@@ -46,6 +46,37 @@ export const CLINIC_END_HOUR = 20;
 export const SLOT_MINUTES = 15;
 export const PX_PER_MINUTE = 1;
 
+const PROFESSIONAL_PALETTES: Record<string, { background: string; text: string }> = {
+  "#0066ff": { background: "#dbe8ff", text: "#0a3a8a" },
+  "#16a34a": { background: "#d8f3e1", text: "#0d5a2b" },
+  "#d99a00": { background: "#fdf0c2", text: "#6b4a00" },
+  "#eab308": { background: "#fdf0c2", text: "#6b4a00" },
+  "#db2777": { background: "#fbdcea", text: "#82174a" },
+  "#7c3aed": { background: "#e7dcfc", text: "#4a1f99" },
+};
+
+function mixHexWithWhite(hex: string, amount: number): string {
+  const normalized = hex.replace("#", "");
+  if (!/^[0-9a-f]{6}$/i.test(normalized)) return "#e7ebf2";
+  const channels = [0, 2, 4].map((index) => Number.parseInt(normalized.slice(index, index + 2), 16));
+  return `#${channels.map((channel) => Math.round(channel * (1 - amount) + 255 * amount).toString(16).padStart(2, "0")).join("")}`;
+}
+
+function mixHexWithBlack(hex: string, amount: number): string {
+  const normalized = hex.replace("#", "");
+  if (!/^[0-9a-f]{6}$/i.test(normalized)) return "#334155";
+  const channels = [0, 2, 4].map((index) => Number.parseInt(normalized.slice(index, index + 2), 16));
+  return `#${channels.map((channel) => Math.round(channel * (1 - amount)).toString(16).padStart(2, "0")).join("")}`;
+}
+
+export function professionalPalette(color: string) {
+  const base = PROFESSIONAL_PALETTES[color.toLowerCase()] ?? {
+    background: mixHexWithWhite(color, 0.84),
+    text: mixHexWithBlack(color, 0.48),
+  };
+  return { ...base, column: mixHexWithWhite(color, 0.945) };
+}
+
 export function minutesSinceStart(date: Date, startHour = CLINIC_START_HOUR): number {
   return date.getHours() * 60 + date.getMinutes() - startHour * 60;
 }
@@ -89,7 +120,7 @@ export function addDays(date: Date, amount: number): Date {
 export function startOfWeek(date: Date): Date {
   const d = startOfDay(date);
   const day = d.getDay();
-  return addDays(d, day === 0 ? -6 : 1 - day);
+  return addDays(d, -day);
 }
 
 export function endOfWeek(date: Date): Date {

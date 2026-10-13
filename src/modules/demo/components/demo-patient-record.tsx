@@ -5,11 +5,11 @@ import Link from "next/link";
 import {
   ArrowLeft,
   CalendarDays,
+  Camera,
   CircleDollarSign,
   ClipboardList,
   FileText,
   Folder,
-  History,
   Images,
   LayoutDashboard,
   MessageCircle,
@@ -18,7 +18,6 @@ import {
   Receipt,
   Smile,
   Stethoscope,
-  StickyNote,
 } from "lucide-react";
 import { GENDER_LABELS, MARITAL_LABELS } from "@/modules/patients/utils/patient.utils";
 import { PatientAvatar } from "@/modules/patients/components/patient-avatar";
@@ -44,21 +43,21 @@ import { DemoOdontogram } from "./demo-odontogram";
 import { DemoTreatments } from "./demo-treatments";
 
 const TAB_TRIGGER =
-  "inline-flex h-11 shrink-0 snap-start flex-row items-center gap-1.5 rounded-none border-0 border-b-2 border-transparent bg-transparent px-2.5 text-[13px] font-medium whitespace-nowrap text-muted-foreground shadow-none transition hover:text-foreground sm:px-3 data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:font-semibold data-[state=active]:text-primary data-[state=active]:shadow-none";
+  "inline-flex h-14 shrink-0 snap-start flex-row items-center gap-1.5 rounded-none border-0 border-b-[3px] border-transparent bg-transparent px-2.5 text-base font-medium whitespace-nowrap text-muted-foreground shadow-none transition hover:text-foreground sm:px-3 data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:font-medium data-[state=active]:text-primary data-[state=active]:shadow-none";
 
 const TABS = [
-  { value: "resumo", label: "Resumo", icon: LayoutDashboard },
-  { value: "agenda", label: "Agenda", icon: CalendarDays },
-  { value: "tratamentos", label: "Tratamentos", icon: Stethoscope },
+  { value: "resumo", label: "Visão Geral", icon: LayoutDashboard },
   { value: "orcamentos", label: "Orçamentos", icon: FileText },
   { value: "financeiro", label: "Financeiro", icon: CircleDollarSign },
-  { value: "documentos", label: "Documentos", icon: Folder },
-  { value: "anotacoes", label: "Anotações", icon: StickyNote },
-  { value: "historico", label: "Histórico", icon: History },
+  { value: "fotos", label: "Fotos", icon: Camera },
+  { value: "tratamentos", label: "Plano e Ficha Clínica", icon: Stethoscope },
+  { value: "especialidades", label: "Fichas Especialidades", icon: ClipboardList },
   { value: "odontograma", label: "Odontograma", icon: Smile },
   { value: "anamnese", label: "Anamnese", icon: ClipboardList },
+  { value: "documentos", label: "Documentos", icon: Folder },
   { value: "exames", label: "Exames", icon: Images },
   { value: "recibos", label: "Recibos", icon: Receipt },
+  { value: "agenda", label: "Agendamentos", icon: CalendarDays },
 ] as const;
 
 type TabValue = (typeof TABS)[number]["value"];
@@ -99,6 +98,10 @@ export function DemoPatientRecord({ id }: { id: string }) {
   const [preview, setPreview] = useState<{ title: string; body: string } | null>(null);
   const [docOpen, setDocOpen] = useState(false);
   const [examOpen, setExamOpen] = useState(false);
+  const [photoOpen, setPhotoOpen] = useState(false);
+  const [specialtyOpen, setSpecialtyOpen] = useState(false);
+  const [photoItems, setPhotoItems] = useState<DemoFileItem[]>([]);
+  const [specialties, setSpecialties] = useState<string[]>([]);
   const [anamnesis, setAnamnesis] = useState<DemoAnamnesis>(
     () => store.anamnesis[id] ?? { ...DEMO_ANAMNESIS },
   );
@@ -116,6 +119,15 @@ export function DemoPatientRecord({ id }: { id: string }) {
   const documents = store.documents.filter((item) => item.patientId === id);
   const exams = store.exams.filter((item) => item.patientId === id);
   const receipts = store.receipts.filter((item) => item.patientId === id);
+  const patientBudgets = store.budgets.filter((item) => item.patientId === id);
+  const patientInstallments = store.installments.filter((item) => item.patientId === id);
+  const patientTreatments = store.treatments.filter((item) => item.patientId === id);
+  const nextAppointment = [...appointments].sort((a, b) =>
+    a.weekOffset - b.weekOffset || a.day - b.day || a.time.localeCompare(b.time),
+  )[0];
+  const openAmount = patientInstallments
+    .filter((item) => item.status !== "PAID")
+    .reduce((sum, item) => sum + item.value, 0);
 
   if (!patient) {
     return (
@@ -143,9 +155,8 @@ export function DemoPatientRecord({ id }: { id: string }) {
       <Tabs value={tab} onValueChange={(value) => setTab(value as TabValue)} className="min-w-0">
         <div className="min-w-0 overflow-x-auto overscroll-x-contain border-b border-border [scrollbar-width:thin]">
           <TabsList className="h-auto w-max justify-start gap-0 rounded-none bg-transparent p-0">
-            {TABS.map(({ value, label, icon: Icon }) => (
+            {TABS.map(({ value, label }) => (
               <TabsTrigger key={value} value={value} className={TAB_TRIGGER}>
-                <Icon className="size-3.5" />
                 {label}
               </TabsTrigger>
             ))}
@@ -153,24 +164,40 @@ export function DemoPatientRecord({ id }: { id: string }) {
         </div>
 
         <TabsContent value="resumo" className="mt-4">
-          <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(220px,0.82fr)_minmax(0,1.18fr)]">
-            <SectionCard title="Dados do paciente">
+          <div className="grid min-w-0 grid-cols-2 gap-2 xl:grid-cols-4">
+            {[
+              { label: "Próxima consulta", value: nextAppointment ? `${nextAppointment.time} · ${nextAppointment.procedure}` : "Sem consulta marcada", icon: CalendarDays },
+              { label: "Tratamentos ativos", value: String(patientTreatments.filter((item) => item.status === "ACTIVE").length), icon: Stethoscope },
+              { label: "Orçamentos", value: String(patientBudgets.length), icon: FileText },
+              { label: "Saldo em aberto", value: moneyBrl.format(openAmount), icon: CircleDollarSign },
+            ].map(({ label, value, icon: Icon }) => (
+              <section key={label} className="surface-card flex min-w-0 items-start gap-2.5 p-3">
+                <span className="grid size-8 shrink-0 place-items-center rounded-md bg-primary/10 text-primary"><Icon className="size-4" /></span>
+                <div className="min-w-0"><p className="text-[11px] text-muted-foreground">{label}</p><p className="truncate text-sm font-semibold text-foreground">{value}</p></div>
+              </section>
+            ))}
+          </div>
+          <div className="mt-3 grid min-w-0 gap-3 xl:grid-cols-[minmax(220px,0.8fr)_minmax(0,1.2fr)]">
+            <SectionCard title="Dados e contato">
               <dl>
                 <Field label="CPF" value="•••.•••.•••-••" />
                 <Field label="Estado civil" value={MARITAL_LABELS[patient.maritalStatus]} />
                 <Field label="Profissão" value={patient.profession} />
                 <Field label="Convênio" value={patient.insurance} />
                 <Field label="Alergias" value={patient.allergies} />
-                <Field label="Observações" value={patient.observations} />
-              </dl>
-            </SectionCard>
-            <SectionCard title="Contato">
-              <dl>
                 <Field label="Telefone" value={patient.phone} />
                 <Field label="E-mail" value={patient.email} />
                 <Field label="Última consulta" value={patient.lastVisit} />
               </dl>
             </SectionCard>
+            <div className="grid min-w-0 gap-3 md:grid-cols-2">
+              <SectionCard title="Orçamentos recentes">
+                {patientBudgets.length ? <ul className="divide-y divide-border/70">{patientBudgets.slice(0, 4).map((item) => <li key={item.id} className="flex items-center justify-between gap-2 py-2"><span className="min-w-0"><span className="block truncate text-sm font-medium">{item.title}</span><span className="text-xs text-muted-foreground">{item.code} · {item.date}</span></span><span className="shrink-0 text-sm font-semibold">{moneyBrl.format(item.value)}</span></li>)}</ul> : <p className="text-sm text-muted-foreground">Nenhum orçamento registrado.</p>}
+              </SectionCard>
+              <SectionCard title="Histórico recente">
+                {history.length ? <ol className="divide-y divide-border/70">{history.slice(0, 4).map((item) => <li key={item.id} className="py-2"><p className="text-sm font-medium">{item.title}</p><p className="text-xs text-muted-foreground">{item.at} · {item.detail}</p></li>)}</ol> : <p className="text-sm text-muted-foreground">Nenhum evento registrado.</p>}
+              </SectionCard>
+            </div>
           </div>
         </TabsContent>
 
@@ -199,6 +226,30 @@ export function DemoPatientRecord({ id }: { id: string }) {
 
         <TabsContent value="tratamentos" className="mt-4">
           <DemoTreatments patientId={patient.id} />
+        </TabsContent>
+
+        <TabsContent value="fotos" className="mt-4">
+          <FileList
+            title="Fotos"
+            empty="Nenhuma foto adicionada"
+            items={photoItems}
+            actionLabel="Adicionar Foto"
+            onAction={() => setPhotoOpen(true)}
+            onOpen={(item) => setPreview({ title: item.name, body: item.body })}
+          />
+        </TabsContent>
+
+        <TabsContent value="especialidades" className="mt-4">
+          <SectionCard
+            title="Fichas Especialidades"
+            action={
+              <Button type="button" size="sm" onClick={() => setSpecialtyOpen(true)}>
+                Nova Ficha
+              </Button>
+            }
+          >
+            {specialties.length ? <ul className="divide-y divide-border">{specialties.map((name) => <li key={name} className="py-3 text-sm font-medium">{name}</li>)}</ul> : <p className="text-sm text-muted-foreground">Nenhuma ficha cadastrada. Crie uma nova ficha para começar o acompanhamento do paciente.</p>}
+          </SectionCard>
         </TabsContent>
 
         <TabsContent value="orcamentos" className="mt-4">
@@ -384,6 +435,24 @@ export function DemoPatientRecord({ id }: { id: string }) {
         onSubmit={(name) => store.addDocument(patient.id, name)}
       />
       <NamePromptDialog
+        open={photoOpen}
+        onOpenChange={setPhotoOpen}
+        title="Adicionar Foto"
+        description="Adicione uma imagem demonstrativa à pasta do paciente."
+        label="Nome da foto"
+        placeholder="Foto intraoral"
+        onSubmit={(name) => setPhotoItems((items) => [...items, { id: `foto-${Date.now()}`, patientId: patient.id, name, at: new Date().toLocaleDateString("pt-BR"), body: "Imagem demonstrativa anexada ao paciente." }])}
+      />
+      <NamePromptDialog
+        open={specialtyOpen}
+        onOpenChange={setSpecialtyOpen}
+        title="Nova Ficha de Especialidade"
+        description="Informe o tipo de ficha ou especialidade."
+        label="Especialidade"
+        placeholder="Ortodontia"
+        onSubmit={(name) => setSpecialties((items) => [...items, name])}
+      />
+      <NamePromptDialog
         open={examOpen}
         onOpenChange={setExamOpen}
         title="Enviar exame"
@@ -415,7 +484,7 @@ function PatientHeader({
             <ArrowLeft className="size-4" />
           </Link>
         </Button>
-        <PatientAvatar name={patient.name} className="size-12" />
+        <PatientAvatar name={patient.name} className="size-16 shrink-0 sm:size-20 xl:size-24" />
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-[22px] font-semibold tracking-[-0.035em] text-foreground sm:text-[26px]">

@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Check, ChevronLeft, ChevronRight } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { Input } from "@/shared/components/ui/input";
 import { Button } from "@/shared/components/ui/button";
 import { Checkbox } from "@/shared/components/ui/checkbox";
 import { cn } from "@/shared/lib/utils";
@@ -14,7 +15,6 @@ import type {
 } from "../dto/agenda.dto";
 import {
   STATUS_META,
-  addDays,
   eachDayOfInterval,
   endOfMonth,
   endOfWeek,
@@ -24,7 +24,7 @@ import {
 import { completeReturnAlertAction } from "../actions/agenda.actions";
 import { toast } from "sonner";
 
-const WEEKDAY_LETTERS = ["S", "T", "Q", "Q", "S", "S", "D"];
+const WEEKDAY_LETTERS = ["D", "S", "T", "Q", "Q", "S", "S"];
 
 export function AgendaSidebar({
   anchor,
@@ -41,6 +41,7 @@ export function AgendaSidebar({
   waitingList,
   returnAlerts,
   onReturnCompleted,
+  showWaitingList = true,
   className,
   touch = false,
   showWeekends,
@@ -62,6 +63,7 @@ export function AgendaSidebar({
   waitingList: WaitingListClientDTO[];
   returnAlerts: ReturnAlertClientDTO[];
   onReturnCompleted: (id: string) => void;
+  showWaitingList?: boolean;
   className?: string;
   touch?: boolean;
   showWeekends?: boolean;
@@ -70,9 +72,10 @@ export function AgendaSidebar({
   onIncludeCanceledChange?: (value: boolean) => void;
 }) {
   const [monthCursor, setMonthCursor] = useState(startOfMonth(anchor));
-  const daySize = touch ? "size-9" : "size-7";
+  const [returnSearch, setReturnSearch] = useState("");
+  const daySize = touch ? "h-9 w-full" : "size-8 w-full";
   const rowClass = touch
-    ? "flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-1 py-2 hover:bg-muted/50"
+    ? "flex min-h-8 cursor-pointer items-center gap-2 rounded-md px-1 py-1 hover:bg-muted/50"
     : "flex cursor-pointer items-center gap-2 rounded-md px-1 py-1 hover:bg-muted/50";
 
   const days = useMemo(() => {
@@ -85,8 +88,8 @@ export function AgendaSidebar({
     professionals.length > 0 && professionals.every((pro) => selectedProfessionalIds.includes(pro.id));
 
   return (
-    <aside className={cn("flex w-full shrink-0 flex-col gap-2", className)}>
-      <div className="surface-card p-3">
+    <aside className={cn("flex w-full shrink-0 flex-col bg-[#fbfcfe]", className)}>
+      <div className="pb-3">
         <div className="mb-2 flex items-center justify-between">
           <p className="text-sm font-semibold text-foreground first-letter:uppercase">
             {new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric" }).format(monthCursor)}
@@ -98,7 +101,7 @@ export function AgendaSidebar({
               variant="ghost"
               className={touch ? "size-10" : "size-7"}
               aria-label="Mês anterior"
-              onClick={() => setMonthCursor(addDays(monthCursor, -30))}
+              onClick={() => setMonthCursor((month) => new Date(month.getFullYear(), month.getMonth() - 1, 1))}
             >
               <ChevronLeft className="size-4" />
             </Button>
@@ -108,7 +111,7 @@ export function AgendaSidebar({
               variant="ghost"
               className={touch ? "size-10" : "size-7"}
               aria-label="Próximo mês"
-              onClick={() => setMonthCursor(addDays(monthCursor, 30))}
+              onClick={() => setMonthCursor((month) => new Date(month.getFullYear(), month.getMonth() + 1, 1))}
             >
               <ChevronRight className="size-4" />
             </Button>
@@ -124,6 +127,7 @@ export function AgendaSidebar({
         <div className="mt-0.5 grid grid-cols-7">
           {days.map((day) => {
             const selected = day.toDateString() === anchor.toDateString();
+            const inSelectedWeek = day >= startOfWeek(anchor) && day <= endOfWeek(anchor);
             const outside = day.getMonth() !== monthCursor.getMonth();
             const today = day.toDateString() === new Date().toDateString();
             return (
@@ -132,9 +136,10 @@ export function AgendaSidebar({
                 type="button"
                 onClick={() => onAnchorChange(day)}
                 className={cn(
-                  "mx-auto grid place-items-center rounded-full text-[11px] transition",
+                  "mx-auto grid place-items-center rounded-md text-[12px] transition",
                   daySize,
-                  selected && "bg-primary font-semibold text-white",
+                  selected && "bg-[#0066ff] font-semibold text-white",
+                  !selected && inSelectedWeek && "rounded-none bg-[#0066ff]/10",
                   !selected && today && "font-semibold text-primary",
                   !selected && !today && "text-foreground hover:bg-muted",
                   outside && !selected && "text-muted-foreground/50",
@@ -203,9 +208,10 @@ export function AgendaSidebar({
             <Checkbox
               checked={selectedProfessionalIds.includes(pro.id)}
               onCheckedChange={() => onToggleProfessional(pro.id)}
+              style={{ borderColor: pro.color, backgroundColor: selectedProfessionalIds.includes(pro.id) ? pro.color : undefined }}
+              className="text-white"
             />
-            <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: pro.color }} />
-            <span className="truncate text-sm">{pro.name}</span>
+            <span className="truncate text-[13px]">{pro.name}</span>
           </label>
         ))}
       </FilterGroup>
@@ -250,7 +256,7 @@ export function AgendaSidebar({
         </div>
       </FilterGroup>
 
-      <FilterGroup title="Lista de espera">
+      {showWaitingList ? <FilterGroup title="Lista de espera">
         {waitingList.length === 0 && <EmptyHint text="Vazia" />}
         {waitingList.map((item) => (
           <div key={item.id} className="rounded-md px-1 py-1.5">
@@ -260,11 +266,15 @@ export function AgendaSidebar({
             </p>
           </div>
         ))}
-      </FilterGroup>
+      </FilterGroup> : null}
 
-      <FilterGroup title="Próximos retornos">
+      <FilterGroup title={`Alertas de retorno · ${returnAlerts.length}`}>
+        <div className="relative mb-1.5">
+          <Search className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Input value={returnSearch} onChange={(event) => setReturnSearch(event.target.value)} placeholder="Buscar retorno" className="h-8 pl-7 text-xs" />
+        </div>
         {returnAlerts.length === 0 && <EmptyHint text="Nenhum retorno pendente" />}
-        {returnAlerts.map((item) => (
+        {returnAlerts.filter((item) => item.patientName.toLocaleLowerCase().includes(returnSearch.toLocaleLowerCase())).map((item) => (
           <div key={item.id} className="flex items-start gap-2 rounded-md px-1 py-1.5">
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium">{item.patientName}</p>
@@ -300,8 +310,8 @@ export function AgendaSidebar({
 
 function FilterGroup({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="surface-card px-3 py-2.5">
-      <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+    <div className="border-t border-[#e3e8f0] py-2">
+      <p className="mb-1.5 text-[12.5px] font-semibold tracking-normal text-[#1b2536]">
         {title}
       </p>
       <div className="space-y-0.5">{children}</div>

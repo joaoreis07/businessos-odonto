@@ -14,6 +14,7 @@ import { TimeGrid, buildDayColumns } from "@/modules/agenda/components/time-grid
 import type {
   AgendaBootstrapDTO,
   AppointmentClientDTO,
+  ScheduleBlockClientDTO,
 } from "@/modules/agenda/dto/agenda.dto";
 import {
   addDays,
@@ -62,6 +63,8 @@ export function PatientAppointmentsTab({
   const [anchor, setAnchor] = useState(() => new Date());
   const [bootstrap, setBootstrap] = useState<AgendaBootstrapDTO | null>(null);
   const [weekAppointments, setWeekAppointments] = useState<AppointmentClientDTO[]>([]);
+  const [availabilityAppointments, setAvailabilityAppointments] = useState<AppointmentClientDTO[]>([]);
+  const [availabilityBlocks, setAvailabilityBlocks] = useState<ScheduleBlockClientDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<AppointmentClientDTO | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -81,6 +84,8 @@ export function PatientAppointmentsTab({
       toast.error(result.error);
       return;
     }
+    setAvailabilityAppointments(result.data.appointments);
+    setAvailabilityBlocks(result.data.blocks);
     setWeekAppointments(result.data.appointments.filter((item) => item.patientId === patient.id));
   }, [view, anchor, patient.id]);
 
@@ -387,6 +392,7 @@ export function PatientAppointmentsTab({
 
       <AppointmentSheet
         appointment={selected}
+        anchorRect={null}
         open={sheetOpen}
         onOpenChange={setSheetOpen}
         canManage={Boolean(canManage)}
@@ -405,6 +411,8 @@ export function PatientAppointmentsTab({
           chairs={bootstrap.chairs}
           initialStart={draftStart}
           initialEnd={draftEnd}
+          appointments={availabilityAppointments}
+          blocks={availabilityBlocks}
           defaultPatient={{
             id: patient.id,
             name: patient.preferredName || patient.fullName,

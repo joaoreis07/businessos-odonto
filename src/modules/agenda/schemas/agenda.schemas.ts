@@ -33,6 +33,17 @@ export const createAppointmentSchema = z
     notes: z.string().trim().optional(),
     startsAt: z.string().min(1, "Informe o início"),
     endsAt: z.string().min(1, "Informe o fim"),
+    slots: z
+      .array(
+        z.object({
+          startsAt: z.string().min(1),
+          endsAt: z.string().min(1),
+        }),
+      )
+      .min(1)
+      .max(24)
+      .optional(),
+    title: z.string().trim().optional(),
     status: appointmentStatusSchema.optional().default("SCHEDULED"),
     recurrenceRule: z.string().trim().optional(),
     recurrenceCount: z.number().int().min(1).max(52).optional(),

@@ -44,24 +44,32 @@ export async function generateFromBudget(companyId: string, userId: string, inpu
 
 export async function registerPayment(companyId: string, userId: string, input: PaymentInput) {
   assertTenantId(companyId);
-  const result = await prisma.$transaction(async (tx) => {
-    const installment = await tx.installment.findFirst({ where: { id: input.installmentId, companyId, deletedAt: null, receivable: { deletedAt: null } }, include: { receivable: true } });
-    if (!installment || installment.status === "CANCELLED") throw new Error("Parcela não encontrada");
-    const amount = dec(input.amount);
-    if (amount.gt(installment.balance)) throw new Error("O pagamento excede o saldo da parcela");
-    const balance = installment.balance.minus(amount), received = installment.receivedAmount.plus(amount);
-    const status = balance.isZero() ? "PAID" : "PARTIALLY_PAID";
-    const payment = await tx.payment.create({ data: { companyId, installmentId: installment.id, patientId: installment.patientId, amount, method: input.method, paidAt: new Date(input.paidAt), notes: input.notes ?? null, registeredById: userId } });
-    await tx.installment.update({ where: { id: installment.id }, data: { receivedAmount: received, balance, status } });
-    const totals = await tx.installment.aggregate({ where: { receivableId: installment.receivableId, deletedAt: null }, _sum: { receivedAmount: true, balance: true } });
-    const receivableBalance = totals._sum.balance ?? dec(0), receivableReceived = totals._sum.receivedAmount ?? dec(0);
-    await tx.receivable.update({ where: { id: installment.receivableId }, data: { receivedAmount: receivableReceived, balance: receivableBalance, status: receivableBalance.isZero() ? "PAID" : "PARTIALLY_PAID", updatedById: userId } });
-    await tx.financeEvent.create({ data: { companyId, receivableId: installment.receivableId, installmentId: installment.id, paymentId: payment.id, actorId: userId, type: "PAYMENT_REGISTERED", after: { amount: amount.toFixed(2), balance: balance.toFixed(2) } } });
-    return payment;
-  });
+  const result = await prisma.$transaction((tx) => registerPaymentInTransaction(tx, companyId, userId, input));
   await audit(companyId, userId, "payment_registered", "Payment", result.id);
   revalidatePath("/app/finance"); revalidatePath("/app/patients");
   return result;
+}
+
+export async function registerPaymentInTransaction(
+  tx: Prisma.TransactionClient,
+  companyId: string,
+  userId: string,
+  input: PaymentInput,
+) {
+  await tx.$executeRaw`SELECT id FROM "Installment" WHERE id = ${input.installmentId} AND "companyId" = ${companyId} FOR UPDATE`;
+  const installment = await tx.installment.findFirst({ where: { id: input.installmentId, companyId, deletedAt: null, receivable: { deletedAt: null } }, include: { receivable: true } });
+  if (!installment || installment.status === "CANCELLED") throw new Error("Parcela não encontrada");
+  const amount = dec(input.amount);
+  if (amount.gt(installment.balance)) throw new Error("O pagamento excede o saldo da parcela");
+  const balance = installment.balance.minus(amount), received = installment.receivedAmount.plus(amount);
+  const status = balance.isZero() ? "PAID" : "PARTIALLY_PAID";
+  const payment = await tx.payment.create({ data: { companyId, installmentId: installment.id, patientId: installment.patientId, amount, method: input.method, paidAt: new Date(input.paidAt), notes: input.notes ?? null, registeredById: userId } });
+  await tx.installment.update({ where: { id: installment.id }, data: { receivedAmount: received, balance, status } });
+  const totals = await tx.installment.aggregate({ where: { receivableId: installment.receivableId, deletedAt: null }, _sum: { receivedAmount: true, balance: true } });
+  const receivableBalance = totals._sum.balance ?? dec(0), receivableReceived = totals._sum.receivedAmount ?? dec(0);
+  await tx.receivable.update({ where: { id: installment.receivableId }, data: { receivedAmount: receivableReceived, balance: receivableBalance, status: receivableBalance.isZero() ? "PAID" : "PARTIALLY_PAID", updatedById: userId } });
+  await tx.financeEvent.create({ data: { companyId, receivableId: installment.receivableId, installmentId: installment.id, paymentId: payment.id, actorId: userId, type: "PAYMENT_REGISTERED", after: { amount: amount.toFixed(2), balance: balance.toFixed(2) } } });
+  return payment;
 }
 
 const receivableInclude = {
@@ -94,8 +102,9 @@ export async function listReceivables(companyId: string, filters?: { patientId?:
 export async function getFinanceDashboard(companyId: string, filters?: { patientId?: string; receivableId?: string }) {
   const receivables = await listReceivables(companyId, filters);
   if (filters?.receivableId && !receivables.length) throw new Error("Recebível não encontrado");
-  const totals = receivables.reduce((acc, item) => ({ total: acc.total.plus(item.total), received: acc.received.plus(item.receivedAmount), balance: acc.balance.plus(item.balance) }), { total: dec(0), received: dec(0), balance: dec(0) });
-  const installments = receivables.flatMap((row) => row.installments);
+  const openRows = receivables.filter((item) => item.status !== "CANCELLED");
+  const totals = openRows.reduce((acc, item) => ({ total: acc.total.plus(item.total), received: acc.received.plus(item.receivedAmount), balance: acc.balance.plus(item.balance) }), { total: dec(0), received: dec(0), balance: dec(0) });
+  const installments = openRows.flatMap((row) => row.installments);
   const overdue = installments.filter((i) => i.status === "OVERDUE").reduce((sum, i) => sum.plus(i.balance), dec(0));
   return { receivables, summary: { total: totals.total.toFixed(2), received: totals.received.toFixed(2), balance: totals.balance.toFixed(2), overdue: overdue.toFixed(2), nextDue: installments.filter((i) => i.balance !== "0.00" && i.status !== "OVERDUE").sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0] ?? null } };
 }

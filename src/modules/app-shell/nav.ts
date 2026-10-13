@@ -1,12 +1,18 @@
 import type { FeatureKey } from "@prisma/client";
 import type { LucideIcon } from "lucide-react";
 import {
+  Activity,
   CalendarDays,
+  ClipboardList,
   FileBarChart,
+  FileText,
   LayoutDashboard,
   MessageCircle,
+  Package,
   Settings,
+  Smile,
   Users,
+  Wallet,
 } from "lucide-react";
 import type { Permission } from "@/shared/lib/rbac";
 
@@ -29,7 +35,7 @@ export type AppNavGroup = {
 export const APP_NAV_GROUPS: AppNavGroup[] = [
   {
     id: "principal",
-    label: "",
+    label: "Mais acessados",
     items: [
       {
         href: "/app",
@@ -55,6 +61,58 @@ export const APP_NAV_GROUPS: AppNavGroup[] = [
         feature: "patients",
       },
       {
+        href: "/app/budgets",
+        label: "Orçamentos",
+        title: "Orçamentos",
+        icon: ClipboardList,
+        permission: "budgets:view",
+        feature: "budgets",
+      },
+      {
+        href: "/app/finance",
+        label: "Financeiro",
+        title: "Financeiro",
+        icon: Wallet,
+        permission: "finance:view",
+        feature: "finance",
+      },
+    ],
+  },
+  {
+    id: "clinico",
+    label: "Módulos clínicos",
+    items: [
+      {
+        href: "/app/odontogram",
+        label: "Odontograma",
+        title: "Odontograma",
+        icon: Smile,
+        permission: "odontogram:view",
+        feature: "odontogram",
+      },
+      {
+        href: "/app/clinical-records",
+        label: "Prontuário clínico",
+        title: "Prontuário clínico",
+        icon: FileText,
+        permission: "clinical_records:view",
+        feature: "clinical_records",
+      },
+      {
+        href: "/app/treatment-plans",
+        label: "Tratamentos",
+        title: "Tratamentos",
+        icon: Activity,
+        permission: "treatment_plans:view",
+        feature: "treatments",
+      },
+    ],
+  },
+  {
+    id: "gestao",
+    label: "Gestão",
+    items: [
+      {
         href: "/app/reports",
         label: "Relatórios",
         title: "Relatórios",
@@ -70,6 +128,14 @@ export const APP_NAV_GROUPS: AppNavGroup[] = [
         icon: MessageCircle,
         permission: "patients:view",
         feature: "patients",
+      },
+      {
+        href: "/app/inventory",
+        label: "Estoque",
+        title: "Estoque",
+        icon: Package,
+        permission: "settings:view",
+        feature: "inventory",
       },
       {
         href: "/app/settings",

@@ -610,7 +610,7 @@ export function BudgetEditorScreen({
           </div>
         </div>
 
-        <aside className="flex w-full shrink-0 flex-col border-t border-border bg-card xl:h-full xl:w-[320px] xl:overflow-hidden xl:border-l xl:border-t-0">
+        <aside className="flex w-full shrink-0 flex-col border-t border-border bg-card xl:h-full xl:w-[clamp(360px,33vw,632px)] xl:overflow-hidden xl:border-l xl:border-t-0">
           <div className="flex min-h-0 flex-1 flex-col p-3">
             <div className="flex shrink-0 items-center justify-between gap-2">
               <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-foreground">Orçamento</h2>

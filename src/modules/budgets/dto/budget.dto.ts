@@ -35,6 +35,7 @@ export type BudgetDTO = {
   updatedAt: string;
   createdAt: string;
   receivableId: string | null;
+  treatmentPlan: { id: string; code: string } | null;
   items: BudgetItemDTO[];
   events: { id: string; type: string; actorName: string | null; createdAt: string }[];
 };

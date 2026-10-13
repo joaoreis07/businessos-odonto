@@ -121,6 +121,7 @@ export type PatientTimelineEntryDTO = {
   title: string;
   description: string | null;
   actorName: string | null;
+  href: string | null;
 };
 
 export type PatientFormInput = {

@@ -209,6 +209,7 @@ export async function getPatientTimeline(
   if (!patient) throw new Error("Paciente não encontrado");
 
   const entries: PatientTimelineEntryDTO[] = [];
+  const tab = (name: string) => `/app/patients/${patientId}?tab=${name}`;
 
   const [appointments, evolutions, attachments, notes, anamnesis, plans] = await Promise.all([
     prisma.appointment.findMany({
@@ -285,6 +286,7 @@ export async function getPatientTimeline(
       title: row.procedure || row.title || "Consulta",
       description: row.status,
       actorName: row.professional.name,
+      href: tab("agenda"),
     });
   }
 
@@ -296,6 +298,7 @@ export async function getPatientTimeline(
       title: row.title,
       description: row.description,
       actorName: row.professional?.name ?? row.createdBy?.name ?? null,
+      href: tab("historico"),
     });
   }
 
@@ -307,6 +310,7 @@ export async function getPatientTimeline(
       title: row.title,
       description: row.type === "EXAM" ? "Exame" : "Documento",
       actorName: row.professional?.name ?? row.createdBy?.name ?? null,
+      href: tab(row.type === "EXAM" ? "exames" : "documentos"),
     });
   }
 
@@ -318,6 +322,7 @@ export async function getPatientTimeline(
       title: "Anotação",
       description: row.body.slice(0, 180),
       actorName: row.author?.name ?? null,
+      href: tab("anotacoes"),
     });
   }
 
@@ -329,6 +334,7 @@ export async function getPatientTimeline(
       title: "Anamnese atualizada",
       description: null,
       actorName: anamnesis.updatedBy?.name ?? null,
+      href: tab("anamnese"),
     });
   }
 
@@ -340,6 +346,7 @@ export async function getPatientTimeline(
       title: row.title,
       description: row.code,
       actorName: row.responsibleProfessional?.name ?? null,
+      href: tab("tratamentos"),
     });
   }
 
@@ -370,6 +377,7 @@ export async function getPatientTimeline(
           title: `Orçamento ${budget.code}`,
           description: budget.title,
           actorName: null,
+          href: `${tab("orcamentos")}&budgetId=${budget.id}`,
         });
       }
       for (const event of budget.events) {
@@ -380,12 +388,53 @@ export async function getPatientTimeline(
           title: `Orçamento ${budget.code}`,
           description: event.type,
           actorName: event.actor?.name ?? null,
+          href: `${tab("orcamentos")}&budgetId=${budget.id}`,
         });
       }
     }
   }
 
+  const planEvents = await prisma.treatmentPlanEvent.findMany({
+    where: { companyId, plan: { patientId, companyId, deletedAt: null }, type: { in: ["ITEM_ADDED", "COMPLETED", "CANCELLED"] } },
+    select: { id: true, type: true, createdAt: true, after: true, actor: { select: { name: true } } },
+  });
+  for (const event of planEvents) {
+    const after = event.after && typeof event.after === "object" && !Array.isArray(event.after) ? event.after as { budgetCode?: string } : {};
+    entries.push({
+      id: `plan-event-${event.id}`,
+      kind: "treatment",
+      at: event.createdAt.toISOString(),
+      title: event.type === "ITEM_ADDED" ? "Procedimentos incluídos no plano" : event.type === "COMPLETED" ? "Plano concluído" : "Plano cancelado",
+      description: after.budgetCode ? `Origem ${after.budgetCode}` : null,
+      actorName: event.actor?.name ?? null,
+      href: tab("tratamentos"),
+    });
+  }
+
   if (options?.includeFinance) {
+    const receivables = await prisma.receivable.findMany({
+      where: { companyId, patientId, deletedAt: null },
+      select: {
+        id: true,
+        code: true,
+        createdAt: true,
+        budget: { select: { code: true } },
+        events: { where: { type: "RECEIVABLE_CREATED" }, select: { id: true, createdAt: true, actor: { select: { name: true } } } },
+      },
+    });
+    for (const receivable of receivables) {
+      const origin = receivable.budget?.code ? `Origem ${receivable.budget.code}` : receivable.code;
+      const created = receivable.events[0];
+      entries.push({
+        id: `rec-${receivable.id}`,
+        kind: "payment",
+        at: (created?.createdAt ?? receivable.createdAt).toISOString(),
+        title: "Valor disponível para recebimento",
+        description: origin,
+        actorName: created?.actor?.name ?? null,
+        href: tab("financeiro"),
+      });
+    }
     const payments = await prisma.payment.findMany({
       where: { companyId, patientId, deletedAt: null },
       select: {
@@ -404,6 +453,7 @@ export async function getPatientTimeline(
         title: "Pagamento recebido",
         description: `${payment.method} · ${payment.amount.toFixed(2)}`,
         actorName: payment.registeredBy?.name ?? null,
+        href: `${tab("recibos")}&paymentId=${payment.id}`,
       });
     }
   }

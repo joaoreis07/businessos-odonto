@@ -6,6 +6,7 @@ import type { BudgetDTO, BudgetEditorDataDTO } from "../dto/budget.dto";
 import { budgetDetailInclude, PrismaBudgetRepository } from "../repositories/prisma-budget.repository";
 import type { z } from "zod";
 import type { partialApprovalSchema, saveBudgetSchema } from "../schemas/budget.schemas";
+import { cancelReceivableIfUnpaid, syncApprovedBudget } from "./budget-approval-sync";
 
 type SaveInput = z.infer<typeof saveBudgetSchema>;
 type PartialInput = z.infer<typeof partialApprovalSchema>;
@@ -31,6 +32,7 @@ function budgetDto(row: BudgetRow): BudgetDTO {
     subtotal: stringMoney(row.subtotal), discount: stringMoney(row.discount), total: stringMoney(row.total),
     updatedAt: row.updatedAt.toISOString(), createdAt: row.createdAt.toISOString(),
     receivableId: row.receivable?.id ?? null,
+    treatmentPlan: row.treatmentPlan ? { id: row.treatmentPlan.id, code: row.treatmentPlan.code } : null,
     items: row.items.map((item) => ({
       id: item.id, procedureId: item.procedureId, odontogramProcedureId: item.odontogramProcedureId,
       professionalId: item.professionalId, description: item.description, code: item.code,
@@ -173,9 +175,13 @@ export async function changeBudgetStatus(companyId: string, userId: string, id: 
     if (target === "CANCELED") data.canceledAt = new Date();
     await tx.treatmentBudget.update({ where: { id }, data });
     await event(tx, companyId, id, userId, target as BudgetEventType);
+    if (target === "APPROVED") await syncApprovedBudget(tx, companyId, userId, id);
+    if (target === "CANCELED" && (current.status === "APPROVED" || current.status === "PARTIALLY_APPROVED")) {
+      await cancelReceivableIfUnpaid(tx, companyId, userId, id);
+    }
     return tx.treatmentBudget.findUniqueOrThrow({ where: { id }, include: budgetDetailInclude });
   });
-  revalidatePath("/app/budgets"); revalidatePath("/app/patients");
+  revalidatePath("/app/budgets"); revalidatePath("/app/patients"); revalidatePath("/app/finance"); revalidatePath("/app/treatment-plans");
   return budgetDto(row);
 }
 
@@ -193,6 +199,9 @@ export async function partiallyApproveBudget(companyId: string, userId: string, 
     const status: BudgetStatus = items.every((item) => item.status === "APPROVED") ? "APPROVED" : items.every((item) => item.status === "REJECTED") ? "REJECTED" : "PARTIALLY_APPROVED";
     await tx.treatmentBudget.update({ where: { id: input.id }, data: { status, approvedAt: new Date(), approvedById: userId, updatedById: userId } });
     await event(tx, companyId, input.id, userId, status === "APPROVED" ? "APPROVED" : status === "REJECTED" ? "REJECTED" : "PARTIALLY_APPROVED", { decisions: input.items });
+    if (status === "APPROVED" || status === "PARTIALLY_APPROVED") {
+      await syncApprovedBudget(tx, companyId, userId, input.id);
+    }
     return tx.treatmentBudget.findUniqueOrThrow({ where: { id: input.id }, include: budgetDetailInclude });
   });
   revalidatePath("/app/budgets"); revalidatePath("/app/patients");

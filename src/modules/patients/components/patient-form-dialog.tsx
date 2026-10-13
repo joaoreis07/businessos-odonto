@@ -90,8 +90,8 @@ const emptyForm: FormState = {
   isActive: true,
 };
 
-function toForm(patient?: PatientClientDTO | null): FormState {
-  if (!patient) return emptyForm;
+function toForm(patient?: PatientClientDTO | null, initialName = ""): FormState {
+  if (!patient) return { ...emptyForm, fullName: initialName };
   return {
     fullName: patient.fullName,
     preferredName: patient.preferredName ?? "",
@@ -127,12 +127,14 @@ export function PatientFormDialog({
   open,
   onOpenChange,
   patient,
+  initialName,
   onSaved,
   onLimitReached,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   patient?: PatientClientDTO | null;
+  initialName?: string;
   onSaved: (patient: PatientClientDTO) => void;
   onLimitReached?: () => void;
 }) {
@@ -141,8 +143,8 @@ export function PatientFormDialog({
   const editing = Boolean(patient);
 
   useEffect(() => {
-    if (open) setForm(toForm(patient));
-  }, [open, patient]);
+    if (open) setForm(toForm(patient, initialName));
+  }, [open, patient, initialName]);
 
   function set<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));

@@ -13,11 +13,9 @@ import { InteractiveTooth } from "./interactive-tooth";
 import type { ToothSurface } from "@prisma/client";
 
 const LEGEND = [
-  { label: "Realizado", color: "#16a34a" },
-  { label: "Em andamento", color: "#0066ff" },
-  { label: "Pendente", color: "#f59e0b" },
-  { label: "Cárie / fratura", color: "#f43f5e" },
-  { label: "Ausente", color: "#94a3b8" },
+  { label: "A realizar", color: "#ef4444" },
+  { label: "Executado", color: "#16a34a" },
+  { label: "Existente", color: "#38bdf8" },
 ] as const;
 
 function ArchRow({
@@ -28,6 +26,9 @@ function ArchRow({
   onSelectWhole,
   compact = false,
   mini = false,
+  appearance = "anatomical",
+  view,
+  showNumber = true,
 }: {
   teeth: number[];
   teethByNumber: Map<number, OdontogramToothDTO>;
@@ -36,6 +37,9 @@ function ArchRow({
   onSelectWhole: (toothNumber: number, additive: boolean) => void;
   compact?: boolean;
   mini?: boolean;
+  appearance?: "anatomical" | "occlusal";
+  view?: "vestibular" | "lingual" | "palatal";
+  showNumber?: boolean;
 }) {
   const split = Math.ceil(teeth.length / 2);
   const left = teeth.slice(0, split);
@@ -54,6 +58,9 @@ function ArchRow({
               selected={selected}
               compact={compact}
               mini={mini}
+              appearance={appearance}
+              view={view}
+              showNumber={showNumber}
               onSelectFace={onSelectFace}
               onSelectWhole={onSelectWhole}
             />
@@ -76,6 +83,9 @@ function ArchRow({
               selected={selected}
               compact={compact}
               mini={mini}
+              appearance={appearance}
+              view={view}
+              showNumber={showNumber}
               onSelectFace={onSelectFace}
               onSelectWhole={onSelectWhole}
             />
@@ -148,37 +158,26 @@ export function OdontogramCanvas({
       <div className="min-w-0 overflow-x-auto overscroll-x-contain [scrollbar-width:thin]">
         <div className={compactChart ? "w-max min-w-full space-y-2" : "w-max min-w-full space-y-3"}>
           {permanent ? (
+            compactChart ? (
+              <div className="space-y-1.5">
+                <ArchRow teeth={PERMANENT_UPPER} teethByNumber={teethByNumber} selected={selected} mini={embedded} compact={composer} onSelectFace={onSelectFace} onSelectWhole={onSelectWhole} />
+                <div className="mx-auto h-px w-[96%] bg-border" />
+                <ArchRow teeth={PERMANENT_LOWER} teethByNumber={teethByNumber} selected={selected} mini={embedded} compact={composer} onSelectFace={onSelectFace} onSelectWhole={onSelectWhole} />
+              </div>
+            ) : (
             <div className="space-y-1.5">
               {compactChart ? null : (
-                <p className="text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                  Arcada superior
-                </p>
+                <p className="text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Arcada superior</p>
               )}
-              <ArchRow
-                teeth={PERMANENT_UPPER}
-                teethByNumber={teethByNumber}
-                selected={selected}
-                mini={embedded}
-                compact={composer}
-                onSelectFace={onSelectFace}
-                onSelectWhole={onSelectWhole}
-              />
+              <div className="flex items-center gap-2"><span className="hidden w-14 shrink-0 text-right text-[10px] text-muted-foreground sm:block">Vestibular</span><ArchRow teeth={PERMANENT_UPPER} teethByNumber={teethByNumber} selected={selected} mini={embedded} compact={composer} appearance="anatomical" view="vestibular" showNumber={false} onSelectFace={onSelectFace} onSelectWhole={onSelectWhole} /></div>
+              <div className="flex items-center gap-2"><span className="hidden w-14 shrink-0 text-right text-[10px] text-muted-foreground sm:block">Oclusal</span><ArchRow teeth={PERMANENT_UPPER} teethByNumber={teethByNumber} selected={selected} mini={embedded} compact={composer} appearance="occlusal" showNumber={false} onSelectFace={onSelectFace} onSelectWhole={onSelectWhole} /></div>
+              <div className="flex items-center gap-2"><span className="hidden w-14 shrink-0 text-right text-[10px] text-muted-foreground sm:block">Palatina</span><ArchRow teeth={PERMANENT_UPPER} teethByNumber={teethByNumber} selected={selected} mini={embedded} compact={composer} appearance="anatomical" view="palatal" showNumber onSelectFace={onSelectFace} onSelectWhole={onSelectWhole} /></div>
               <div className="mx-auto h-px w-[96%] bg-border" />
-              <ArchRow
-                teeth={PERMANENT_LOWER}
-                teethByNumber={teethByNumber}
-                selected={selected}
-                mini={embedded}
-                compact={composer}
-                onSelectFace={onSelectFace}
-                onSelectWhole={onSelectWhole}
-              />
-              {compactChart ? null : (
-                <p className="text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                  Arcada inferior
-                </p>
-              )}
+              <div className="flex items-center gap-2"><span className="hidden w-14 shrink-0 text-right text-[10px] text-muted-foreground sm:block">Lingual</span><ArchRow teeth={PERMANENT_LOWER} teethByNumber={teethByNumber} selected={selected} mini={embedded} compact={composer} appearance="anatomical" view="lingual" showNumber={false} onSelectFace={onSelectFace} onSelectWhole={onSelectWhole} /></div>
+              <div className="flex items-center gap-2"><span className="hidden w-14 shrink-0 text-right text-[10px] text-muted-foreground sm:block">Oclusal</span><ArchRow teeth={PERMANENT_LOWER} teethByNumber={teethByNumber} selected={selected} mini={embedded} compact={composer} appearance="occlusal" showNumber={false} onSelectFace={onSelectFace} onSelectWhole={onSelectWhole} /></div>
+              <div className="flex items-center gap-2"><span className="hidden w-14 shrink-0 text-right text-[10px] text-muted-foreground sm:block">Vestibular</span><ArchRow teeth={PERMANENT_LOWER} teethByNumber={teethByNumber} selected={selected} mini={embedded} compact={composer} appearance="anatomical" view="vestibular" showNumber onSelectFace={onSelectFace} onSelectWhole={onSelectWhole} /></div>
             </div>
+            )
           ) : null}
 
           {deciduous ? (

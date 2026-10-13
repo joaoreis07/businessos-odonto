@@ -1,12 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import {
-  ArrowLeft,
-  BellRing,
-  CalendarClock,
   CalendarDays,
   CircleDollarSign,
   ClipboardList,
@@ -15,13 +11,11 @@ import {
   History,
   Images,
   LayoutDashboard,
-  Mail,
   MessageCircle,
   MoreHorizontal,
   Pencil,
   Phone,
   Receipt,
-  Search,
   Smile,
   Stethoscope,
   StickyNote,
@@ -53,7 +47,7 @@ import {
   getPatientAction,
   listPatientAppointmentHistoryAction,
 } from "../actions/patient.actions";
-import { formatCpf, formatPhone, GENDER_LABELS } from "../utils/patient.utils";
+import { formatCpf, formatPhone } from "../utils/patient.utils";
 import { PatientAvatar } from "./patient-avatar";
 import { PatientStatusBadge } from "./patient-status-badge";
 import { PatientFormDialog } from "./patient-form-dialog";
@@ -174,13 +168,6 @@ export function PatientRecord({
     });
   }, [patientId, router]);
 
-  const nextAppointment = useMemo(() => {
-    const now = Date.now();
-    return appointments
-      .filter((item) => new Date(item.startsAt).getTime() >= now && item.status !== "CANCELED")
-      .sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0];
-  }, [appointments]);
-
   function handleTabChange(value: string) {
     const next = resolveTab(value);
     setTab(next);
@@ -192,8 +179,6 @@ export function PatientRecord({
   const wa = whatsappHref(patient.whatsapp ?? patient.phone);
   const call = telHref(patient.phone);
   const currentPatientId = patient.id;
-  const genderLabel = GENDER_LABELS[patient.gender];
-
   function handleDelete() {
     startDelete(async () => {
       const result = await deletePatientAction({ id: currentPatientId });
@@ -206,110 +191,29 @@ export function PatientRecord({
     });
   }
 
-  const nextAppointmentLabel = nextAppointment
-    ? `${new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short" }).format(new Date(nextAppointment.startsAt))} · ${new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(new Date(nextAppointment.startsAt))}`
-    : "—";
-
   return (
     <div className="min-w-0">
-      <p className="mb-3 flex min-w-0 flex-wrap items-center text-sm text-muted-foreground">
-        <Link href="/app/patients" className="hover:text-primary">
-          Pacientes
-        </Link>
-        <span className="mx-1.5">›</span>
-        <span className="min-w-0 truncate text-foreground">{patient.fullName}</span>
-        <span className="mx-1.5">›</span>
-        <span className="shrink-0 text-foreground">{TABS.find((item) => item.value === tab)?.label}</span>
-      </p>
-
-      <header className="flex min-w-0 flex-col gap-3 pb-3 lg:flex-row lg:items-start lg:justify-between">
-        <div className="flex min-w-0 items-start gap-3">
-          <Button asChild variant="outline" size="icon" className="mt-1 size-10 shrink-0 sm:size-8">
-            <Link href="/app/patients" aria-label="Voltar">
-              <ArrowLeft className="size-4" />
-            </Link>
-          </Button>
-          <PatientAvatar
-            name={patient.fullName}
-            photoUrl={patient.photoUrl}
-            className="size-14 sm:size-16"
-          />
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="scroll-mt-[calc(var(--app-header-height)+0.75rem)] break-words text-[22px] font-semibold tracking-[-0.035em] text-foreground sm:text-[26px]">
-                {patient.fullName}
-              </h1>
-              <PatientStatusBadge isActive={patient.isActive} status={patient.status} />
-            </div>
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-foreground">
-              {patient.phone ? (
-                <span className="inline-flex min-w-0 items-center gap-1.5">
-                  <Phone className="size-3.5 shrink-0 text-primary" />
-                  {formatPhone(patient.phone)}
-                  <span className="status-pill status-info">Principal</span>
-                </span>
-              ) : null}
-              {patient.whatsapp ? (
-                <span className="inline-flex items-center gap-1.5 text-success">
-                  <MessageCircle className="size-3.5 shrink-0" />
-                  WhatsApp
-                </span>
-              ) : null}
-              {patient.email ? (
-                <span className="inline-flex min-w-0 items-center gap-1.5">
-                  <Mail className="size-3.5 shrink-0 text-primary" />
-                  <span className="break-all">{patient.email}</span>
-                </span>
-              ) : null}
-            </div>
-            <p className="mt-1.5 text-[13px] text-muted-foreground">
-              Paciente desde {new Intl.DateTimeFormat("pt-BR").format(new Date(patient.createdAt))}
-              {patient.age != null ? ` · ${patient.age} anos` : ""}
-              {patient.birthDate
-                ? ` (${new Intl.DateTimeFormat("pt-BR").format(new Date(patient.birthDate))})`
-                : ""}
-              {genderLabel && genderLabel !== "Não informado" ? ` · ${genderLabel}` : ""}
-              {patient.cpf ? ` · CPF ${formatCpf(patient.cpf)}` : ""}
-            </p>
+      <header className="flex min-w-0 flex-col gap-2 pb-2 sm:flex-row sm:items-center sm:gap-3">
+        <PatientAvatar
+          name={patient.fullName}
+          photoUrl={patient.photoUrl}
+          className="size-16 shrink-0 sm:size-20 xl:size-24"
+        />
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+            <h1 className="scroll-mt-[calc(var(--app-header-height)+0.75rem)] min-w-0 truncate text-base font-semibold tracking-[-0.03em] text-foreground sm:text-lg">
+              {patient.fullName}
+            </h1>
+            <PatientStatusBadge isActive={patient.isActive} status={patient.status} />
           </div>
+          <p className="mt-0.5 truncate text-[13px] text-muted-foreground">
+            {patient.phone ? formatPhone(patient.phone) : "Sem telefone"}
+            {patient.age != null ? ` · ${patient.age} anos` : ""}
+            {patient.cpf ? ` · ${formatCpf(patient.cpf)}` : ""}
+          </p>
         </div>
 
-        <div className="flex min-w-0 flex-wrap items-start gap-3 sm:gap-4 lg:justify-end">
-          <div className="flex min-w-0 flex-wrap items-stretch gap-3 sm:gap-4 lg:border-r lg:border-border lg:pr-4">
-            <HeaderFact
-              icon={CalendarClock}
-              label="Próxima consulta"
-              value={nextAppointmentLabel}
-            />
-            <HeaderFact
-              icon={BellRing}
-              label="Alerta de retorno"
-              value={patient.hasReturnAlert ? "Retorno pendente" : "Sem alerta"}
-              tone={patient.hasReturnAlert ? "warning" : undefined}
-            />
-            <button
-              type="button"
-              className="min-h-11 min-w-0 text-left sm:min-w-[120px]"
-              onClick={() => {
-                if (!patient.cpf) {
-                  toast.message("Este paciente não possui CPF cadastrado.");
-                  return;
-                }
-                void navigator.clipboard.writeText(patient.cpf.replace(/\D/g, ""));
-                toast.success("CPF copiado");
-              }}
-            >
-              <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                <Search className="size-3.5 text-primary" />
-                Consultar CPF
-              </span>
-              <span className="mt-0.5 block text-sm font-medium text-primary">
-                {patient.cpf ? formatCpf(patient.cpf) : "Indisponível"}
-              </span>
-            </button>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex w-full min-w-0 flex-wrap items-center gap-1.5 sm:w-auto sm:justify-end">
             {wa ? (
               <Button
                 asChild
@@ -366,22 +270,20 @@ export function PatientRecord({
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : null}
-          </div>
         </div>
       </header>
 
       <Tabs value={tab} onValueChange={handleTabChange} className="min-w-0 gap-0">
         <div className="min-w-0 overflow-x-auto overscroll-x-contain border-b border-border [scrollbar-width:thin]">
           <TabsList className="inline-flex h-11 w-max min-w-full snap-x snap-mandatory justify-start gap-0 rounded-none border-0 bg-transparent p-0">
-            {TABS.map(({ value, label, icon: Icon }) => (
+            {TABS.map(({ value, label }) => (
               <TabsTrigger key={value} value={value} className={TAB_TRIGGER}>
-                <Icon className="size-3.5" />
                 {label}
               </TabsTrigger>
             ))}
           </TabsList>
         </div>
-        <div className="min-w-0 pt-5">
+        <div className="min-w-0 pt-3">
           <TabsContent value="resumo">
             <PatientOverviewTab
               patient={patient}
@@ -477,34 +379,6 @@ export function PatientRecord({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
-  );
-}
-
-function HeaderFact({
-  icon: Icon,
-  label,
-  value,
-  tone,
-}: {
-  icon: typeof CalendarClock;
-  label: string;
-  value: string;
-  tone?: "warning";
-}) {
-  return (
-    <div className="min-w-0 sm:min-w-[132px]">
-      <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-        <Icon className="size-3.5" />
-        {label}
-      </p>
-      <p
-        className={`mt-0.5 text-sm font-medium ${
-          tone === "warning" ? "text-[var(--warning-foreground)]" : "text-foreground"
-        }`}
-      >
-        {value}
-      </p>
     </div>
   );
 }

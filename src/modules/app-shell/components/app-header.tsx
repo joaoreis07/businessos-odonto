@@ -1,7 +1,7 @@
 "use client";
 
 import type { FeatureKey, Plan, Role } from "@prisma/client";
-import { Bell, Building2, ChevronDown, Search } from "lucide-react";
+import { ArrowLeft, Bell, ChevronDown, Search } from "lucide-react";
 import Link from "next/link";
 import { Avatar, AvatarFallback } from "@/shared/components/ui/avatar";
 import {
@@ -14,7 +14,6 @@ import {
 } from "@/shared/components/ui/dropdown-menu";
 import { logoutAction } from "@/modules/auth/actions/auth.actions";
 import type { DashboardAlert } from "@/modules/dashboard/dto/dashboard.dto";
-import { hasPermission } from "@/shared/lib/rbac";
 import { ROLE_LABELS } from "../labels";
 import { MobileNav } from "./app-sidebar";
 import { CommandPalette } from "./command-palette";
@@ -28,6 +27,7 @@ export function AppHeader({
   companyName,
   isPlatformAdmin = false,
   alerts = [],
+  chart = false,
 }: {
   role: Role;
   flags: Record<FeatureKey, boolean>;
@@ -37,8 +37,8 @@ export function AppHeader({
   companyName: string;
   isPlatformAdmin?: boolean;
   alerts?: DashboardAlert[];
+  chart?: boolean;
 }) {
-  const canOpenSettings = hasPermission(role, "settings:view");
   const alertCount = alerts.length;
 
   function openSearch() {
@@ -47,20 +47,30 @@ export function AppHeader({
 
   return (
     <>
-      <header className="app-header sticky top-0 z-30 flex h-[calc(3.5rem+env(safe-area-inset-top))] min-w-0 items-center gap-2 border-b border-border bg-card px-3 pt-[env(safe-area-inset-top)] sm:gap-3 sm:px-4 lg:px-8">
+      <header className="app-header sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] min-w-0 items-center gap-2 border-b border-[#3b3d44] bg-[#292c34] px-3 pt-[env(safe-area-inset-top)] text-white sm:gap-3 sm:px-4 lg:px-5 [&_button]:text-white">
         <MobileNav
           role={role}
           flags={flags}
           userInitials={userInitials}
           userName={userName}
           plan={plan}
+          companyName={companyName}
           isPlatformAdmin={isPlatformAdmin}
         />
+        {chart ? (
+          <Link
+            href="/app/patients"
+            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-white outline-none transition hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <ArrowLeft className="size-4" />
+            <span className="hidden sm:inline">Voltar para Pacientes</span>
+          </Link>
+        ) : null}
 
         <button
           type="button"
           onClick={openSearch}
-          className="grid size-10 shrink-0 place-items-center rounded-lg border border-border bg-card text-muted-foreground outline-none transition hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring sm:hidden"
+          className="grid size-10 shrink-0 place-items-center rounded-lg border border-white/10 bg-white/5 text-white outline-none transition hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-ring sm:hidden"
           aria-label="Buscar"
         >
           <Search className="size-4" />
@@ -69,11 +79,11 @@ export function AppHeader({
         <button
           type="button"
           onClick={openSearch}
-          className="hidden h-9 min-w-0 flex-1 items-center gap-2 rounded-lg border border-border bg-background px-3 text-sm text-muted-foreground transition hover:border-border-strong hover:bg-muted sm:flex sm:max-w-sm"
+          className="absolute left-1/2 hidden h-11 w-[min(38rem,46vw)] -translate-x-1/2 items-center gap-2 rounded-xl border border-white/[0.04] bg-[#1d1b1a] px-4 text-sm text-slate-300 transition hover:border-white/10 sm:flex"
         >
           <Search className="size-3.5 shrink-0" />
           <span className="truncate">Buscar pacientes, páginas e ações...</span>
-          <kbd className="ml-auto hidden rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground md:inline">
+            <kbd className="ml-auto hidden rounded border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-slate-400 md:inline">
             Ctrl K
           </kbd>
         </button>
@@ -83,37 +93,7 @@ export function AppHeader({
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-foreground outline-none transition hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring md:h-9 md:w-auto md:gap-2 md:px-3"
-                aria-label={`Clínica ${companyName}`}
-              >
-                <Building2 className="size-4 text-primary" />
-                <span className="hidden max-w-[160px] truncate text-sm font-medium md:inline">
-                  {companyName}
-                </span>
-                <ChevronDown className="hidden size-3.5 text-muted-foreground md:inline" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-[min(16rem,calc(100vw-1.5rem))]">
-              <DropdownMenuLabel className="font-normal">
-                <p className="text-xs text-muted-foreground">Clínica atual</p>
-                <p className="truncate text-sm font-medium">{companyName}</p>
-              </DropdownMenuLabel>
-              {canOpenSettings ? (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild className="min-h-10">
-                    <Link href="/app/settings">Configurações da clínica</Link>
-                  </DropdownMenuItem>
-                </>
-              ) : null}
-            </DropdownMenuContent>
-          </DropdownMenu>
-
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                className="relative grid size-10 shrink-0 place-items-center rounded-lg border border-border bg-card text-muted-foreground outline-none transition hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring sm:size-9"
+                className="relative grid size-10 shrink-0 place-items-center rounded-lg border border-white/10 bg-white/5 text-white outline-none transition hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-ring sm:size-9"
                 aria-label="Alertas"
               >
                 <Bell className="size-4" />
@@ -146,14 +126,19 @@ export function AppHeader({
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="grid size-10 shrink-0 place-items-center rounded-full outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-ring sm:size-8"
+                className="flex h-11 min-w-0 shrink-0 items-center gap-2 rounded-xl bg-white/[0.09] px-2 outline-none ring-offset-background transition hover:bg-white/[0.14] focus-visible:ring-2 focus-visible:ring-ring sm:gap-2.5 sm:px-2.5"
                 aria-label="Conta"
               >
-                <Avatar className="size-8">
+                <Avatar className="size-9">
                   <AvatarFallback className="bg-primary text-xs font-semibold text-white">
                     {userInitials}
                   </AvatarFallback>
                 </Avatar>
+                <span className="hidden min-w-0 text-left md:block">
+                  <span className="block max-w-[210px] truncate text-[13px] font-semibold leading-4">{userName ?? "Usuário"}</span>
+                  <span className="block text-xs leading-4 text-slate-300">{ROLE_LABELS[role]}</span>
+                </span>
+                <ChevronDown className="hidden size-3.5 text-slate-300 md:block" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-[min(13rem,calc(100vw-1.5rem))]">

@@ -23,7 +23,7 @@ export function EmptyState({
   const showAction = Boolean(actionLabel && (onAction || href));
 
   return (
-    <div className="flex min-h-[180px] flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card px-5 py-8 text-center">
+    <div className="flex min-h-[140px] flex-col items-center justify-center rounded-lg border border-dashed border-border bg-card px-4 py-6 text-center">
       <span className="grid size-10 place-items-center rounded-lg bg-muted text-muted-foreground">
         <Icon className="size-4" />
       </span>

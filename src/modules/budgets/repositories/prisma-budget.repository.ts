@@ -5,6 +5,7 @@ export const budgetDetailInclude = {
   patient: { select: { id: true, name: true, preferredName: true } },
   priceTable: { select: { id: true, name: true } },
   receivable: { where: { deletedAt: null }, select: { id: true } },
+  treatmentPlan: { select: { id: true, code: true } },
   items: { where: { deletedAt: null }, include: { teeth: true }, orderBy: { createdAt: "asc" } },
   events: { include: { actor: { select: { name: true } } }, orderBy: { createdAt: "desc" }, take: 20 },
 } satisfies Prisma.TreatmentBudgetInclude;

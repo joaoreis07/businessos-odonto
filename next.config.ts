@@ -1,8 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  distDir: process.env.CODEX_BUILD_DIST_DIR ?? ".next",
   reactStrictMode: true,
   poweredByHeader: false,
+  devIndicators: false,
   async headers() {
     return [
       {

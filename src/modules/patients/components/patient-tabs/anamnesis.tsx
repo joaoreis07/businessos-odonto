@@ -160,11 +160,16 @@ export function PatientAnamnesisTab({
   return (
     <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,0.8fr)]">
       <section className="surface-card min-w-0 p-4">
-        <div className="mb-3">
-          <p className="font-medium text-foreground">Anamnese</p>
-          <p className="text-sm text-muted-foreground">
-            Formulário clínico deste paciente. Observações do cadastro permanecem no Resumo.
-          </p>
+        <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <p className="font-medium text-foreground">Anamnese</p>
+            <p className="text-sm text-muted-foreground">
+              Histórico de saúde já cadastrado neste paciente.
+            </p>
+          </div>
+          <span className={`status-pill ${current ? "status-success" : "status-warning"}`}>
+            {current ? "Preenchida" : "Sem anamnese"}
+          </span>
         </div>
         {ANAMNESIS_GROUPS.map((group) => {
           const shortFields = group.fields.filter((field) => field[2] === "short");

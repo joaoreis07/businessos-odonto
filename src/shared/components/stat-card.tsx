@@ -43,7 +43,7 @@ export function StatCard({
         <span
           className={cn(
             "grid shrink-0 place-items-center rounded-full",
-            compact ? "size-9" : "size-11",
+            compact ? "size-8" : "size-9",
             TONE_CLASS[tone],
           )}
         >
@@ -62,7 +62,7 @@ export function StatCard({
         <span
           className={cn(
             "block truncate font-semibold text-foreground",
-            compact ? "mt-0.5 text-[17px] tracking-[-0.02em]" : "mt-1 text-2xl tracking-[-0.03em]",
+            compact ? "mt-0.5 text-base tracking-[-0.02em]" : "mt-0.5 text-lg tracking-[-0.02em]",
           )}
         >
           {value}
@@ -76,7 +76,7 @@ export function StatCard({
 
   const base = cn(
     "surface-card flex min-w-0 items-center",
-    compact ? "gap-3 p-3.5" : "gap-3.5 p-4",
+    compact ? "gap-2.5 p-3" : "gap-3 p-3",
     className,
   );
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { History } from "lucide-react";
 import { EmptyState } from "@/shared/components/empty-state";
 import { Button } from "@/shared/components/ui/button";
@@ -169,7 +170,13 @@ export function PatientHistoryTab({ patient }: { patient: PatientClientDTO }) {
                   {item.actorName ? ` · ${item.actorName}` : ""}
                 </p>
                 <div className="mt-0.5 flex flex-wrap items-center gap-2">
-                  <p className="break-words text-sm font-medium text-foreground">{item.title}</p>
+                  {item.href ? (
+                    <Link href={item.href} className="break-words text-sm font-medium text-foreground hover:text-primary">
+                      {item.title}
+                    </Link>
+                  ) : (
+                    <p className="break-words text-sm font-medium text-foreground">{item.title}</p>
+                  )}
                   <span className={`status-pill ${kindPill(item.kind)}`}>{KIND_LABEL[item.kind]}</span>
                 </div>
                 {detail ? (

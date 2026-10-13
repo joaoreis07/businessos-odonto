@@ -248,7 +248,7 @@ export function OdontogramView({
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
               Odontograma clínico
             </p>
-            <h2 className="mt-1 text-[22px] font-semibold tracking-[-0.035em] sm:text-[26px]">
+            <h2 className="mt-0.5 text-lg font-semibold tracking-[-0.03em] sm:text-xl">
               {odontogram.patient.preferredName || odontogram.patient.name}
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">FDI · versão clínica {odontogram.version}</p>
@@ -380,7 +380,7 @@ export function OdontogramView({
         ) : null}
       </div>
 
-      <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(280px,340px)]">
+      <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.9fr)_minmax(350px,1fr)]">
         <OdontogramCanvas
           teeth={displayTeeth}
           dentition={dentition}
@@ -388,15 +388,56 @@ export function OdontogramView({
           onSelectFace={selectFace}
           onSelectWhole={selectWhole}
         />
-        <ToothPanel
-          odontogram={odontogram}
-          displayTeeth={displayTeeth}
-          selected={selected}
-          catalog={catalog}
-          canManage={canManage}
-          onDraft={(change) => setDraft((current) => [...current, change])}
-          onPrimarySurfacesChange={updatePrimarySurfaces}
-        />
+        {selected.length ? (
+          <ToothPanel
+            odontogram={odontogram}
+            displayTeeth={displayTeeth}
+            selected={selected}
+            catalog={catalog}
+            canManage={canManage}
+            onDraft={(change) => setDraft((current) => [...current, change])}
+            onPrimarySurfacesChange={updatePrimarySurfaces}
+          />
+        ) : (
+          <section className="surface-card min-w-0 overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-3 py-3">
+              <h2 className="text-base font-semibold">Procedimentos</h2>
+              <span className="text-xs text-muted-foreground">{odontogram?.teeth.reduce((total, tooth) => total + tooth.procedures.length, 0) ?? 0} procedimentos</span>
+            </div>
+            <div className="max-h-[38rem] overflow-auto">
+              <table className="w-full min-w-[30rem] text-sm">
+                <thead className="sticky top-0 bg-muted/60 text-left text-xs text-muted-foreground">
+                  <tr>
+                    <th className="px-3 py-2 font-medium">Data</th>
+                    <th className="px-3 py-2 font-medium">Dente</th>
+                    <th className="px-3 py-2 font-medium">Procedimento</th>
+                    <th className="px-3 py-2 font-medium">Face</th>
+                    <th className="px-3 py-2 font-medium">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(odontogram?.teeth.flatMap((tooth) => tooth.procedures.map((procedure) => ({ tooth, procedure }))) ?? []).map(({ tooth, procedure }) => (
+                    <tr key={procedure.id} className="border-t border-border align-top">
+                      <td className="whitespace-nowrap px-3 py-2.5 text-muted-foreground">{new Intl.DateTimeFormat("pt-BR").format(new Date(procedure.createdAt))}</td>
+                      <td className="px-3 py-2.5 font-medium">{tooth.number}</td>
+                      <td className="max-w-[15rem] px-3 py-2.5"><span className="block truncate" title={`${procedure.code} · ${procedure.title}`}>{procedure.code} · {procedure.title}</span></td>
+                      <td className="px-3 py-2.5 text-muted-foreground">{procedure.surfaces.length ? procedure.surfaces.map((surface) => surface[0]).join(", ") : "—"}</td>
+                      <td className="whitespace-nowrap px-3 py-2.5">{procedure.status === "COMPLETED" ? "Executado" : procedure.phase === "CURRENT" ? "Existente" : "A realizar"}</td>
+                    </tr>
+                  ))}
+                  {!odontogram?.teeth.some((tooth) => tooth.procedures.length) ? <tr><td colSpan={5} className="px-3 py-8 text-center text-sm text-muted-foreground">Nenhum procedimento registrado neste odontograma.</td></tr> : null}
+                </tbody>
+              </table>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border px-3 py-3 text-xs text-muted-foreground">
+              <span className="font-medium text-foreground">Legenda</span>
+              <span><i className="mr-1.5 inline-block size-2.5 rounded-sm bg-red-500" />A realizar</span>
+              <span><i className="mr-1.5 inline-block size-2.5 rounded-sm bg-green-500" />Executado</span>
+              <span><i className="mr-1.5 inline-block size-2.5 rounded-sm bg-sky-500" />Existente</span>
+              <span className="ml-auto">Selecione um dente para editar</span>
+            </div>
+          </section>
+        )}
       </div>
     </div>
   );

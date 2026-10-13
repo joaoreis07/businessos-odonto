@@ -61,7 +61,7 @@ const FILL = {
   selected: "rgba(0, 102, 255, 0.42)",
   done: "rgba(22, 163, 74, 0.55)",
   progress: "rgba(0, 102, 255, 0.45)",
-  pending: "rgba(245, 158, 11, 0.5)",
+  pending: "rgba(239, 68, 68, 0.55)",
   danger: "rgba(244, 63, 94, 0.55)",
   missing: "rgba(148, 163, 184, 0.5)",
 } as const;

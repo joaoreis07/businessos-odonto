@@ -211,8 +211,10 @@ export async function createAppointment(input: {
     chairId?: string;
     procedure?: string;
     notes?: string;
+    title?: string;
     startsAt: string;
     endsAt: string;
+    slots?: { startsAt: string; endsAt: string }[];
     status?: AppointmentClientDTO["status"];
     recurrenceRule?: string;
     recurrenceCount?: number;
@@ -230,26 +232,35 @@ export async function createAppointment(input: {
 
   const startsAt = new Date(input.data.startsAt);
   const endsAt = new Date(input.data.endsAt);
-  const duration = endsAt.getTime() - startsAt.getTime();
+  const ranges = input.data.slots?.length
+    ? input.data.slots.map((slot) => ({
+        startsAt: new Date(slot.startsAt),
+        endsAt: new Date(slot.endsAt),
+      }))
+    : [{ startsAt, endsAt }];
   const count = input.data.recurrenceRule ? (input.data.recurrenceCount ?? 4) : 1;
-  const groupId = count > 1 ? createId() : null;
+  const groupId = count > 1 || ranges.length > 1 ? createId() : null;
 
-  const payloads = Array.from({ length: count }, (_, index) => {
-    const start = addDays(startsAt, index * 7);
-    const end = new Date(start.getTime() + duration);
-    return {
-      patientId: patient.id,
-      professionalId: input.data.professionalId,
-      roomId: input.data.roomId ?? null,
-      chairId: input.data.chairId ?? null,
-      status: input.data.status ?? "SCHEDULED",
-      procedure: input.data.procedure ?? null,
-      notes: input.data.notes ?? null,
-      startsAt: start,
-      endsAt: end,
-      recurrenceRule: input.data.recurrenceRule ?? null,
-      recurrenceGroupId: groupId,
-    };
+  const payloads = ranges.flatMap((range) => {
+    const duration = range.endsAt.getTime() - range.startsAt.getTime();
+    return Array.from({ length: count }, (_, index) => {
+      const start = addDays(range.startsAt, index * 7);
+      const end = new Date(start.getTime() + duration);
+      return {
+        patientId: patient.id,
+        professionalId: input.data.professionalId,
+        roomId: input.data.roomId ?? null,
+        chairId: input.data.chairId ?? null,
+        status: input.data.status ?? "SCHEDULED",
+        title: input.data.title ?? null,
+        procedure: input.data.procedure ?? null,
+        notes: input.data.notes ?? null,
+        startsAt: start,
+        endsAt: end,
+        recurrenceRule: input.data.recurrenceRule ?? null,
+        recurrenceGroupId: groupId,
+      };
+    });
   });
 
   const created = await repo.createAppointmentsMany(input.companyId, payloads);

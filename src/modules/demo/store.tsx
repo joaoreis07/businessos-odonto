@@ -42,7 +42,7 @@ import {
 } from "./data";
 import { notifyDemoSaved } from "./blocked";
 
-const STORAGE_KEY = "businessos-odonto-demo-state-v1";
+const STORAGE_KEY = "businessos-odonto-demo-state-v5";
 
 type DemoFinanceTotals = typeof DEMO_FINANCE;
 
@@ -79,8 +79,11 @@ type AppointmentDraft = {
   day: number;
   time: string;
   procedure: string;
+  notes?: string;
   weekOffset: number;
   status: AppointmentStatus;
+  /** Quantidade de linhas de 30 minutos. 1 é o padrão; mais tempo é escolhido no agendamento. */
+  span?: number;
 };
 
 type BudgetDraft = {
@@ -121,7 +124,7 @@ type DemoStoreValue = DemoState & {
   getPatient: (id: string) => DemoPatient | undefined;
   getTeeth: (patientId: string) => OdontogramToothDTO[];
   upsertPatient: (draft: PatientDraft, id?: string) => string;
-  saveAppointment: (draft: AppointmentDraft, id?: string) => void;
+  saveAppointment: (draft: AppointmentDraft, id?: string, options?: { silent?: boolean }) => void;
   addNote: (patientId: string, body: string) => void;
   saveAnamnesis: (patientId: string, data: DemoAnamnesis) => void;
   addDocument: (patientId: string, name: string) => void;
@@ -249,23 +252,25 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
     return savedId;
   }, []);
 
-  const saveAppointment = useCallback((draft: AppointmentDraft, id?: string) => {
+  const saveAppointment = useCallback((draft: AppointmentDraft, id?: string, options?: { silent?: boolean }) => {
     setState((current) => {
       const patient = current.patients.find((item) => item.id === draft.patientId);
       if (!patient) return current;
       const professional = professionalById(draft.professionalId);
+      const previous = id ? current.appointments.find((item) => item.id === id) : undefined;
       const appointment: DemoAppointment = {
         id: id ?? nextId("apt"),
         patientId: patient.id,
         patientName: patient.name,
         time: draft.time,
         procedure: draft.procedure.trim() || "Avaliação",
+        notes: draft.notes ?? previous?.notes,
         professionalId: professional.id,
         professionalName: professional.name,
         status: draft.status,
         day: draft.day,
         start: slotStart(draft.time),
-        span: 2,
+        span: draft.span ?? previous?.span ?? 1,
         weekOffset: draft.weekOffset,
       };
       const appointments = id
@@ -290,7 +295,7 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
         ],
       };
     });
-    notifyDemoSaved(id ? "Consulta atualizada" : "Consulta agendada");
+    if (!options?.silent) notifyDemoSaved(id ? "Consulta atualizada" : "Consulta criada com sucesso!");
   }, []);
 
   const addNote = useCallback((patientId: string, body: string) => {

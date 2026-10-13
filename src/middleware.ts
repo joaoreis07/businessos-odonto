@@ -24,14 +24,22 @@ export async function middleware(request: NextRequest) {
   const isPlatformRoute = pathname.startsWith("/platform");
   const isAuthPage = authPages.has(pathname);
 
-  if ((isAppRoute || isReceiptRoute || isPlatformRoute) && !isLoggedIn) {
+  if (isAppRoute && !isLoggedIn) {
+    const loginUrl = new URL("/login", request.url);
+    loginUrl.searchParams.set("callbackUrl", `${pathname}${request.nextUrl.search}`);
+    return NextResponse.redirect(loginUrl);
+  }
+
+  if ((isReceiptRoute || isPlatformRoute) && !isLoggedIn) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("callbackUrl", pathname);
     return NextResponse.redirect(loginUrl);
   }
 
-  if (isAuthPage && isLoggedIn) {
-    return NextResponse.redirect(new URL("/app", request.url));
+  if (isAuthPage) {
+    return isLoggedIn
+      ? NextResponse.redirect(new URL("/app", request.url))
+      : NextResponse.next();
   }
 
   return NextResponse.next();

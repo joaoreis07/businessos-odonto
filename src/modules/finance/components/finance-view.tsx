@@ -337,7 +337,7 @@ export function FinanceView({
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {canReceiveRow ? (
                         <Button type="button" size="sm" className="min-h-10" onClick={() => openReceive(row)}>
-                          Receber
+                          Confirmar recebimento
                         </Button>
                       ) : null}
                       {row.paymentId ? (
@@ -423,7 +423,7 @@ export function FinanceView({
                         <div className="flex flex-wrap gap-1">
                           {canReceiveRow ? (
                             <Button type="button" variant="ghost" size="sm" className="min-h-10 px-2 md:h-8 md:min-h-8" onClick={() => openReceive(row)}>
-                              Receber
+                              Confirmar recebimento
                             </Button>
                           ) : null}
                           {row.paymentId ? (
@@ -499,14 +499,21 @@ export function FinanceView({
       <Dialog open={Boolean(receive)} onOpenChange={(open) => !open && setReceive(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Receber parcela</DialogTitle>
+            <DialogTitle>Confirmar recebimento</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">
-              {receive
-                ? `${receive.receivable.title} · ${receive.installment.sequence}/${receive.receivable.installments.length}`
-                : null}
-            </p>
+            <div className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-sm">
+              <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
+                Informações de checkout
+              </p>
+              <p className="mt-1 font-medium text-foreground">{receive?.receivable.patient.name}</p>
+              <p className="text-muted-foreground">
+                {receive?.receivable.budgetCode ? `Origem ${receive.receivable.budgetCode} · ` : ""}
+                {receive
+                  ? `${receive.receivable.title} · parcela ${receive.installment.sequence}/${receive.receivable.installments.length}`
+                  : null}
+              </p>
+            </div>
             <div className="space-y-1.5">
               <Label htmlFor="clinic-pay-amount">Valor</Label>
               <Input
