@@ -1,0 +1,17 @@
+---
+description: Toda tela com estados loading, vazio, erro e sem permissão
+alwaysApply: true
+---
+
+# Estados obrigatórios de tela
+
+Toda página, aba e modal que carrega dados implementa os quatro estados:
+
+1. **Loading** — `loading.tsx` / skeleton com as mesmas dimensões do conteúdo final (sem layout shift).
+2. **Vazio** — ilustração + título + descrição + ação primária, com o texto exato da referência quando existir (ex.: "Sem próximo agendamento", "Nenhuma foto adicionada", "Dados não encontrados.").
+3. **Erro** — `error.tsx` ou bloco inline com mensagem em pt-BR e botão "Tentar novamente"; nunca tela em branco nem stack trace.
+4. **Sem permissão** — mensagem clara ("Você não tem permissão para acessar este módulo") sem vazar dados; redirecionar quando a rota inteira é proibida.
+
+- Ações assíncronas mostram estado pendente (`useTransition`/`isPending`) e feedback de sucesso/erro (toast).
+- Listas longas têm paginação ou virtualização; nunca renderize milhares de linhas.
+- Teste de crawler (`tests/visual/crawler.spec.ts`) não pode acusar página em branco, erro de console ou hydration mismatch.

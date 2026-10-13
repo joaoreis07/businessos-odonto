@@ -1,0 +1,158 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BusinessOS Odonto — Agenda</title>
+<style>
+:root{--navy:#0b1a33;--blue:#0066FF;--bg:#f4f6fa;--line:#e3e8f0;--txt:#1b2536;--mut:#6b778c}
+*{box-sizing:border-box;margin:0}html,body{height:100%}
+body{font:13px/1.3 "Segoe UI",Inter,system-ui,sans-serif;color:var(--txt);background:#fff;display:flex;flex-direction:column;overflow:hidden}
+.hdr{height:54px;background:var(--navy);display:flex;align-items:center;gap:16px;padding:0 16px;color:#fff;flex:none}
+.hdr .s{flex:1;max-width:640px;margin:0 auto;height:34px;border-radius:8px;background:#13294d;border:1px solid #234274;display:flex;align-items:center;padding:0 12px;color:#8ea3c7}
+.ic{width:18px;height:18px;border:2px solid #9db2d6;border-radius:5px;margin-left:10px}
+.usr{display:flex;align-items:center;gap:10px;margin-left:20px}.av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#4d94ff,#0066FF);display:grid;place-items:center;font-weight:700}
+.usr b{display:block;font-size:12.5px}.usr small{color:#9db2d6}
+.bl{width:246px;display:flex;justify-content:space-between;flex:none}.bl.h{width:auto;gap:10px}.bar{height:50px;display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--line);flex:none}
+.btn{height:32px;padding:0 14px;border-radius:7px;border:1px solid var(--line);background:#fff;display:flex;align-items:center;gap:6px;cursor:pointer;font:inherit}
+.btn.p{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:600}
+.per{font-size:16px;font-weight:600;margin:0 8px}.sp{flex:1}
+.main{flex:1;display:flex;min-height:0}
+.side{width:270px;border-right:1px solid var(--line);padding:12px;overflow:hidden;flex:none;background:#fbfcfe}
+.side.h{display:none}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;gap:2px 0;margin:8px 0 14px;font-size:12px}
+.cal i{font-style:normal;color:var(--mut);font-size:10.5px;padding:3px}.cal span{padding:5px 0;border-radius:6px}.cal .o{color:#b6bfce}
+.cal .w{background:#e5efff}.cal .t{background:var(--blue);color:#fff;font-weight:700}
+.side h4{font-size:12.5px;margin:10px 0 7px;display:flex;justify-content:space-between}.side h4 small{color:var(--mut);font-weight:400}
+.pr{display:flex;align-items:center;gap:9px;padding:5px 0}.cb{width:16px;height:16px;border-radius:4px;display:grid;place-items:center;color:#fff;font-size:11px}
+.al{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed var(--line);font-size:12px}.al small{color:var(--mut)}
+.agenda{flex:1;display:flex;flex-direction:column;min-width:0}
+.dh{display:flex;padding-left:54px;flex:none;border-bottom:1px solid var(--line)}
+.dh div{flex:1;text-align:center;padding:0 4px 6px;min-width:0}.dh .st{height:4px;margin:0 -4px 6px}
+.dh b{font-size:13px}.dh small{display:block;color:var(--mut);font-size:11.5px}.dh .pn{font-weight:600;font-size:12px}
+.gw{flex:1;overflow:auto;position:relative;display:flex;scrollbar-width:none}.gw::-webkit-scrollbar{display:none}.ax,.cols{margin:10px 0}.td{background:var(--blue);color:#fff;border-radius:11px;padding:1px 7px}
+.ax{width:54px;flex:none;position:relative;height:820px}.ax span{position:absolute;right:8px;font-size:11px;color:var(--mut);transform:translateY(-50%)}
+.cols{flex:1;display:flex;position:relative;height:820px}
+.col{flex:1;position:relative;border-left:1px solid var(--line);min-width:0}
+.col.off{background:repeating-linear-gradient(135deg,#f3f4f7 0 8px,#eceef3 8px 9px)}
+.ln{position:absolute;left:0;right:0;border-top:1px solid rgba(120,135,160,.14)}.ln.h{border-top-color:rgba(120,135,160,.3)}
+.ev{position:absolute;border-radius:6px;padding:3px 6px;overflow:hidden;border-left:4px solid;font-size:11.5px;line-height:1.25;box-shadow:0 1px 2px rgba(20,30,50,.12);cursor:pointer}
+.ev b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}.ev span{opacity:.8;font-size:10.5px;white-space:nowrap}
+.ev em{font-style:normal;font-size:9.5px;background:rgba(255,255,255,.7);padding:1px 5px;border-radius:8px;margin-left:4px}
+.now{position:absolute;left:0;right:0;border-top:2px solid #e5322d;z-index:5;pointer-events:none}
+.nl{position:absolute;left:4px;width:46px;background:#e5322d;color:#fff;font-size:10.5px;font-weight:700;text-align:center;border-radius:4px;z-index:6;transform:translateY(-50%);padding:1px 0}
+.pan{position:absolute;right:14px;top:300px;width:300px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px rgba(15,30,60,.2);z-index:8;padding:14px}
+.pan h3{font-size:15px;margin-bottom:2px}.pan .r{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f0f2f6;font-size:12px}.pan .r small{color:var(--mut)}
+.tag{display:inline-block;background:#e5efff;color:var(--blue);border-radius:10px;padding:2px 8px;font-size:11px;font-weight:600}
+</style><style>
+.pan{position:absolute;left:8px;top:10px;width:596px;transform:scale(.68);transform-origin:top left;background:#fff;border:1px solid #dfe3ea;border-radius:12px;box-shadow:0 14px 40px rgba(15,30,60,.28);z-index:20;padding:0;overflow:hidden;display:none;font-family:Inter,"Segoe UI",Roboto,system-ui,sans-serif;color:#333e55}
+.pan.on{display:block}.pan svg{width:22px;height:22px;fill:none;stroke:#2f3d59;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pt{height:16px;background:#0e7a71}
+.ph{height:105px;display:flex;align-items:center;padding:0 28px 0 28px;border-bottom:1px solid #e4e7ee;gap:30px}
+.pav{width:70px;height:70px;border-radius:50%;background:#f0f0f2;display:grid;place-items:center;font-weight:500;font-size:22px;color:#8a5a33;flex:none}
+.ph h3{font-size:24px;font-weight:700;color:#1f2a44;letter-spacing:.2px;line-height:1.15}.ph p{font-size:18px;color:#4d576c;margin-top:5px}
+.px{margin-left:auto;cursor:pointer;display:grid;place-items:center;width:34px;height:34px}.px svg{width:22px;height:22px;stroke:#3c4a63;stroke-width:2}
+.rw{display:flex;align-items:center;gap:20px;padding:0 28px}
+.bx{width:40px;height:40px;border-radius:10px;background:#eef1f6;display:grid;place-items:center;flex:none}
+.bt{width:40px;height:40px;border-radius:10px;background:#f1f2f5;display:grid;place-items:center;flex:none;cursor:pointer}
+.bt.rt{margin-left:auto}.bt+.bt{margin-left:-12px}
+.r1{height:78px}.r1 b{color:#f26a21;font-size:17px;font-weight:700}
+.obs{margin:7px 28px 0;background:#eef1f6;border-radius:8px;height:44px;display:flex;align-items:center;gap:20px;padding:0 0 0 0;font-size:16px;color:#333e55}
+.obs .bx{background:transparent;margin-left:0}.obs b{font-weight:700}
+.fin{margin:33px 28px 0;height:38px;line-height:38px;border-radius:6px;color:#fff;text-align:center;font-weight:700;font-size:16px}
+.dt{margin-top:32px;height:40px}.dt b{font-size:16.5px;font-weight:600;color:#3a465f;display:block;line-height:1.3}.dt span{font-size:16px;color:#5c667a;display:block;line-height:1.5}
+.dt .bt svg{stroke:#2f3d59}.dt .bt.d svg{stroke:#a4acba}.dt .bt.t svg{stroke:#e88d8d}
+.cat{margin:34px 28px 0;height:45px;border:1px solid #dfe3ea;border-radius:8px;display:flex;align-items:center;gap:12px;padding:0 20px;font-size:14.5px;color:#5c667a}.cat svg{width:20px;height:20px;stroke:#6b778c}.cat b{margin-left:auto;color:#1d4ed8;font-size:17px;font-weight:600}
+.pf{margin-top:21px;height:64px;background:#edf1f7;display:flex;align-items:center;justify-content:space-between;padding:0 18px 0 38px;font-size:14px;font-weight:600;color:#3f4a5f;line-height:1.55}
+.sw{position:relative;width:143px;height:40px;flex:none}.sw select{appearance:none;-webkit-appearance:none;width:100%;height:100%;border:1px solid #9ca8be;border-radius:6px;background:#fff;font:inherit;font-size:15px;font-weight:500;color:#333e55;padding:0 28px 0 42px}
+.sw i{position:absolute;left:11px;top:11px;width:18px;height:18px;border-radius:50%;background:#5fb865}.sw svg{position:absolute;right:8px;top:9px;width:20px;height:20px;pointer-events:none}
+.ev.sel{outline:2px solid var(--txt);outline-offset:1px;z-index:9!important}
+</style></head><body>
+<div class="hdr"><div style="font-size:20px">☰</div><b style="letter-spacing:.5px">BUSINESSOS <span style="color:#4d94ff">ODONTO</span></b>
+<div class="s">🔍&nbsp; Encontre pacientes ou funções do sistema</div><div class="ic"></div><div class="ic"></div><div class="ic"></div><div class="ic" style="border-radius:50%"></div>
+<div class="usr"><div class="av">J</div><div><b>JOÃO GABRIEL SILVA REIS</b><small>Auxiliar Técnico</small></div></div></div>
+<div class="bar"><div class="bl" id="bl"><button class="btn p">Novo ▾</button><button class="btn" id="tg" title="Ocultar/mostrar sidebar">◧</button></div>
+<button class="btn">‹</button><button class="btn">Hoje</button><button class="btn">›</button><span class="per">De 4 a 10 de Outubro de 2026</span><button class="btn">⟳</button><span class="sp"></span>
+<button class="btn" id="dl" style="color:var(--blue)">⇄ Exemplo: 2 profissionais no dia</button><button class="btn" style="width:120px;justify-content:space-between">Semana ▾</button><button class="btn">🖨</button><button class="btn">⚙</button></div>
+<div class="main"><aside class="side" id="sb">
+<div style="display:flex;justify-content:space-between;font-weight:600"><span>‹</span><span>Outubro de 2026</span><span>›</span></div><div class="cal" id="cal"></div>
+<h4>Profissionais <small>Todos ⌃</small></h4><div id="pl"></div>
+<h4 style="margin-top:16px">Alertas de retorno <small>⌕ ⌃</small></h4>
+<div class="al">Carlos Alberto F.<small>20/09</small></div><div class="al">Rosiane Rocha Lopes<small>07/10</small></div><div class="al">Wilson Matozinho<small>07/10</small></div><div class="al">Cleuselina da Silva<small>05/09</small></div><div class="al">Osvaldo Vitor de M.<small>11/07</small></div><div class="al">Diogo Silva Lopes<small>11/07</small></div>
+</aside>
+<section class="agenda"><div class="dh" id="dh"></div><div class="gw"><div class="ax" id="ax"></div><div class="cols" id="cols"></div>
+<div class="pan" id="pan"></div></div></section></div>
+<script>
+const P=[{n:'Dra. Marina Oliveira',c:'#0066FF',bg:'rgba(0,102,255,.055)',cd:'#dbe8ff',tx:'#0a3a8a'},{n:'Dr. Thiago Amaral',c:'#16a34a',bg:'rgba(22,163,74,.06)',cd:'#d8f3e1',tx:'#0d5a2b'},{n:'Dr. Leonardo da Rosa',c:'#d99a00',bg:'rgba(234,179,8,.08)',cd:'#fdf0c2',tx:'#6b4a00'},{n:'Dra. Raissa Mariane',c:'#db2777',bg:'rgba(219,39,119,.055)',cd:'#fbdcea',tx:'#82174a'},{n:'Dr. Vitor Baggio',c:'#7c3aed',bg:'rgba(124,58,237,.06)',cd:'#e7dcfc',tx:'#4a1f99'}];
+const E={1:[['08:00','08:30','Beatriz Lemos','Avaliação'],['08:30','09:00','Carlos Eduardo','Limpeza'],['09:00','09:30','Ari Carvalho','Avaliação','Confirmado'],['09:30','10:00','Ana Maria Costa','Retorno'],['10:00','11:00','Solange do Carmo','Limpeza','Confirmado'],['11:00','13:00','Inês Pinheiro','Restauração','2h'],['11:30','12:00','Paulo Souza','Emergência','Urgente'],['12:00','12:30','Helena Castro','Retorno'],['13:00','13:30','Tiago Nunes','Limpeza'],['13:30','14:00','Rosangela Barbosa','Clareamento'],['14:00','14:30','Cristiane Ribeiro','Revisão'],['14:30','15:00','Fernanda Lima','Retorno'],['15:00','16:00','Michel Freitas','Extração','Confirmado'],['16:00','16:30','Guilherme Henrique','Avaliação'],['16:30','17:30','Maria Madalena','Prótese'],['17:30','18:00','David Souza','Retorno']],
+2:[['08:30','09:30','Luiz Gabriel Gomes','Ortodontia'],['10:00','10:30','João Gabriel','Manutenção'],['10:30','11:30','Noemi de Oliveira','Implante','Confirmado'],['13:00','14:30','Adroaldo Alves','Prótese','1h30'],['13:30','14:00','Rodrigo Aparecido','Avaliação'],['15:30','16:30','Jamilson da Silva','Canal'],['16:30','17:00','Maria José Pereira','Retorno']],
+3:[['08:00','09:00','Joana Viana','Limpeza'],['09:30','11:00','Jose Carlos Santos','Restauração','1h30'],['11:00','11:30','Edneia Aparecida','Revisão'],['13:00','14:00','Mathe Felipe','Facetas'],['14:30','15:30','Helois Shot','Ortodontia'],['16:00','16:30','Lucas Prado','Retorno']],
+4:[['09:00','09:30','Gessica Alves','Retorno'],['10:00','11:30','Catarina Silva','Prótese','1h30'],['14:00','15:00','Rosa Maria','Canal'],['16:00','16:30','Anny Gabriele','Avaliação']],
+5:[['08:30','09:00','Eliane Aparecida','Limpeza'],['09:00','10:00','Gesisa Ribeiro','Clareamento'],['10:00','10:30','Dorval Pereci','Retorno'],['10:30','12:00','Rodrigo dos Santos','Implante','1h30'],['11:00','11:30','Regiel de Souza','Emergência','Urgente'],['13:00','14:00','Maria de Fatima','Restauração'],['14:30','16:00','Rosilene Aparecida','Canal','1h30'],['15:00','15:30','Jean de Oliveira','Retorno'],['16:30','17:30','Nelson Gracia','Extração'],['16:45','17:30','Gabriel Alves','Avaliação']]};
+let dual=false;
+const H=40,m=t=>{const[a,b]=t.split(':');return a*60+ +b};
+const days=['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
+const REG=[],NOW=853;function cards(ev,p,L,W,di){const s=ev.map(e=>({a:m(e[0]),b:m(e[1]),e,l:0}));let h='';
+s.forEach((x,j)=>{x.l=s.slice(0,j).some(y=>y.b>x.a&&y.a<x.b&&y.l==0)?1:0;x.o=s.some(y=>y!==x&&y.b>x.a&&y.a<x.b)});
+s.forEach(x=>{const w=x.o?(x.l?36:62):100,l=x.o&&x.l?63:0;
+const id=REG.push({e:x.e,p,di})-1;h+=`<div class="ev" data-id="${id}" onclick="openP(${id})" style="top:${(x.a-480)/30*H+1}px;height:${(x.b-x.a)/30*H-2}px;left:calc(${L}% + ${l*W/100}% + 3px);width:calc(${w*W/100}% - 6px);background:${p.cd};border-color:${p.c};color:${p.tx};z-index:${x.l?2:1}"><b>${x.e[2]}${x.e[4]&&x.b-x.a>30&&!x.o?`<em>${x.e[4]}</em>`:''}</b><span>${x.e[0]}–${x.e[1]} · ${x.e[3]}</span></div>`});return h}
+function render(){let dh='',cols='';
+days.forEach((d,i)=>{let ps=[];if(i>=1&&i<=5)ps=[[P[i-1],E[i]]];
+if(dual){if(i==3)ps=[[P[2],E[3]],[P[3],E[4]]];if(i==4)ps=[]}
+const off=!ps.length,pc=ps.length;
+const pnames=off?'Sem atendimento':ps.map(x=>x[0].n).join(' · '),cnt=off?'—':ps.map(x=>x[1].length).join(' + ')+' pacientes';
+dh+=`<div><div class="st" style="${off?'background:#c9d1de':'background:linear-gradient(90deg,'+ps.map((x,k)=>`${x[0].c} ${k*100/pc}% ${(k+1)*100/pc}%`).join(',')+')'}"></div><b>${d}, ${i==3?'<span class="td">07</span>':String(4+i).padStart(2,'0')}</b><small class="pn" style="color:${off?'#8a95a8':ps[0][0].tx}">${pnames}</small><small>${cnt}</small></div>`;
+let h=`<div class="col ${off?'off':''}" style="${!off&&pc==1?'background:'+ps[0][0].bg:''}">`;
+if(pc>1)h+=ps.map((x,k)=>`<div style="position:absolute;top:0;bottom:0;left:${k*100/pc}%;width:${100/pc}%;background:${x[0].bg};${k?'border-left:1px dashed #cbd3e0':''}"></div>`).join('');
+for(let k=0;k<=20;k++)h+=`<div class="ln ${k%2?'':'h'}" style="top:${k*H}px"></div>`;
+ps.forEach((x,k)=>h+=cards(x[1],x[0],k*100/pc,100/pc,i));
+if(i==3)h+=`<div class="now" style="top:${(853-480)/30*H}px"></div>`;
+cols+=h+'</div>'});
+document.getElementById('dh').innerHTML=dh;document.getElementById('cols').innerHTML=cols;
+document.getElementById('dl').textContent=dual?'↩ Voltar à visão padrão':'⇄ Exemplo: 2 profissionais no dia'}
+render();
+document.getElementById('dl').onclick=()=>{dual=!dual;render()};
+let ax='';for(let k=0;k<=20;k++){const t=480+k*30;ax+=`<span style="top:${k*H}px">${String(t/60|0).padStart(2,'0')}:${t%60?'30':'00'}</span>`}
+ax+=`<div class="nl" style="top:${(853-480)/30*H}px">14:13</div>`;document.getElementById('ax').innerHTML=ax;
+let c=['dom','seg','ter','qua','qui','sex','sab'].map(x=>`<i>${x}</i>`).join('');
+for(let d=27;d<=30;d++)c+=`<span class="o">${d}</span>`;
+for(let d=1;d<=31;d++){const w=d>=4&&d<=10;c+=`<span class="${d==7?'t':w?'w':''}">${d}</span>`}
+document.getElementById('cal').innerHTML=c;
+document.getElementById('pl').innerHTML=P.map(p=>`<div class="pr"><div class="cb" style="background:${p.c}">✓</div>${p.n}</div>`).join('');
+document.getElementById('tg').onclick=()=>{document.getElementById('sb').classList.toggle('h');document.getElementById('bl').classList.toggle('h')};
+
+const MES=['Seg','Ter','Qua','Qui','Sex'];
+function hash(t){let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))>>>0;return h}
+const IC={usr:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M6.2 18.5c1.2-2 3.2-3 5.8-3s4.6 1 5.8 3"/></svg>',
+wa:'<svg viewBox="0 0 24 24"><path d="M3 21l1.6-4.6A9 9 0 1 1 8 19.6L3 21z"/><path d="M9 9.5c.5 2.5 3 5 5.5 5.5l1.2-1.2-2-1-1 .8c-.9-.4-2-1.5-2.4-2.4l.8-1-1-2L9 9.5z"/></svg>',
+clip:'<svg viewBox="0 0 24 24"><path d="M9 4H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h4"/><path d="M15 4h2a2 2 0 0 1 2 2v3"/><rect x="9" y="2.5" width="6" height="3.5" rx="1"/><path d="M17 13v7M13.5 16.5h7"/></svg>',
+dol:'<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 7v10M14.5 9.5c0-1-1.1-1.5-2.5-1.5s-2.5.6-2.5 1.7c0 2.4 5 1.1 5 3.6 0 1.1-1.1 1.7-2.5 1.7s-2.5-.6-2.5-1.5"/></svg>',
+chat:'<svg viewBox="0 0 24 24"><path d="M4 4h16v12h-9l-4 4v-4H4z"/><path d="M12 7v6M9 10h6"/></svg>',
+cal:'<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/><text x="12" y="18" text-anchor="middle" font-size="7" font-weight="700" fill="#2f3d59" stroke="none">8</text></svg>',
+ed:'<svg viewBox="0 0 24 24"><path d="M13 5H7a3 3 0 0 0-3 3v9a3 3 0 0 0 3 3h9a3 3 0 0 0 3-3v-6"/><path d="M17.5 3.5l3 3L12 15l-4 1 1-4 8.5-8.5z"/></svg>',
+xs:'<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9l6 6M15 9l-6 6"/></svg>',
+tr:'<svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v6M14 11v6"/></svg>',
+tag:'<svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8L3 12z"/><circle cx="7.5" cy="8.5" r="1.2"/></svg>',
+x:'<svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg>',
+dn:'<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>'};
+const DOT={Agendado:'#4d94ff',Confirmado:'#0e9f8e',osatend:'#f59e0b','Em atendimento':'#f59e0b',Atendido:'#5fb865',Faltou:'#e5484d'};
+function openP(id){const {e,p,di}=REG[id],full=e[2]=='Inês Pinheiro';
+const nm=full?'INES PINHEIRO DE SOUZA':e[2].toUpperCase(),ini=full?'IP':nm.split(' ').filter(w=>w.length>2).slice(0,2).map(w=>w[0]).join('');
+const hh=hash(e[2]),ph=full?'+55 (43) 99671-2846':`+55 (43) 9${String(hh%90000+10000)}-${String(hh%9000+1000)}`;
+const ok=full||hh%3!=0,obs=full?'Dar uma olhada':(hh%2?'Sem observações':'Preferência por WhatsApp');
+const a=m(e[0]),b=m(e[1]);let st=di<3||(di==3&&b<=NOW)?'Atendido':(di==3&&a<=NOW?'Em atendimento':(hh%2?'Confirmado':'Agendado'));
+const dayn=String(4+di).padStart(2,'0');
+document.querySelectorAll('.ev.sel').forEach(x=>x.classList.remove('sel'));
+const el=document.querySelector(`.ev[data-id="${id}"]`);if(el)el.classList.add('sel');
+const P_=document.getElementById('pan');
+P_.innerHTML=`<div class="pt"></div>
+<div class="ph"><div class="pav">${ini}</div><div><h3>${nm}</h3><p>${ph}</p></div><span class="px" onclick="closeP()">${IC.x}</span></div>
+<div class="rw r1"><div class="bx">${IC.usr}</div><b>Prontuário</b><div class="bt rt">${IC.wa}</div><div class="bt">${IC.clip}</div><div class="bt">${IC.dol}</div></div>
+<div class="obs rw"><div class="bx">${IC.chat}</div><span><b>Observações:</b> ${obs}</span></div>
+<div class="fin" style="background:${ok?'#137a3a':'#c27a00'}">${ok?'Financeiro OK':'Financeiro pendente'}</div>
+<div class="rw dt"><div class="bx">${IC.cal}</div><div><b>${MES[di-1]}, ${dayn} de Outubro | ${e[0]} – ${e[1]}</b><span>${p.n.toUpperCase()}</span></div><div class="bt rt">${IC.ed}</div><div class="bt d">${IC.xs}</div><div class="bt t">${IC.tr}</div></div>
+<div class="cat">${IC.tag}<span>Categoria &amp; Marcadores</span><b>Adicionar</b></div>
+<div class="pf"><span>Agendado por <b style="font-weight:700">JOÃO GABRIEL SILVA REIS</b> em<br>02/10/2026 às 09:51</span><div class="sw"><i style="background:${DOT[st]}"></i><select onchange="this.previousElementSibling.style.background=DOT[this.value]">${['Agendado','Confirmado','Em atendimento','Atendido','Faltou'].map(o=>`<option ${o==st?'selected':''}>${o}</option>`).join('')}</select>${IC.dn}</div></div>`;
+P_.classList.add('on');
+if(el){const g=document.querySelector('.gw'),gr=g.getBoundingClientRect(),r=el.getBoundingClientRect(),S=.68,W=596*S,Hh=557*S;
+let l=r.right-gr.left+g.scrollLeft+10;if(l+W>g.scrollLeft+gr.width-8)l=r.left-gr.left+g.scrollLeft-W-10;l=Math.max(l,g.scrollLeft+8);
+let t=r.top-gr.top+g.scrollTop;t=Math.min(t,g.scrollTop+gr.height-Hh-8);t=Math.max(t,g.scrollTop+8);
+P_.style.left=l+'px';P_.style.top=t+'px'}}
+function closeP(){document.getElementById('pan').classList.remove('on');document.querySelectorAll('.ev.sel').forEach(x=>x.classList.remove('sel'))}
+openP(REG.findIndex(r=>r.e[2]=='Inês Pinheiro'));
+</script></body></html>

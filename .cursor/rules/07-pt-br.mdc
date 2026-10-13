@@ -1,0 +1,12 @@
+---
+description: Idioma pt-BR em toda a interface, docs e mensagens
+alwaysApply: true
+---
+
+# pt-BR
+
+- Toda string visível ao usuário em português do Brasil, com acentuação correta e os textos **exatos** da referência (`docs/referencia/prompt-codex-visual-completo.md`).
+- Formatação pt-BR: datas `dd/mm/aaaa`, hora `HH:mm`, moeda `R$ 1.234,56`, pluralização correta ("1 registro" / "11 Registros" quando a referência assim mostrar).
+- Mensagens de erro, validação (Zod `errorMap`), toasts, `aria-label` e estados vazios em pt-BR.
+- Documentação em `docs/` e mensagens de commit em pt-BR. Identificadores de código (variáveis, funções, tabelas) permanecem em inglês.
+- Comentários no código só quando explicam um "porquê" não óbvio; em pt-BR.

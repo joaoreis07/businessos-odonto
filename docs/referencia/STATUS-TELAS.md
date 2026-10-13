@@ -1,0 +1,47 @@
+# Status visual — referência × implementação
+
+**Viewport alvo:** 1917×1030
+**Última revisão:** 12/10/2026 — Etapa 0 (diagnóstico e congelamento). Nenhuma tela foi declarada "Idêntica" ainda: só se declara com screenshot comparado à referência.
+
+Legenda: **Idêntica** (com prova) · **Divergente** (motivo) · **Congelada** (agenda; referência = visual atual) · **N/A**
+
+| Referência | PNG | Rota demonstração | Rota app | Status | Motivo / próximo passo |
+|------------|-----|-------------------|----------|--------|-------------------------|
+| S01 Home | tela_1 | `/demonstracao` | `/app` | Divergente | Demo com tokens/header/cards no cromo laranja; falta medir pixel a pixel e portar para `/app` (Etapa 1) |
+| S02 Agenda semana | tela_3/4 | `/demonstracao/agenda` | `/app/agenda` | **Congelada** | Baselines em `tests/visual/__snapshots__/agenda-freeze.spec.ts/`. `/app/agenda` não verificado (DB desligado) |
+| S03 Config agenda | tela_5 | `/demonstracao/agenda` | `/app/agenda` | Congelada (visual) / Divergente (função) | Popover tem 4 opções; faltam 5 + persistência (Etapa 6) |
+| S04 Agenda dia | tela_2 | `/demonstracao/agenda` (Dia) | `/app/agenda` | **Congelada** | Baseline `agenda-dia.png`. `/app/agenda` não tem visão Dia por profissional (Etapa 6) |
+| S05 Cabeçalho paciente | tela_6 | `/demonstracao/pacientes/[id]` | `/app/patients/[id]` | Divergente | Abas/nomes/ícones ≠ spec (Etapa 2) |
+| S06 Visão geral | tela_6/7 | aba Visão Geral | `overview` | Divergente | Layout 3 colunas + SVGs vazios (Etapa 2) |
+| S07 Modal paciente | tela_8 | modal | `PatientFormDialog` | Divergente | Formulário ≠ Material spec (Etapa 2) |
+| S08 Orçamentos | tela_9 | aba | `budgets` | Divergente | Tabela cartões (Etapa 3) |
+| S09 Modal orçamento | tela_10/11 | modal | `budget-editor-screen` | Divergente | Layout full-screen (Etapa 3) |
+| S10 Financeiro | tela_12 | aba | `financial` | Divergente | Tabela escura + steps (Etapa 4) |
+| S11 Menu financeiro | tela_13 | contexto | idem | Divergente | Menu ⋮ (Etapa 4) |
+| S12 Parcelas | tela_14 | modal | idem | Divergente | Modal largo (Etapa 4) |
+| S13 Confirmar recebimento | tela_15 | modal | idem | Divergente | Etapa 4 |
+| S14 Editar parcela | tela_16 | modal | idem | Divergente | Etapa 4 |
+| S15 Plano/Ficha | tela_18 | aba | `treatment-plan` | Divergente | Acordeões (Etapa 5) |
+| S16 Fotos | tela_17 | aba | **ausente** | Divergente | Aba inexistente (Etapa 5) |
+| S17 Fichas esp. | tela_19/20 | aba + modal | **ausente** | Divergente | Aba/modal inexistentes (Etapa 5) |
+| S18 Odontograma | tela_21 | aba | `odontogram` | Divergente | Visual/legenda (Etapa 5) |
+| S19 Anamnese | tela_22/23 | aba + modal | `anamnesis` | Divergente | Empty + modal (Etapa 5) |
+| S20 Documentos | tela_24 | aba | `documents` | Divergente | Paginação (Etapa 5) |
+| S21 Recibos | tela_25 | aba | `receipts` | Divergente | Empty state (Etapa 5) |
+| S22 Agendamentos | tela_26 | aba | `appointments` | Divergente | Tabela histórico (Etapa 5) |
+| S23 Exames | — | aba | `exams` | Divergente | Padrão empty, sem PNG (Etapa 5) |
+
+## Verificação automatizada
+
+- `pnpm test:visual:agenda` — regressão visual da agenda congelada (4 screenshots + asserção de cores do cromo).
+- `pnpm test:crawler` — status/console/hydration/links em rotas públicas e demo.
+- `pnpm test:visual` — tudo acima + captura S01.
+- Pré-requisito: servidor em `http://127.0.0.1:3000` (`cmd /c "npm run dev"`; para CI preferir `next build && next start`).
+- Comparação pixel-a-pixel com `docs/referencia/telas/*.png` (pixelmatch) entra na Etapa 1, quando a primeira tela candidata a "Idêntica" existir.
+
+## Como rodar demo
+
+```bash
+cmd /c "npm run dev"
+# http://localhost:3000/demonstracao
+```

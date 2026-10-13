@@ -1,0 +1,12 @@
+---
+description: Dinheiro em centavos/Decimal; datas em UTC exibidas em America/Sao_Paulo
+alwaysApply: true
+---
+
+# Dinheiro e datas
+
+- Valores monetários: inteiros em **centavos** (`amountCents: Int`) ou `Decimal(12,2)` no Prisma. Nunca `Float`/`number` com casas decimais para dinheiro. Nunca some em ponto flutuante.
+- Formatação só na borda da UI com `Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" })` (helpers em `src/shared/lib/`). Parcelas: distribua o resto de centavos na última (ou primeira) parcela de forma determinística e testada.
+- Datas/horas persistidas em **UTC** (`DateTime` no Prisma, `Date` em JS). Exibição e inputs sempre convertidos para `America/Sao_Paulo`; nunca use o fuso do servidor implicitamente.
+- Datas sem hora (nascimento, vencimento) tratadas como data civil (`YYYY-MM-DD`), sem deslocar por fuso.
+- Toda regra de cálculo (juros, desconto, parcelamento, saldo) tem teste unitário (vitest) com casos de arredondamento.
