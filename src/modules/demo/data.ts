@@ -1,13 +1,33 @@
 import type { AppointmentStatus, ToothSurface } from "@prisma/client";
 import { ALL_FDI_TEETH, CONDITION_CATALOG, type ConditionCode } from "@/modules/odontogram/utils/fdi-notation";
 import type { OdontogramToothDTO, ToothConditionDTO, OdontogramProcedureDTO } from "@/modules/odontogram/dto/odontogram.dto";
+import {
+  DEMO_AGENDA_DAYS,
+  DEMO_ALERTS,
+  DEMO_APPOINTMENTS,
+  DEMO_BUDGETS,
+  DEMO_DOCUMENTS,
+  DEMO_EXAMS,
+  DEMO_FINANCE,
+  DEMO_HISTORY,
+  DEMO_INSTALLMENTS,
+  DEMO_KPIS,
+  DEMO_MONTHLY_SERIES,
+  DEMO_NOTES,
+  DEMO_PATIENTS,
+  DEMO_RECEIPTS,
+  DEMO_TOP_PROCEDURES,
+  DEMO_TREATMENTS,
+  DEMO_WEEK_COUNTS,
+  SEEDED_PATIENT_IDS,
+} from "./clinic-seed";
 
 /** Clínica fictícia — não corresponde a nenhum tenant real. */
 export const DEMO_CLINIC = {
   name: "Clínica Demo Odonto",
-  userName: "Dra. Marina Oliveira",
-  userInitials: "MO",
-  roleLabel: "Administrador",
+  userName: "JOÃO GABRIEL SILVA REIS",
+  userInitials: "J",
+  roleLabel: "Auxiliar Técnico",
   planLabel: "Grátis",
   city: "São Paulo — dados demonstrativos",
 } as const;
@@ -31,76 +51,33 @@ export type DemoPatient = {
   observations: string;
 };
 
-export const DEMO_PATIENTS: DemoPatient[] = [
-  {
-    id: "carlos-mendes",
-    name: "Carlos Mendes",
-    preferredName: "Carlos",
-    gender: "MALE",
-    birthDate: "14/06/1984",
-    phone: "(00) 00000-0101",
-    email: "carlos.mendes@exemplo.demo",
-    lastVisit: "02/09/2026",
-    status: "ACTIVE",
-    profession: "Designer (demonstração)",
-    insurance: "Não possui",
-    maritalStatus: "MARRIED",
-    allergies: "Nenhuma conhecida (demonstração)",
-    observations: "Paciente fictício para demonstração da ficha.",
-  },
-  {
-    id: "fernanda-souza",
-    name: "Fernanda Souza",
-    preferredName: "Fernanda",
-    gender: "FEMALE",
-    birthDate: "22/11/1991",
-    phone: "(00) 00000-0102",
-    email: "fernanda.souza@exemplo.demo",
-    lastVisit: "28/08/2026",
-    status: "ACTIVE",
-    profession: "Professora (demonstração)",
-    insurance: "Não possui",
-    maritalStatus: "SINGLE",
-    allergies: "Nenhuma conhecida (demonstração)",
-    observations: "Paciente fictícia para demonstração da ficha.",
-  },
-  {
-    id: "helena-duarte",
-    name: "Helena Duarte",
-    preferredName: "Helena",
-    gender: "FEMALE",
-    birthDate: "03/04/1976",
-    phone: "(00) 00000-0103",
-    email: "helena.duarte@exemplo.demo",
-    lastVisit: "19/08/2026",
-    status: "ACTIVE",
-    profession: "Contadora (demonstração)",
-    insurance: "Não possui",
-    maritalStatus: "MARRIED",
-    allergies: "Nenhuma conhecida (demonstração)",
-    observations: "Paciente fictícia para demonstração da ficha.",
-  },
-  {
-    id: "beatriz-nogueira",
-    name: "Beatriz Nogueira",
-    preferredName: "Beatriz",
-    gender: "FEMALE",
-    birthDate: "09/01/1998",
-    phone: "(00) 00000-0104",
-    email: "beatriz.nogueira@exemplo.demo",
-    lastVisit: "11/04/2026",
-    status: "INACTIVE",
-    profession: "Estudante (demonstração)",
-    insurance: "Não possui",
-    maritalStatus: "SINGLE",
-    allergies: "Nenhuma conhecida (demonstração)",
-    observations: "Paciente fictícia inativa — apenas demonstração.",
-  },
-];
+export {
+  DEMO_AGENDA_DAYS,
+  DEMO_ALERTS,
+  DEMO_APPOINTMENTS,
+  DEMO_BUDGETS,
+  DEMO_DOCUMENTS,
+  DEMO_EXAMS,
+  DEMO_FINANCE,
+  DEMO_HISTORY,
+  DEMO_INSTALLMENTS,
+  DEMO_KPIS,
+  DEMO_MONTHLY_SERIES,
+  DEMO_NOTES,
+  DEMO_PATIENTS,
+  DEMO_RECEIPTS,
+  DEMO_TOP_PROCEDURES,
+  DEMO_TREATMENTS,
+  DEMO_WEEK_COUNTS,
+  SEEDED_PATIENT_IDS,
+};
 
 export const DEMO_PROFESSIONALS = [
-  { id: "marina", name: "Dra. Marina Oliveira", color: "var(--chart-1)" },
-  { id: "thiago", name: "Dr. Thiago Amaral", color: "var(--chart-2)" },
+  { id: "marina", name: "Dra. Marina Oliveira", color: "#0066FF" },
+  { id: "thiago", name: "Dr. Thiago Amaral", color: "#16a34a" },
+  { id: "leonardo", name: "Dr. Leonardo da Rosa", color: "#d99a00" },
+  { id: "raissa", name: "Dra. Raissa Mariane", color: "#db2777" },
+  { id: "vitor", name: "Dr. Vitor Baggio", color: "#7c3aed" },
 ] as const;
 
 export type DemoAppointment = {
@@ -109,6 +86,7 @@ export type DemoAppointment = {
   patientName: string;
   time: string;
   procedure: string;
+  notes?: string;
   professionalId: (typeof DEMO_PROFESSIONALS)[number]["id"];
   professionalName: string;
   status: AppointmentStatus;
@@ -116,109 +94,11 @@ export type DemoAppointment = {
   start: number;
   span: number;
   weekOffset: number;
+  endTime?: string;
+  chipLabel?: string;
+  patientPhone?: string;
+  financialOk?: boolean;
 };
-
-/** Grade demonstrativa da semana 14–18/09/2026. `day` 1–5 = seg–sex. */
-export const DEMO_APPOINTMENTS: DemoAppointment[] = [
-  {
-    id: "apt-1",
-    patientId: "carlos-mendes",
-    patientName: "Carlos Mendes",
-    time: "09:00",
-    procedure: "Restauração",
-    professionalId: "marina",
-    professionalName: "Dra. Marina Oliveira",
-    status: "CONFIRMED",
-    day: 1,
-    start: 3,
-    span: 2,
-    weekOffset: 0,
-  },
-  {
-    id: "apt-2",
-    patientId: "fernanda-souza",
-    patientName: "Fernanda Souza",
-    time: "10:30",
-    procedure: "Avaliação",
-    professionalId: "thiago",
-    professionalName: "Dr. Thiago Amaral",
-    status: "SCHEDULED",
-    day: 1,
-    start: 6,
-    span: 2,
-    weekOffset: 0,
-  },
-  {
-    id: "apt-3",
-    patientId: "helena-duarte",
-    patientName: "Helena Duarte",
-    time: "14:00",
-    procedure: "Canal",
-    professionalId: "marina",
-    professionalName: "Dra. Marina Oliveira",
-    status: "WAITING",
-    day: 1,
-    start: 13,
-    span: 3,
-    weekOffset: 0,
-  },
-  {
-    id: "apt-4",
-    patientId: "carlos-mendes",
-    patientName: "Carlos Mendes",
-    time: "08:30",
-    procedure: "Profilaxia",
-    professionalId: "thiago",
-    professionalName: "Dr. Thiago Amaral",
-    status: "COMPLETED",
-    day: 2,
-    start: 2,
-    span: 2,
-    weekOffset: 0,
-  },
-  {
-    id: "apt-5",
-    patientId: "fernanda-souza",
-    patientName: "Fernanda Souza",
-    time: "11:00",
-    procedure: "Clareamento",
-    professionalId: "marina",
-    professionalName: "Dra. Marina Oliveira",
-    status: "CONFIRMED",
-    day: 3,
-    start: 7,
-    span: 2,
-    weekOffset: 0,
-  },
-  {
-    id: "apt-6",
-    patientId: "helena-duarte",
-    patientName: "Helena Duarte",
-    time: "09:00",
-    procedure: "Retorno",
-    professionalId: "marina",
-    professionalName: "Dra. Marina Oliveira",
-    status: "SCHEDULED",
-    day: 4,
-    start: 3,
-    span: 2,
-    weekOffset: 0,
-  },
-  {
-    id: "apt-7",
-    patientId: "beatriz-nogueira",
-    patientName: "Beatriz Nogueira",
-    time: "10:30",
-    procedure: "Ortodontia",
-    professionalId: "thiago",
-    professionalName: "Dr. Thiago Amaral",
-    status: "CANCELED",
-    day: 5,
-    start: 6,
-    span: 2,
-    weekOffset: 0,
-  },
-];
 
 export const DEMO_AGENDA_SLOTS = [
   "08:00",
@@ -240,60 +120,13 @@ export const DEMO_AGENDA_SLOTS = [
   "16:00",
   "16:30",
   "17:00",
-] as const;
-
-export const DEMO_AGENDA_DAYS = [
-  { label: "seg, 14/09", count: 3 },
-  { label: "ter, 15/09", count: 1 },
-  { label: "qua, 16/09", count: 1 },
-  { label: "qui, 17/09", count: 1 },
-  { label: "sex, 18/09", count: 1 },
+  "17:30",
+  "18:00",
+  "18:30",
+  "19:00",
 ] as const;
 
 export const DEMO_TODAY_LABEL = "14 de setembro de 2026";
-
-export const DEMO_KPIS = {
-  patients: DEMO_PATIENTS.length,
-  patientsThisMonth: 1,
-  appointmentsToday: 3,
-  openBudgets: 2,
-  monthlyReceived: 38420,
-  patientsInactive: 1,
-  birthdaysThisMonth: 1,
-};
-
-export const DEMO_MONTHLY_SERIES = [
-  { month: "abr", received: 26200 },
-  { month: "mai", received: 31100 },
-  { month: "jun", received: 29400 },
-  { month: "jul", received: 34100 },
-  { month: "ago", received: 35600 },
-  { month: "set", received: 38420 },
-];
-
-export const DEMO_TOP_PROCEDURES = [
-  { name: "Restauração em resina", count: 18 },
-  { name: "Profilaxia", count: 14 },
-  { name: "Tratamento endodôntico", count: 9 },
-  { name: "Clareamento", count: 6 },
-];
-
-export const DEMO_WEEK_COUNTS = [
-  { label: "Seg", date: 14, count: 3 },
-  { label: "Ter", date: 15, count: 1 },
-  { label: "Qua", date: 16, count: 1 },
-  { label: "Qui", date: 17, count: 1 },
-  { label: "Sex", date: 18, count: 1 },
-  { label: "Sáb", date: 19, count: 0 },
-  { label: "Dom", date: 20, count: 0 },
-];
-
-export const DEMO_FINANCE = {
-  total: 96340,
-  received: 58120,
-  open: 31480,
-  overdue: 6740,
-};
 
 export type DemoBudgetStatus =
   | "DRAFT"
@@ -315,63 +148,6 @@ export type DemoBudget = {
   items: { procedure: string; teeth: string; value: number }[];
 };
 
-export const DEMO_BUDGETS: DemoBudget[] = [
-  {
-    id: "orc-0142",
-    code: "ORC-0142",
-    patientId: "carlos-mendes",
-    patientName: "Carlos Mendes",
-    date: "12/09/2026",
-    value: 4280,
-    status: "APPROVED",
-    title: "Reabilitação",
-    items: [
-      { procedure: "Restauração em resina", teeth: "16 (OD)", value: 680 },
-      { procedure: "Tratamento endodôntico", teeth: "26 (OM)", value: 1450 },
-      { procedure: "Coroa metalocerâmica", teeth: "36 (OL)", value: 2150 },
-    ],
-  },
-  {
-    id: "orc-0141",
-    code: "ORC-0141",
-    patientId: "fernanda-souza",
-    patientName: "Fernanda Souza",
-    date: "10/09/2026",
-    value: 1950,
-    status: "SENT",
-    title: "Avaliação e clareamento",
-    items: [
-      { procedure: "Avaliação", teeth: "—", value: 250 },
-      { procedure: "Clareamento", teeth: "11–21", value: 1700 },
-    ],
-  },
-  {
-    id: "orc-0140",
-    code: "ORC-0140",
-    patientId: "helena-duarte",
-    patientName: "Helena Duarte",
-    date: "08/09/2026",
-    value: 7640,
-    status: "PARTIALLY_APPROVED",
-    title: "Endodontia",
-    items: [
-      { procedure: "Tratamento endodôntico", teeth: "46 (O)", value: 1450 },
-      { procedure: "Coroa metalocerâmica", teeth: "46 (OL)", value: 2150 },
-    ],
-  },
-  {
-    id: "orc-0139",
-    code: "ORC-0139",
-    patientId: "beatriz-nogueira",
-    patientName: "Beatriz Nogueira",
-    date: "05/09/2026",
-    value: 880,
-    status: "DRAFT",
-    title: "Profilaxia",
-    items: [{ procedure: "Profilaxia", teeth: "—", value: 880 }],
-  },
-];
-
 export type DemoInstallmentStatus = "PAID" | "OPEN" | "OVERDUE";
 
 export type DemoInstallment = {
@@ -385,53 +161,6 @@ export type DemoInstallment = {
   method: "PIX" | "CARD_CREDIT" | "BOLETO" | "CARD_DEBIT" | null;
   status: DemoInstallmentStatus;
 };
-
-export const DEMO_INSTALLMENTS: DemoInstallment[] = [
-  {
-    id: "ins-1",
-    patientId: "carlos-mendes",
-    patientName: "Carlos Mendes",
-    description: "ORC-0142 · Reabilitação",
-    part: "2/6",
-    due: "20/09/2026",
-    value: 713,
-    method: "PIX",
-    status: "PAID",
-  },
-  {
-    id: "ins-2",
-    patientId: "fernanda-souza",
-    patientName: "Fernanda Souza",
-    description: "ORC-0141 · Avaliação",
-    part: "1/3",
-    due: "25/09/2026",
-    value: 650,
-    method: "CARD_CREDIT",
-    status: "OPEN",
-  },
-  {
-    id: "ins-3",
-    patientId: "helena-duarte",
-    patientName: "Helena Duarte",
-    description: "ORC-0140 · Endodontia",
-    part: "3/8",
-    due: "02/09/2026",
-    value: 955,
-    method: "BOLETO",
-    status: "OVERDUE",
-  },
-  {
-    id: "ins-4",
-    patientId: "beatriz-nogueira",
-    patientName: "Beatriz Nogueira",
-    description: "ORC-0139 · Profilaxia",
-    part: "1/1",
-    due: "28/09/2026",
-    value: 880,
-    method: "CARD_DEBIT",
-    status: "OPEN",
-  },
-];
 
 export type DemoTreatmentItemStatus = "PLANNED" | "SCHEDULED" | "IN_PROGRESS" | "COMPLETED";
 
@@ -447,54 +176,6 @@ export type DemoTreatment = {
   items: { procedure: string; teeth: string; status: DemoTreatmentItemStatus }[];
 };
 
-export const DEMO_TREATMENTS: DemoTreatment[] = [
-  {
-    id: "plan-carlos",
-    patientId: "carlos-mendes",
-    patientName: "Carlos Mendes",
-    professionalName: "Dra. Marina Oliveira",
-    name: "Reabilitação oral",
-    status: "ACTIVE",
-    done: 3,
-    total: 6,
-    items: [
-      { procedure: "Restauração em resina", teeth: "16 (OD)", status: "COMPLETED" },
-      { procedure: "Tratamento endodôntico", teeth: "26 (OM)", status: "IN_PROGRESS" },
-      { procedure: "Coroa metalocerâmica", teeth: "36 (OL)", status: "SCHEDULED" },
-      { procedure: "Profilaxia", teeth: "46 (O)", status: "PLANNED" },
-    ],
-  },
-  {
-    id: "plan-fernanda",
-    patientId: "fernanda-souza",
-    patientName: "Fernanda Souza",
-    professionalName: "Dr. Thiago Amaral",
-    name: "Clareamento e avaliação",
-    status: "ACTIVE",
-    done: 1,
-    total: 2,
-    items: [
-      { procedure: "Avaliação", teeth: "—", status: "COMPLETED" },
-      { procedure: "Clareamento", teeth: "11–21", status: "PLANNED" },
-    ],
-  },
-];
-
-export const DEMO_ALERTS = [
-  {
-    id: "alert-1",
-    title: "Consulta na espera",
-    description: "Helena Duarte · Canal · 14:00",
-    href: "/demonstracao/agenda",
-  },
-  {
-    id: "alert-2",
-    title: "Parcela atrasada",
-    description: "Helena Duarte · ORC-0140",
-    href: "/demonstracao/financeiro",
-  },
-];
-
 export type DemoNote = {
   id: string;
   patientId: string;
@@ -502,16 +183,6 @@ export type DemoNote = {
   author: string;
   body: string;
 };
-
-export const DEMO_NOTES: DemoNote[] = [
-  {
-    id: "note-1",
-    patientId: "carlos-mendes",
-    at: "02/09/2026 · 10:12",
-    author: "Dra. Marina Oliveira",
-    body: "Anotação demonstrativa: retorno para avaliação da restauração no dente 16.",
-  },
-];
 
 export type DemoHistoryItem = {
   id: string;
@@ -521,12 +192,6 @@ export type DemoHistoryItem = {
   detail: string;
 };
 
-export const DEMO_HISTORY: DemoHistoryItem[] = [
-  { id: "h1", patientId: "carlos-mendes", at: "12/09/2026", title: "Orçamento criado", detail: "ORC-0142 · Reabilitação" },
-  { id: "h2", patientId: "carlos-mendes", at: "02/09/2026", title: "Consulta finalizada", detail: "Restauração · Dra. Marina Oliveira" },
-  { id: "h3", patientId: "carlos-mendes", at: "15/08/2026", title: "Plano de tratamento", detail: "Reabilitação oral" },
-];
-
 export type DemoFileItem = {
   id: string;
   patientId: string;
@@ -534,33 +199,6 @@ export type DemoFileItem = {
   at: string;
   body: string;
 };
-
-export const DEMO_DOCUMENTS: DemoFileItem[] = [
-  {
-    id: "doc-1",
-    patientId: "carlos-mendes",
-    name: "Termo de consentimento (demonstração).pdf",
-    at: "02/09/2026",
-    body: "Termo de consentimento informado — documento fictício da Clínica Demo Odonto para Carlos Mendes.",
-  },
-  {
-    id: "doc-2",
-    patientId: "carlos-mendes",
-    name: "Pedido de exame (demonstração).pdf",
-    at: "15/08/2026",
-    body: "Pedido de radiografia periapical do dente 16 — documento fictício para demonstração.",
-  },
-];
-
-export const DEMO_EXAMS: DemoFileItem[] = [
-  {
-    id: "ex-1",
-    patientId: "carlos-mendes",
-    name: "Radiografia periapical 16 (demonstração)",
-    at: "15/08/2026",
-    body: "Imagem demonstrativa. Neste ambiente o exame abre como pré-visualização textual, sem arquivo real.",
-  },
-];
 
 export type DemoReceipt = {
   id: string;
@@ -570,17 +208,6 @@ export type DemoReceipt = {
   value: number;
   at: string;
 };
-
-export const DEMO_RECEIPTS: DemoReceipt[] = [
-  {
-    id: "rec-1",
-    patientId: "carlos-mendes",
-    number: "REC-0108",
-    patientName: "Carlos Mendes",
-    value: 713,
-    at: "20/09/2026",
-  },
-];
 
 export type DemoAnamnesis = {
   allergies: string;
@@ -745,7 +372,6 @@ export function getDemoPatient(id: string) {
 }
 
 export const DEMO_TODAY = "17/09/2026";
-export const SEEDED_PATIENT_IDS = DEMO_PATIENTS.map((patient) => patient.id);
 
 export function demoStamp() {
   return `${DEMO_TODAY} · 14:32`;

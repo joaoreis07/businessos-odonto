@@ -1,44 +1,60 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  /* Brand — azul vivo sobre base marinho */
-  --brand: #0066ff;
-  --brand-foreground: #ffffff;
-  --brand-50: rgba(0, 102, 255, 0.12);
-  --brand-100: rgba(0, 102, 255, 0.18);
-  --brand-200: rgba(0, 102, 255, 0.32);
-  --brand-500: #3b82f6;
-  --brand-600: #0066ff;
-  --brand-700: #0052cc;
-  --brand-800: #003d99;
+  /* Referência visual oficial — laranja primário + header cinza-chumbo */
+  --primary: #f26a21;
+  --primary-hover: #e05a12;
+  --primary-tint: #fde9dd;
+  --primary-foreground: #ffffff;
 
-  --navy: #05080f;
-  --navy-600: #0b121e;
-  --navy-400: #14304f;
+  --header: #1f242c;
+  --header-search: #1a1512;
+
+  --info-blue: #129be5;
+  --info-blue-dark: #1976d2;
+  --table-dark: #22262e;
+  --step-blue: #1aaef5;
+  --warn-chip: #f9c100;
+  --page-warm: #f6f6f4;
+  --home-bg: #efefef;
+  --card-border-warm: #eceae6;
+
+  /* Brand aliases (compatibilidade com classes existentes) */
+  --brand: var(--primary);
+  --brand-foreground: #ffffff;
+  --brand-50: #fff4ed;
+  --brand-100: var(--primary-tint);
+  --brand-200: #fcd9c4;
+  --brand-500: #f4843f;
+  --brand-600: var(--primary);
+  --brand-700: var(--primary-hover);
+  --brand-800: #c44a0f;
+
+  --navy: var(--header);
+  --navy-600: #181c22;
+  --navy-400: #3a4049;
 
   --font-size: 16px;
-  --app-header-height: calc(3.5rem + env(safe-area-inset-top, 0px));
-  --background: #05080f;
-  --foreground: #f8fbff;
-  --card: #0b121e;
-  --card-foreground: #f8fbff;
-  --popover: #0d1728;
-  --popover-foreground: #f8fbff;
-  --primary: #0066ff;
-  --primary-foreground: #ffffff;
-  --secondary: #0c213a;
-  --secondary-foreground: #d9e8ff;
-  --muted: #0a1a2d;
-  --muted-foreground: #94a3b8;
-  --accent: #0c3263;
-  --accent-foreground: #ecf4ff;
-  --destructive: #ef4444;
+  --app-header-height: calc(64px + env(safe-area-inset-top, 0px));
+  --background: #f5f5f4;
+  --foreground: #111111;
+  --card: #ffffff;
+  --card-foreground: #111111;
+  --popover: #ffffff;
+  --popover-foreground: #111111;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #1f2937;
+  --muted: #ececea;
+  --muted-foreground: #6b6b6b;
+  --accent: var(--primary-tint);
+  --accent-foreground: #7a3410;
+  --destructive: #d32f2f;
   --destructive-foreground: #ffffff;
-  --border: #1a2d45;
-  --border-strong: #2a4466;
-  --input: #14304f;
-  --input-background: #071525;
-  --switch-background: #1a3657;
+  --border: #eceae6;
+  --border-strong: #d8d6d2;
+  --input: #cbd5e1;
+  --input-background: #ffffff;
+  --switch-background: #cbd5e1;
   --font-weight-medium: 500;
   --font-weight-normal: 400;
   --ring: #2d7eff;
@@ -49,28 +65,29 @@
   --chart-5: #38bdf8;
   --radius: 0.5rem;
 
-  --sidebar: #031225;
-  --sidebar-foreground: #94a3b8;
+  --sidebar: #142338;
+  --sidebar-foreground: #c4cedb;
   --sidebar-primary: #0066ff;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #0756c9;
   --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: rgba(148, 163, 184, 0.14);
+  --sidebar-border: rgba(148, 163, 184, 0.18);
   --sidebar-ring: #3b82f6;
 
-  --success: #10b981;
-  --success-foreground: #6ee7b7;
-  --success-surface: rgba(16, 185, 129, 0.16);
+  --success: #1fa24a;
+  --success-dark: #137a3a;
+  --success-foreground: #137a3a;
+  --success-surface: #e3f5e8;
   --warning: #f59e0b;
-  --warning-foreground: #fbbf24;
-  --warning-surface: rgba(245, 158, 11, 0.16);
-  --danger-surface: rgba(239, 68, 68, 0.16);
-  --danger-foreground: #fca5a5;
-  --info-surface: rgba(0, 102, 255, 0.16);
-  --info-foreground: #93c5fd;
+  --warning-foreground: #a16207;
+  --warning-surface: #fef3c7;
+  --danger-surface: #fee2e2;
+  --danger-foreground: #b91c1c;
+  --info-surface: #dbeafe;
+  --info-foreground: #1d4ed8;
 
-  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.03);
-  --shadow-raised: 0 8px 24px rgba(0, 0, 0, 0.28);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-raised: 0 8px 24px rgba(15, 23, 42, 0.12);
 }
 
 @theme inline {
@@ -127,7 +144,7 @@
   --color-brand-700: var(--brand-700);
   --color-brand-800: var(--brand-800);
   --color-brand-foreground: var(--brand-foreground);
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-roboto), "Roboto", ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
@@ -142,7 +159,7 @@
 
   html {
     font-size: var(--font-size);
-    color-scheme: dark;
+    color-scheme: light;
     scroll-padding-top: calc(var(--app-header-height) + 0.75rem);
   }
 }
@@ -164,7 +181,7 @@
 
   /* Faixa de cabeçalho / rodapé dentro de cards e tabelas */
   .surface-subtle {
-    background: #071525;
+    background: #f8fafc;
   }
 
   .status-success {
@@ -204,6 +221,43 @@
     line-height: 1.25rem;
     white-space: nowrap;
   }
+}
+
+/*
+ * Agenda — visual CONGELADO (aprovado). Este escopo devolve à agenda os tokens
+ * que ela usava antes da adoção do cromo laranja nas demais telas.
+ * Não altere estes valores sem aprovação explícita do dono do produto.
+ */
+.bos-agenda-chrome {
+  --primary: #0066ff;
+  --primary-hover: #0056d6;
+  --primary-tint: #e5efff;
+  --primary-foreground: #ffffff;
+  --brand: #0066ff;
+  --brand-50: #eff6ff;
+  --brand-100: #dbeafe;
+  --brand-200: #bfdbfe;
+  --brand-500: #3b82f6;
+  --brand-600: #0066ff;
+  --brand-700: #0052cc;
+  --brand-800: #003d99;
+  --background: #f5f7fa;
+  --foreground: #111827;
+  --card-foreground: #111827;
+  --popover-foreground: #111827;
+  --muted: #f1f4f7;
+  --muted-foreground: #64748b;
+  --accent: #eaf2ff;
+  --accent-foreground: #123b78;
+  --destructive: #ef4444;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --input: #cbd5e1;
+  --ring: #2d7eff;
+  --success: #10b981;
+  --success-foreground: #047857;
+  --success-surface: #dcfce7;
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
 }
 
 html:has(body.bos-fullscreen) {

@@ -1,6 +1,14 @@
 import type { Metadata, Viewport } from "next";
+import { Roboto } from "next/font/google";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
+
+const roboto = Roboto({
+  subsets: ["latin"],
+  weight: ["400", "500", "700"],
+  variable: "--font-roboto",
+  display: "swap",
+});
 import { AppProviders } from "@/shared/components/providers";
 import "./globals.css";
 
@@ -41,7 +49,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="pt-BR"
       suppressHydrationWarning
-      className={`dark ${GeistSans.variable} ${GeistMono.variable}`}
+      className={`${roboto.variable} ${GeistSans.variable} ${GeistMono.variable}`}
     >
       <body className="min-h-screen font-sans antialiased">
         <AppProviders>{children}</AppProviders>

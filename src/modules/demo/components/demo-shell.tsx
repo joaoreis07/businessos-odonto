@@ -3,16 +3,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  Bell,
-  Building2,
-  ChevronDown,
-  ChevronsUpDown,
-  Menu,
-  Search,
-} from "lucide-react";
+import { Bell, ChevronDown, ChevronsUpDown, Headset, Menu, MessageSquare, Search, Video } from "lucide-react";
+import { ReferenceAppHeader } from "@/shared/components/reference-app-header";
 import { Brand } from "@/shared/components/brand";
 import { Avatar, AvatarFallback } from "@/shared/components/ui/avatar";
+import { Input } from "@/shared/components/ui/input";
 import {
   CommandDialog,
   CommandEmpty,
@@ -38,33 +33,44 @@ import { DEMO_MODULE_ITEMS, DEMO_NAV_ITEMS, isDemoNavActive } from "../nav";
 import { DemoStoreProvider, useDemoStore } from "../store";
 import { DemoCtaBar } from "./demo-banner";
 
-function NavLinks({ onNavigate, touch = false }: { onNavigate?: () => void; touch?: boolean }) {
+function NavLinks({ onNavigate, query }: { onNavigate?: () => void; query: string }) {
   const pathname = usePathname();
+  const normalizedQuery = query.trim().toLocaleLowerCase("pt-BR");
+  const home = DEMO_NAV_ITEMS.find((item) => item.href === "/demonstracao")!;
+  const agenda = DEMO_NAV_ITEMS.find((item) => item.href === "/demonstracao/agenda")!;
+  const settings = DEMO_NAV_ITEMS.find((item) => item.href === "/demonstracao/configuracoes")!;
+  const modules = [...DEMO_NAV_ITEMS.filter((item) => !["/demonstracao", "/demonstracao/agenda", "/demonstracao/configuracoes"].includes(item.href)), ...DEMO_MODULE_ITEMS];
+  const filtered = [...DEMO_NAV_ITEMS, ...DEMO_MODULE_ITEMS].filter((item) => !normalizedQuery || item.label.toLocaleLowerCase("pt-BR").includes(normalizedQuery));
+  const renderLink = ({ href, label, icon: Icon }: (typeof DEMO_NAV_ITEMS)[number], active = isDemoNavActive(pathname, href)) => (
+    <Link key={href} href={href} onClick={onNavigate} aria-current={active ? "page" : undefined} className={cn("flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors", active ? "bg-primary/10 font-semibold text-primary" : "text-slate-800 hover:bg-slate-100")}>
+      <Icon className={cn("size-[18px] shrink-0", active ? "text-primary" : "text-slate-500")} strokeWidth={1.7} />
+      <span className="truncate">{label === "Painel" ? "Início" : label}</span>
+    </Link>
+  );
 
   return (
-    <nav className="mt-7 flex flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain" aria-label="Demonstração">
-      {DEMO_NAV_ITEMS.map(({ href, icon: Icon, label }) => {
-        const active = isDemoNavActive(pathname, href);
-        return (
-          <Link
-            key={href}
-            href={href}
-            onClick={onNavigate}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "flex items-center gap-3 rounded-lg px-3 text-sm transition-colors",
-              touch ? "min-h-11 py-2.5" : "py-2",
-              active
-                ? "bg-primary font-semibold text-white shadow-sm"
-                : "text-sidebar-foreground hover:bg-white/[0.07] hover:text-white",
-            )}
-          >
-            <Icon className="size-[18px] shrink-0" strokeWidth={1.6} />
-            {label}
-          </Link>
-        );
-      })}
-    </nav>
+    <>
+      {normalizedQuery ? (
+        <nav className="mt-5 min-h-0 flex-1 overflow-y-auto" aria-label="Resultados de navegação">
+          <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-[0.09em] text-slate-500">Resultados</p>
+          {filtered.map((item) => renderLink(item))}
+          {filtered.length === 0 ? <p className="px-3 py-4 text-sm text-slate-500">Nenhuma funcionalidade encontrada.</p> : null}
+        </nav>
+      ) : (
+        <>
+          {renderLink(home)}
+          <section className="mt-6 border-b border-slate-200 pb-4">
+            <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-[0.09em] text-slate-500">Mais acessados</p>
+            {renderLink(agenda)}
+          </section>
+          <nav className="mt-5 min-h-0 flex-1 overflow-y-auto" aria-label="Módulos">
+            <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-[0.09em] text-slate-500">Módulos</p>
+            <div className="space-y-1">{modules.map((item) => renderLink(item))}</div>
+          </nav>
+          <div className="mt-3 border-t border-slate-200 pt-3">{renderLink(settings)}</div>
+        </>
+      )}
+    </>
   );
 }
 
@@ -75,7 +81,7 @@ function SidebarFooter({ onProfile }: { onProfile: () => void }) {
       <button
         type="button"
         onClick={onProfile}
-        className="flex min-h-11 w-full items-center gap-3 rounded-lg border border-white/[0.08] bg-white/[0.04] px-3 py-2.5 text-left transition hover:bg-white/[0.08]"
+        className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition hover:bg-slate-100"
       >
         <Avatar className="size-9">
           <AvatarFallback className="bg-primary text-xs font-semibold text-white">
@@ -83,8 +89,8 @@ function SidebarFooter({ onProfile }: { onProfile: () => void }) {
           </AvatarFallback>
         </Avatar>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium text-white">{userName}</span>
-          <span className="block truncate text-xs text-sidebar-foreground">{DEMO_CLINIC.roleLabel}</span>
+          <span className="block truncate text-sm font-medium text-slate-900">{userName}</span>
+          <span className="block truncate text-xs text-slate-500">{DEMO_CLINIC.roleLabel}</span>
         </span>
         <ChevronsUpDown className="size-3.5 shrink-0 text-sidebar-foreground" />
       </button>
@@ -92,20 +98,10 @@ function SidebarFooter({ onProfile }: { onProfile: () => void }) {
   );
 }
 
-function DemoSidebar({ onProfile }: { onProfile: () => void }) {
-  return (
-    <aside className="app-sidebar fixed inset-y-0 z-40 hidden w-60 flex-col border-r border-sidebar-border bg-sidebar px-3 py-5 text-sidebar-foreground lg:flex">
-      <div className="px-2">
-        <Brand light />
-      </div>
-      <NavLinks />
-      <SidebarFooter onProfile={onProfile} />
-    </aside>
-  );
-}
-
 function DemoMobileNav({ onProfile }: { onProfile: () => void }) {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const { clinicName } = useDemoStore();
 
   useEffect(() => {
     const media = window.matchMedia("(min-width: 1024px)");
@@ -125,7 +121,7 @@ function DemoMobileNav({ onProfile }: { onProfile: () => void }) {
       <SheetTrigger asChild>
         <button
           type="button"
-          className="grid size-10 shrink-0 place-items-center rounded-lg text-muted-foreground outline-none transition hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring lg:hidden"
+          className="grid size-10 shrink-0 place-items-center rounded-lg text-white outline-none transition hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-ring"
           aria-label="Abrir menu"
           aria-expanded={open}
         >
@@ -134,18 +130,24 @@ function DemoMobileNav({ onProfile }: { onProfile: () => void }) {
       </SheetTrigger>
       <SheetContent
         side="left"
-        className="flex w-[min(18.5rem,calc(100vw-2.5rem))] flex-col gap-0 border-sidebar-border bg-sidebar p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-sidebar-foreground sm:max-w-[18.5rem] [&>[data-slot=sheet-close]]:text-sidebar-foreground [&>[data-slot=sheet-close]]:hover:bg-white/[0.07]"
+        className="flex w-[min(22rem,calc(100vw-1.5rem))] flex-col gap-0 border-slate-200 bg-white p-0 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-slate-900 sm:max-w-[22rem] [&>[data-slot=sheet-close]]:text-slate-600 [&>[data-slot=sheet-close]]:hover:bg-slate-100"
       >
         <SheetTitle className="sr-only">Menu de navegação</SheetTitle>
         <SheetDescription className="sr-only">
           Acesse as telas da demonstração do BusinessOS Odonto.
         </SheetDescription>
-        <div className="mb-1 flex items-center px-2 pr-12">
-          <Brand light />
-        </div>
-        <NavLinks onNavigate={close} touch />
-        <div onClick={close}>
-          <SidebarFooter onProfile={onProfile} />
+        <div className="flex min-h-0 flex-1 flex-col px-5 pb-4 pt-7">
+          <div className="mb-5 border-b border-slate-200 pb-5">
+            <Brand />
+            <p className="mt-2 truncate pl-11 text-xs text-slate-500">{clinicName}</p>
+            <span className="mt-3 inline-flex rounded-full bg-primary px-3 py-1 text-[11px] font-semibold text-white">Demonstração</span>
+          </div>
+          <label className="relative mb-4 block">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" />
+            <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar funcionalidade..." className="h-11 border-0 bg-slate-100 pl-10" />
+          </label>
+          <NavLinks onNavigate={close} query={query} />
+          {!query.trim() ? <div className="mt-3 border-t border-slate-200 pt-3" onClick={close}><SidebarFooter onProfile={onProfile} /></div> : null}
         </div>
       </SheetContent>
     </Sheet>
@@ -232,133 +234,169 @@ function DemoCommandPalette() {
           <CommandItem value="voltar ao site" onSelect={() => go("/")}>
             Voltar ao site
           </CommandItem>
-          <CommandItem value="entrar login" onSelect={() => go("/login")}>
-            Entrar
-          </CommandItem>
         </CommandGroup>
       </CommandList>
     </CommandDialog>
   );
 }
 
+/**
+ * Header da Agenda — VISUAL CONGELADO (navy #0b1a33, 54px, "BUSINESSOS ODONTO").
+ * Não alterar sem aprovação explícita. Ver docs/DESIGN.md.
+ */
+function FrozenAgendaHeader({ onProfile, onSearch }: { onProfile: () => void; onSearch: () => void }) {
+  const { clinicName, userName } = useDemoStore();
+  return (
+    <header className="app-header sticky top-0 z-30 flex h-[calc(54px+env(safe-area-inset-top))] min-w-0 items-center gap-4 border-b border-[#152a4a] bg-[#0b1a33] px-4 pt-[env(safe-area-inset-top)] text-white [&_button]:text-white">
+      <DemoMobileNav onProfile={onProfile} />
+      <div className="hidden shrink-0 text-[13px] font-bold tracking-[.5px] sm:block">BUSINESSOS <span className="text-[#4d94ff]">ODONTO</span></div>
+      <button
+        type="button"
+        onClick={onSearch}
+        className="grid size-10 shrink-0 place-items-center rounded-lg border border-white/10 bg-white/5 text-white outline-none transition hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-ring sm:hidden"
+        aria-label="Buscar"
+      >
+        <Search className="size-4" />
+      </button>
+      <button
+        type="button"
+        onClick={onSearch}
+        className="absolute left-1/2 hidden h-[34px] w-[min(640px,46vw)] -translate-x-1/2 items-center gap-2 rounded-lg border border-[#234274] bg-[#13294d] px-3 text-sm text-slate-300 transition sm:flex"
+      >
+        <Search className="size-3.5 shrink-0" />
+        <span className="truncate">Encontre pacientes ou funções do sistema</span>
+      </button>
+      <div className="ml-auto flex min-w-0 items-center gap-1.5 sm:gap-2">
+        <button type="button" aria-label="Vídeo" className="grid size-9 place-items-center rounded-md hover:bg-white/10"><Video className="size-[18px]" /></button>
+        <button type="button" aria-label="Suporte" className="grid size-9 place-items-center rounded-md hover:bg-white/10"><Headset className="size-[18px]" /></button>
+        <button type="button" aria-label="Mensagens" className="grid size-9 place-items-center rounded-md hover:bg-white/10"><MessageSquare className="size-[18px]" /></button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button type="button" className="relative grid size-9 shrink-0 place-items-center rounded-md text-white outline-none transition hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-ring" aria-label="Alertas">
+              <Bell className="size-4" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-[min(18rem,calc(100vw-1.5rem))]">
+            <DropdownMenuLabel>Alertas</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            {DEMO_ALERTS.map((alert) => (
+              <DropdownMenuItem key={alert.id} asChild className="min-h-10">
+                <Link href={alert.href} className="flex flex-col items-start gap-0.5 py-1.5">
+                  <span className="text-sm font-medium">{alert.title}</span>
+                  <span className="text-xs text-muted-foreground">{alert.description}</span>
+                </Link>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button type="button" className="flex h-10 min-w-0 shrink-0 items-center gap-2 rounded-full px-2 outline-none ring-offset-background transition hover:bg-white/[0.14] focus-visible:ring-2 focus-visible:ring-ring" aria-label="Conta">
+              <Avatar className="size-[34px]">
+                <AvatarFallback className="bg-primary text-xs font-semibold text-white">J</AvatarFallback>
+              </Avatar>
+              <span className="hidden min-w-0 text-left md:block">
+                <span className="block max-w-[210px] truncate text-[13px] font-semibold leading-4">JOÃO GABRIEL SILVA REIS</span>
+                <span className="block text-xs leading-4 text-slate-300">Auxiliar Técnico</span>
+              </span>
+              <ChevronDown className="hidden size-3.5 text-slate-300 md:block" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-[min(13rem,calc(100vw-1.5rem))]">
+            <DropdownMenuLabel className="font-normal">
+              <p className="truncate text-sm font-medium">{userName}</p>
+              <p className="text-xs text-muted-foreground">{DEMO_CLINIC.roleLabel}</p>
+              <p className="mt-1 truncate text-xs text-muted-foreground md:hidden">{clinicName}</p>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem className="min-h-10" onSelect={onProfile}>Perfil</DropdownMenuItem>
+            <DropdownMenuItem asChild className="min-h-10"><Link href="/">Sair</Link></DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </header>
+  );
+}
+
 function DemoHeader({ onProfile }: { onProfile: () => void }) {
+  const pathname = usePathname();
   const { clinicName, userName, userInitials } = useDemoStore();
+  const showBackToAgenda = pathname.startsWith("/demonstracao/pacientes/");
+  const isAgenda = pathname === "/demonstracao/agenda";
+
   function openSearch() {
     window.dispatchEvent(new Event("businessos:open-command-palette"));
   }
 
+  if (isAgenda) {
+    return (
+      <>
+        <FrozenAgendaHeader onProfile={onProfile} onSearch={openSearch} />
+        <DemoCommandPalette />
+      </>
+    );
+  }
+
+  const accountMenu = (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          className="flex h-12 max-w-[min(18rem,42vw)] shrink-0 items-center gap-2.5 rounded-xl bg-white/[0.08] px-2.5 outline-none transition hover:bg-white/[0.14] focus-visible:ring-2 focus-visible:ring-white/30 sm:px-3"
+          aria-label="Conta"
+        >
+          <Avatar className="size-[46px]">
+            <AvatarFallback className="bg-primary text-sm font-bold text-white">{userInitials}</AvatarFallback>
+          </Avatar>
+          <span className="hidden min-w-0 text-left md:block">
+            <span className="block truncate text-[13px] font-bold uppercase leading-4">{userName}</span>
+            <span className="block truncate text-xs leading-4 text-[#9db2d6]">{DEMO_CLINIC.roleLabel}</span>
+          </span>
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-[min(13rem,calc(100vw-1.5rem))]">
+        <DropdownMenuLabel className="font-normal">
+          <p className="truncate text-sm font-medium">{userName}</p>
+          <p className="text-xs text-muted-foreground">{DEMO_CLINIC.roleLabel}</p>
+          <p className="mt-1 truncate text-xs text-muted-foreground md:hidden">{clinicName}</p>
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem className="min-h-10" onSelect={onProfile}>
+          Perfil
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild className="min-h-10">
+          <Link href="/">Sair</Link>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+
   return (
     <>
-      <header className="app-header sticky top-0 z-30 flex h-[calc(3.5rem+env(safe-area-inset-top))] min-w-0 items-center gap-2 border-b border-border bg-card px-3 pt-[env(safe-area-inset-top)] sm:gap-3 sm:px-4 lg:px-8">
-        <DemoMobileNav onProfile={onProfile} />
-
-        <button
-          type="button"
-          onClick={openSearch}
-          className="grid size-10 shrink-0 place-items-center rounded-lg border border-border bg-card text-muted-foreground outline-none transition hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring sm:hidden"
-          aria-label="Buscar"
-        >
-          <Search className="size-4" />
-        </button>
-
-        <button
-          type="button"
-          onClick={openSearch}
-          className="hidden h-9 min-w-0 flex-1 items-center gap-2 rounded-lg border border-border bg-background px-3 text-sm text-muted-foreground transition hover:border-border-strong hover:bg-muted sm:flex sm:max-w-sm"
-        >
-          <Search className="size-3.5 shrink-0" />
-          <span className="truncate">Buscar pacientes, páginas e ações...</span>
-          <kbd className="ml-auto hidden rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground md:inline">
-            Ctrl K
-          </kbd>
-        </button>
-
-        <div className="ml-auto flex min-w-0 items-center gap-1.5 sm:gap-2">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-foreground outline-none transition hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring md:h-9 md:w-auto md:gap-2 md:px-3"
-                aria-label={`Clínica ${clinicName}`}
-              >
-                <Building2 className="size-4 text-primary" />
-                <span className="hidden max-w-[160px] truncate text-sm font-medium md:inline">
-                  {clinicName}
-                </span>
-                <ChevronDown className="hidden size-3.5 text-muted-foreground md:inline" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-[min(16rem,calc(100vw-1.5rem))]">
-              <DropdownMenuLabel className="font-normal">
-                <p className="text-xs text-muted-foreground">Clínica atual</p>
-                <p className="truncate text-sm font-medium">{clinicName}</p>
-                <p className="mt-1 text-xs text-muted-foreground">Dados demonstrativos</p>
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem asChild className="min-h-10">
-                <Link href="/demonstracao/configuracoes">Configurações da clínica</Link>
+      <ReferenceAppHeader
+        menuButton={<DemoMobileNav onProfile={onProfile} />}
+        showBackToAgenda={showBackToAgenda}
+        userName={userName}
+        userRole={DEMO_CLINIC.roleLabel}
+        userInitials={userInitials}
+        onSearchClick={openSearch}
+        alertCount={DEMO_ALERTS.length}
+        alertItems={
+          <>
+            <DropdownMenuLabel>Alertas</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            {DEMO_ALERTS.map((alert) => (
+              <DropdownMenuItem key={alert.id} asChild className="min-h-10">
+                <Link href={alert.href} className="flex flex-col items-start gap-0.5 py-1.5">
+                  <span className="text-sm font-medium">{alert.title}</span>
+                  <span className="text-xs text-muted-foreground">{alert.description}</span>
+                </Link>
               </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                className="relative grid size-10 shrink-0 place-items-center rounded-lg border border-border bg-card text-muted-foreground outline-none transition hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring sm:size-9"
-                aria-label="Alertas"
-              >
-                <Bell className="size-4" />
-                <span className="absolute -right-1 -top-1 grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-4 text-white">
-                  {DEMO_ALERTS.length}
-                </span>
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-[min(18rem,calc(100vw-1.5rem))]">
-              <DropdownMenuLabel>Alertas</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              {DEMO_ALERTS.map((alert) => (
-                <DropdownMenuItem key={alert.id} asChild className="min-h-10">
-                  <Link href={alert.href} className="flex flex-col items-start gap-0.5 py-1.5">
-                    <span className="text-sm font-medium">{alert.title}</span>
-                    <span className="text-xs text-muted-foreground">{alert.description}</span>
-                  </Link>
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                className="grid size-10 shrink-0 place-items-center rounded-full outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-ring sm:size-8"
-                aria-label="Conta"
-              >
-                <Avatar className="size-8">
-                  <AvatarFallback className="bg-primary text-xs font-semibold text-white">
-                    {userInitials}
-                  </AvatarFallback>
-                </Avatar>
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-[min(13rem,calc(100vw-1.5rem))]">
-              <DropdownMenuLabel className="font-normal">
-                <p className="truncate text-sm font-medium">{userName}</p>
-                <p className="text-xs text-muted-foreground">{DEMO_CLINIC.roleLabel}</p>
-                <p className="mt-1 truncate text-xs text-muted-foreground md:hidden">{clinicName}</p>
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem className="min-h-10" onSelect={onProfile}>
-                Perfil
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild className="min-h-10">
-                <Link href="/">Sair</Link>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      </header>
+            ))}
+          </>
+        }
+        accountMenu={accountMenu}
+      />
       <DemoCommandPalette />
     </>
   );
@@ -374,32 +412,40 @@ export function DemoShell({ children }: { children: React.ReactNode }) {
 
 function DemoShellInner({ children }: { children: React.ReactNode }) {
   const [profileOpen, setProfileOpen] = useState(false);
+  const pathname = usePathname();
+  const isAgenda = pathname === "/demonstracao/agenda";
+  const isHome = pathname === "/demonstracao";
+  const edgeToEdge = isAgenda || isHome;
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className={cn("min-h-screen bg-background text-foreground", isAgenda && "bos-agenda-chrome")}>
       <a
         href="#demo-conteudo"
         className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:text-primary-foreground"
       >
         Ir para o conteúdo
       </a>
-      <DemoSidebar onProfile={() => setProfileOpen(true)} />
-      <div className="app-content min-w-0 lg:pl-60">
+      <div className="app-content min-w-0">
         <DemoHeader onProfile={() => setProfileOpen(true)} />
-        <div className="border-b border-border bg-brand-50/40 px-3 py-2 sm:px-4 lg:px-8">
-          <p className="text-xs leading-5 text-muted-foreground sm:text-sm">
-            Demonstração com dados fictícios. Você pode cadastrar, agendar e alterar tudo nesta sessão —
-            nada é gravado em clínicas reais.
-          </p>
-        </div>
+        {!edgeToEdge ? (
+          <div className="border-b border-border bg-brand-50/40 px-3 py-2 sm:px-4 lg:px-8">
+            <p className="text-xs leading-5 text-muted-foreground sm:text-sm">
+              Demonstração com dados fictícios. Você pode cadastrar, agendar e alterar tudo nesta sessão —
+              nada é gravado em clínicas reais.
+            </p>
+          </div>
+        ) : null}
         <main
           id="demo-conteudo"
-          className="w-full min-w-0 overflow-x-clip p-3 pb-[max(5.5rem,calc(4.75rem+env(safe-area-inset-bottom)))] sm:p-4 lg:px-8 lg:py-5 lg:pb-[max(5.75rem,calc(5rem+env(safe-area-inset-bottom)))]"
+          className={cn(
+            "w-full min-w-0 overflow-x-clip",
+            edgeToEdge ? "p-0" : "p-3 sm:p-4 lg:px-5 lg:py-4",
+          )}
         >
           {children}
         </main>
       </div>
-      <DemoCtaBar />
+      {!edgeToEdge ? <DemoCtaBar /> : null}
       <ProfileDialog open={profileOpen} onOpenChange={setProfileOpen} />
     </div>
   );

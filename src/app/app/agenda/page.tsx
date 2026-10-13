@@ -6,5 +6,10 @@ export default async function AgendaPage() {
   const user = await requirePermission("agenda:view");
   const canManage = hasPermission(user.role, "agenda:manage");
 
-  return <AgendaView canManage={canManage} canViewFinance={hasPermission(user.role, "finance:view")} />;
+  // `bos-agenda-chrome`: tokens congelados da agenda (ver docs/DESIGN.md).
+  return (
+    <div className="bos-agenda-chrome contents">
+      <AgendaView canManage={canManage} canViewFinance={hasPermission(user.role, "finance:view")} />
+    </div>
+  );
 }
