@@ -7,8 +7,12 @@
   --primary-tint: #fde9dd;
   --primary-foreground: #ffffff;
 
-  --header: #1f242c;
-  --header-search: #1a1512;
+  /* Medidos em docs/referencia/telas/tela_1.png (a imagem vence o texto da especificação). */
+  --header: #292d36;
+  --header-search: #1c1917;
+  --header-search-border: #2d2b2b;
+  --header-pill: #3f424a;
+  --header-muted: #bdbdbe;
 
   --info-blue: #129be5;
   --info-blue-dark: #1976d2;
@@ -16,7 +20,7 @@
   --step-blue: #1aaef5;
   --warn-chip: #f9c100;
   --page-warm: #f6f6f4;
-  --home-bg: #efefef;
+  --home-bg: #f0f0f0;
   --card-border-warm: #eceae6;
 
   /* Brand aliases (compatibilidade com classes existentes) */

@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft, Bell, ChevronDown, Headset, MessageSquare, Search, Video } from "lucide-react";
-import { Avatar, AvatarFallback } from "@/shared/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/shared/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,14 +13,47 @@ import { cn } from "@/shared/lib/utils";
 
 const SEARCH_PLACEHOLDER = "Encontre pacientes ou funções do sistema";
 
+/** Botão da conta do usuário (pílula): foto, nome em maiúsculas, cargo e chevron. Medidas: tela_1.png. */
+export function ReferenceAccountButton({
+  userName,
+  userRole,
+  userInitials,
+  userImageSrc,
+  ...buttonProps
+}: Omit<React.ComponentProps<"button">, "children"> & {
+  userName: string;
+  userRole: string;
+  userInitials: string;
+  userImageSrc?: string;
+}) {
+  return (
+    <button
+      type="button"
+      className="flex h-[55px] max-w-[min(20rem,42vw)] shrink-0 items-center gap-[11px] rounded-2xl bg-[var(--header-pill)] pl-[5px] pr-3.5 md:w-[315px] outline-none transition hover:brightness-110 focus-visible:ring-2 focus-visible:ring-white/30"
+      aria-label="Conta"
+      {...buttonProps}
+    >
+      <Avatar className="size-[46px]">
+        {userImageSrc ? <AvatarImage src={userImageSrc} alt="" /> : null}
+        <AvatarFallback className="bg-primary text-sm font-bold text-white">{userInitials}</AvatarFallback>
+      </Avatar>
+      <span className="hidden min-w-0 flex-1 text-left md:block">
+        <span className="block truncate text-[17px] font-bold uppercase leading-[21px] text-[#e7e5e4]">{userName}</span>
+        <span className="block truncate text-[15px] leading-[21px] text-[var(--header-muted)]">{userRole}</span>
+      </span>
+      <ChevronDown className="hidden size-4 text-[var(--header-muted)] md:block" strokeWidth={1.8} />
+    </button>
+  );
+}
+
 export function ReferenceAppHeader({
   menuButton,
   showBackToAgenda = false,
   userName,
   userRole,
   userInitials,
+  userImageSrc,
   onSearchClick,
-  alertCount = 0,
   alertItems,
   accountMenu,
 }: {
@@ -29,16 +62,16 @@ export function ReferenceAppHeader({
   userName: string;
   userRole: string;
   userInitials: string;
+  userImageSrc?: string;
   onSearchClick: () => void;
-  alertCount?: number;
   alertItems?: ReactNode;
   accountMenu?: ReactNode;
 }) {
   return (
     <header
       className={cn(
-        "app-header sticky top-0 z-30 flex h-[calc(64px+env(safe-area-inset-top))] min-w-0 items-center gap-3 border-b border-black/20 bg-[var(--header)] px-3 pt-[env(safe-area-inset-top)] text-white sm:px-4 lg:px-5",
-        "[&_button]:text-white",
+        "app-header sticky top-0 z-30 flex h-[calc(64px+env(safe-area-inset-top))] min-w-0 items-center gap-3 bg-[var(--header)] px-3 pt-[env(safe-area-inset-top)] text-white sm:px-4 lg:px-[17px]",
+        "[&_button]:text-[#d6d3d1]",
       )}
     >
       {menuButton}
@@ -65,36 +98,31 @@ export function ReferenceAppHeader({
       <button
         type="button"
         onClick={onSearchClick}
-        className="absolute left-1/2 hidden h-10 w-[min(615px,46vw)] -translate-x-1/2 items-center gap-2.5 rounded-[10px] bg-[var(--header-search)] px-3.5 text-[15px] text-[#8ea3c7] transition hover:brightness-110 sm:flex"
+        className="absolute left-[calc(50%-2px)] hidden h-[46px] w-[min(619px,46vw)] -translate-x-1/2 items-center gap-2.5 rounded-[10px] border border-[var(--header-search-border)] bg-[var(--header-search)] px-3.5 text-[16px] text-[#8a817c] transition hover:brightness-125 sm:flex"
       >
         <Search className="size-[18px] shrink-0" strokeWidth={1.8} />
         <span className="truncate">{SEARCH_PLACEHOLDER}</span>
       </button>
 
-      <div className="ml-auto flex min-w-0 items-center gap-[10px] sm:gap-[14px] lg:gap-[18px]">
+      <div className="ml-auto flex min-w-0 items-center gap-[10px] sm:gap-[14px] lg:gap-[22px]">
         <button type="button" aria-label="Vídeo" className="grid size-[26px] place-items-center rounded-md hover:bg-white/10">
-          <Video className="size-[26px] text-[#E5484D]" strokeWidth={1.8} />
+          <Video className="size-[26px] text-[#fa6552]" strokeWidth={1.5} />
         </button>
         <button type="button" aria-label="Suporte" className="grid size-[26px] place-items-center rounded-md hover:bg-white/10">
-          <Headset className="size-[26px]" strokeWidth={1.8} />
+          <Headset className="size-[26px]" strokeWidth={1.5} />
         </button>
         <button type="button" aria-label="Mensagens" className="grid size-[26px] place-items-center rounded-md hover:bg-white/10">
-          <MessageSquare className="size-[26px]" strokeWidth={1.8} />
+          <MessageSquare className="size-[26px]" strokeWidth={1.5} />
         </button>
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              className="relative grid size-[26px] shrink-0 place-items-center rounded-md outline-none transition hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/30"
+              className="grid size-[26px] shrink-0 place-items-center rounded-md outline-none transition hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/30"
               aria-label="Alertas"
             >
-              <Bell className="size-[26px]" strokeWidth={1.8} />
-              {alertCount > 0 ? (
-                <span className="absolute -right-1 -top-1 grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-semibold leading-4 text-white">
-                  {alertCount}
-                </span>
-              ) : null}
+              <Bell className="size-[26px]" strokeWidth={1.5} />
             </button>
           </DropdownMenuTrigger>
           {alertItems ? (
@@ -104,27 +132,17 @@ export function ReferenceAppHeader({
           ) : null}
         </DropdownMenu>
 
-        <span className="hidden h-8 w-px bg-white/15 sm:block" aria-hidden />
+        <span className="mr-[5px] hidden h-8 w-px bg-white/15 sm:ml-[6px] sm:block" aria-hidden />
 
         {accountMenu ?? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                className="flex h-12 max-w-[min(18rem,42vw)] shrink-0 items-center gap-2.5 rounded-xl bg-white/[0.08] px-2.5 outline-none ring-offset-background transition hover:bg-white/[0.14] focus-visible:ring-2 focus-visible:ring-white/30 sm:px-3"
-                aria-label="Conta"
-              >
-                <Avatar className="size-[46px]">
-                  <AvatarFallback className="bg-primary text-sm font-bold text-white">{userInitials}</AvatarFallback>
-                </Avatar>
-                <span className="hidden min-w-0 text-left md:block">
-                  <span className="block truncate text-[13px] font-bold uppercase leading-4 tracking-[0.01em]">
-                    {userName}
-                  </span>
-                  <span className="block truncate text-xs leading-4 text-[#9db2d6]">{userRole}</span>
-                </span>
-                <ChevronDown className="hidden size-4 text-[#9db2d6] md:block" strokeWidth={1.8} />
-              </button>
+              <ReferenceAccountButton
+                userName={userName}
+                userRole={userRole}
+                userInitials={userInitials}
+                userImageSrc={userImageSrc}
+              />
             </DropdownMenuTrigger>
           </DropdownMenu>
         )}

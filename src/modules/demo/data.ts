@@ -28,6 +28,8 @@ export const DEMO_CLINIC = {
   userName: "JOÃO GABRIEL SILVA REIS",
   userInitials: "J",
   roleLabel: "Auxiliar Técnico",
+  /** Asset de demonstração (ilustração em public/demo). Não é foto real. */
+  userImageSrc: "/demo/avatar-joao.svg",
   planLabel: "Grátis",
   city: "São Paulo — dados demonstrativos",
 } as const;

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" role="img" aria-label="Foto de demonstra&#231;&#227;o">
+  <!-- Asset de demonstra&#231;&#227;o (ilustra&#231;&#227;o), n&#227;o &#233; foto real de pessoa. -->
+  <rect width="96" height="96" fill="#f4f2ef"/>
+  <path d="M10 96c2-20 16-30 38-30s36 10 38 30z" fill="#2b2f38"/>
+  <path d="M38 62h20v10c0 6-4 10-10 10s-10-4-10-10z" fill="#c68b64"/>
+  <ellipse cx="48" cy="40" rx="17" ry="20" fill="#d89c72"/>
+  <path d="M30 36c0-14 8-22 19-22s18 8 17 22c-3-8-8-12-18-12s-14 4-18 12z" fill="#1b1a1a"/>
+  <circle cx="41" cy="41" r="1.8" fill="#2a1c14"/>
+  <circle cx="55" cy="41" r="1.8" fill="#2a1c14"/>
+  <path d="M41 51c4 4 10 4 14 0" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+</svg>

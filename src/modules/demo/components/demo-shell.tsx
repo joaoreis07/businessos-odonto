@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Bell, ChevronDown, ChevronsUpDown, Headset, Menu, MessageSquare, Search, Video } from "lucide-react";
-import { ReferenceAppHeader } from "@/shared/components/reference-app-header";
+import { ReferenceAccountButton, ReferenceAppHeader } from "@/shared/components/reference-app-header";
 import { Brand } from "@/shared/components/brand";
 import { Avatar, AvatarFallback } from "@/shared/components/ui/avatar";
 import { Input } from "@/shared/components/ui/input";
@@ -98,7 +98,15 @@ function SidebarFooter({ onProfile }: { onProfile: () => void }) {
   );
 }
 
-function DemoMobileNav({ onProfile }: { onProfile: () => void }) {
+function DemoMobileNav({
+  onProfile,
+  iconClassName = "size-5",
+  iconStrokeWidth,
+}: {
+  onProfile: () => void;
+  iconClassName?: string;
+  iconStrokeWidth?: number;
+}) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const { clinicName } = useDemoStore();
@@ -125,7 +133,7 @@ function DemoMobileNav({ onProfile }: { onProfile: () => void }) {
           aria-label="Abrir menu"
           aria-expanded={open}
         >
-          <Menu className="size-5" />
+          <Menu className={iconClassName} strokeWidth={iconStrokeWidth} />
         </button>
       </SheetTrigger>
       <SheetContent
@@ -340,19 +348,12 @@ function DemoHeader({ onProfile }: { onProfile: () => void }) {
   const accountMenu = (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          className="flex h-12 max-w-[min(18rem,42vw)] shrink-0 items-center gap-2.5 rounded-xl bg-white/[0.08] px-2.5 outline-none transition hover:bg-white/[0.14] focus-visible:ring-2 focus-visible:ring-white/30 sm:px-3"
-          aria-label="Conta"
-        >
-          <Avatar className="size-[46px]">
-            <AvatarFallback className="bg-primary text-sm font-bold text-white">{userInitials}</AvatarFallback>
-          </Avatar>
-          <span className="hidden min-w-0 text-left md:block">
-            <span className="block truncate text-[13px] font-bold uppercase leading-4">{userName}</span>
-            <span className="block truncate text-xs leading-4 text-[#9db2d6]">{DEMO_CLINIC.roleLabel}</span>
-          </span>
-        </button>
+        <ReferenceAccountButton
+          userName={userName}
+          userRole={DEMO_CLINIC.roleLabel}
+          userInitials={userInitials}
+          userImageSrc={DEMO_CLINIC.userImageSrc}
+        />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-[min(13rem,calc(100vw-1.5rem))]">
         <DropdownMenuLabel className="font-normal">
@@ -374,13 +375,13 @@ function DemoHeader({ onProfile }: { onProfile: () => void }) {
   return (
     <>
       <ReferenceAppHeader
-        menuButton={<DemoMobileNav onProfile={onProfile} />}
+        menuButton={<DemoMobileNav onProfile={onProfile} iconClassName="size-6" iconStrokeWidth={1.5} />}
         showBackToAgenda={showBackToAgenda}
         userName={userName}
         userRole={DEMO_CLINIC.roleLabel}
         userInitials={userInitials}
+        userImageSrc={DEMO_CLINIC.userImageSrc}
         onSearchClick={openSearch}
-        alertCount={DEMO_ALERTS.length}
         alertItems={
           <>
             <DropdownMenuLabel>Alertas</DropdownMenuLabel>
