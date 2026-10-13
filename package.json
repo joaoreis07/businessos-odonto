@@ -23,7 +23,8 @@
     "db:migrate": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "test:app": "node scripts/e2e-app.mjs"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

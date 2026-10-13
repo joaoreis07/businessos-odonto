@@ -8,10 +8,10 @@ Regra: tudo que estiver quebrado ou incompleto entra aqui, mesmo que descoberto 
 
 | ID | Tela/Área | Passos | Esperado | Atual | Sev. | Status |
 |----|-----------|--------|----------|-------|------|--------|
-| BUG-001 | `/app/*` (todas) | Abrir qualquer rota autenticada | Página carrega | `PrismaClientInitializationError: Can't reach database server at localhost:5433`. Docker Desktop não está rodando. Nenhuma rota `/app/*` pôde ser auditada. | 🔴 | aguardando decisão (D2 em DECISOES) |
-| BUG-002 | Infra / repositório | `next build`, `pnpm install` | Concluem sem erro | Dropbox trava arquivos (`EBUSY`) em `.next`/`node_modules`; já contornado com `.npmrc` hoisted e `CODEX_BUILD_DIST_DIR`, mas é frágil. | 🟠 | aguardando decisão (D1) |
+| BUG-001 | `/app/*` (todas) | Abrir qualquer rota autenticada | Página carrega | Banco desligado na Etapa 0. **Resolvido na 0.5**: container `businessos-odonto-postgres` (localhost:5433) no ar, schema atualizado; 15 rotas auditadas sem erro (ver seção "Resultado do crawler"). | 🔴 | corrigido |
+| BUG-002 | Infra / repositório | `next build`, `pnpm install` | Concluem sem erro | Dropbox travava arquivos (`EBUSY`). **Resolvido**: repo movido para `C:\dev\businessos-odonto` (D1); Chromium em `C:\dev\.playwright-browsers`. Pasta antiga no Dropbox mantida até o dono confirmar a remoção. | 🟠 | corrigido |
 | BUG-003 | Dev server | `npm run dev`, aguardar ~30 min, requisitar `/api/health` | Resposta 200 | Processo `start-server.js` ficou pendurado sem responder (socket aceito, sem resposta). Reiniciado em 12/10 23:00. Causa não identificada (suspeita: watcher do Dropbox + HMR). | 🟡 | aberto |
-| BUG-004 | Agenda `/app/agenda` | Comparar com `/demonstracao/agenda` | Mesmo visual congelado | `/app/agenda` não pôde ser verificado (BUG-001). Header do app (`app-header.tsx`) ainda é o antigo, diferente tanto do navy congelado quanto do cromo laranja. | 🟠 | aberto |
+| BUG-004 | Agenda `/app/agenda` | Comparar com `/demonstracao/agenda` | Mesmo visual congelado | `/app/agenda` carrega sem erros (0.5), mas ainda não foi comparada por screenshot com a demo. Header do app (`app-header.tsx`) ainda é o antigo, diferente tanto do navy congelado quanto do cromo laranja. | 🟠 | aberto |
 | BUG-005 | Demo agenda | Abrir `/demonstracao/agenda` com `:root` em laranja | Agenda em navy/azul | Tokens globais vazavam para a agenda (`text-muted-foreground`, bordas, fonte Roboto). Corrigido com escopo `.bos-agenda-chrome` + `FrozenAgendaHeader`. Validado por `tests/visual/agenda-freeze.spec.ts` (asserção de cores passou). | 🟠 | corrigido |
 | BUG-006 | Lint | `next lint` | 0 warnings | `src/modules/demo/dialogs.tsx:138` variável `appointments` não usada. Removida. | 🟢 | corrigido |
 | BUG-007 | Testes unitários | `pnpm test` | Suíte roda | Não existia script `test`; os dois arquivos `.test.ts` são scripts com `node:assert` (não são suítes vitest). Adicionado `test` via `tsx`. Migrar para vitest na Etapa 1. | 🟡 | corrigido (parcial) |
@@ -19,8 +19,15 @@ Regra: tudo que estiver quebrado ou incompleto entra aqui, mesmo que descoberto 
 | BUG-009 | `/demonstracao/pacientes/[id]` e abas | Comparar com S05–S22 | Visual idêntico | Todas as abas divergem (abas, cores, estados vazios sem ilustração). Ver `STATUS-TELAS.md`. Trabalho das Etapas 2–5, não bug de regressão. | 🟠 | aberto (planejado) |
 | BUG-010 | `/demonstracao/pacientes` | Abrir listagem | Dados de referência | Pacientes ROSANGELA BARBOSA OLIVEIRA DE LIMA e ANA MARIA SILVA ROCHA não existem no seed demo. | 🟡 | aberto (Etapa 2) |
 | BUG-011 | Playwright no `next dev` | `pnpm test:visual` com 3 workers | Testes passam | Timeouts de 30 s por compilação sob demanda (~30 s/rota no Dropbox). Config ajustada: 1 worker, timeout 120 s, navegação 90 s. Para CI usar `next build && next start`. | 🟡 | corrigido |
-| BUG-012 | Docs de referência | Abrir `docs/referencia/prompt-codex-agenda*.md` | Arquivos existem | Não existem no OneDrive. Ver Q0. | 🟢 | aguardando decisão |
+| BUG-012 | Docs de referência | Abrir `docs/referencia/prompt-codex-agenda*.md` | Arquivos existem | Existem (gerados pelo dono) mas ainda não foram copiados para o repo. Dono vai copiar para `C:\dev\businessos-odonto\docs\referencia\`. | 🟢 | aguardando dono |
+| BUG-013 | Todas as rotas | Provocar erro de runtime ou abrir URL inexistente | Mensagem pt-BR + "Tentar novamente" / página 404 própria | Só existia `app/app/loading.tsx`; nenhum `error.tsx` nem `not-found.tsx` (viola regra 05). Criados `src/app/error.tsx`, `src/app/app/error.tsx`, `src/app/not-found.tsx` e `RouteError`. | 🟠 | corrigido |
+| BUG-014 | Rotas `/app/*` | Abrir cada rota | `loading.tsx` por rota (skeleton com dimensões finais) | Só há um `loading.tsx` genérico em `/app`. | 🟡 | aberto (Etapas 1–5) |
+| BUG-015 | Repositório | `git remote -v` na pasta antiga | Remote privado | O `origin` antigo (`joaoreis07/buniseSOS-Odonto`) é **PÚBLICO** e a Vercel pode depender dele. O trabalho novo foi para o repo privado `joaoreis07/businessos-odonto`; o `origin` público não recebeu push. | 🟠 | aguardando decisão do dono |
 
-## Resultado do crawler (Etapa 0)
+## Resultado do crawler
 
-Ver seção "Testes" em `docs/RELATORIO-ETAPA-0.md`. Rotas cobertas: `/`, `/login`, `/register`, `/demonstracao`, `/demonstracao/agenda`, `/demonstracao/pacientes`, `/demonstracao/pacientes/pedro-lima`, `/demonstracao/relatorios`, `/demonstracao/comunicacoes`, `/demonstracao/configuracoes`, `/demonstracao/odontograma`, `/demonstracao/tratamentos`, `/demonstracao/orcamentos`, `/demonstracao/financeiro`. Rotas `/app/*` e `/platform`: **não auditadas** (BUG-001).
+**Etapa 0 (público + demo, 14 rotas):** 14/14 sem 4xx/5xx, erro de console, hydration mismatch, página em branco ou link morto.
+
+**Etapa 0.5 (`/app/*`, login de teste com o usuário seed `admin@odonto.demo`, banco local):** 15/15 OK — `/app`, `/agenda`, `/patients`, `/patients/[id]`, `/budgets`, `/treatment-plans`, `/odontogram`, `/clinical-records`, `/finance`, `/communications`, `/inventory`, `/reports`, `/settings`, `/profile`; `/platform` responde sem 5xx para admin comum. Nenhum bloqueante encontrado; achados estáticos: BUG-013 (corrigido) e BUG-014.
+
+**Limites do crawler:** não exercita estados vazio nem sem permissão (perfis MANAGER/EMPLOYEE não foram usados), não detecta colisões visuais de CSS, e não cobre `/recibo/[paymentId]`.

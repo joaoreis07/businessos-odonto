@@ -1,94 +1,74 @@
 # DECISÕES — perguntas ao dono do produto e premissas adotadas
 
-**Atualizado:** 12/10/2026 (Etapa 0)
+**Atualizado:** 13/10/2026 (Etapa 0.5)
 
-Formato: cada item tem **Pergunta**, **Premissa adotada enquanto não há resposta** (para não travar) e **Impacto**. Marque a resposta diretamente aqui; a equipe só altera a premissa com a resposta registrada.
+Formato: cada item tem **Pergunta**, **Premissa/Decisão** e **Impacto**. Itens respondidos pelo dono em 13/10/2026 estão marcados com **Resposta**. A equipe só altera uma premissa com a resposta registrada aqui.
 
 ---
 
-## Q0 — Documentos de referência ausentes
+## Q0 — Documentos de referência da agenda
 
-**Pergunta:** o prompt mestre cita `prompt-codex-agenda.md` e `prompt-codex-agenda-identica.md`, mas eles **não existem** em `OneDrive/Imagens/VISUAL DESEJADO`. Existem em outro lugar? Devem ser ignorados?
-**Premissa:** `docs/referencia/agenda.html` + visual atual aprovado são a referência completa da agenda. O prompt S01–S23 foi transcrito em `docs/referencia/prompt-codex-visual-completo.md`.
-**Impacto:** baixo, desde que a agenda permaneça congelada.
-**Resposta:** _pendente_
+**Resposta (dono, 13/10):** `prompt-codex-agenda.md` e `prompt-codex-agenda-identica.md` existem; o dono vai copiá-los para `docs/referencia/` (em `C:\dev\businessos-odonto`). **Usar `prompt-codex-agenda-identica.md` como referência da agenda** (escrito a partir das capturas do dono).
+**Pendente:** cópia dos arquivos pelo dono (BUG-012). Enquanto não chegarem, vale `docs/referencia/agenda.html` + visual aprovado.
 
 ## Q1 — Unificar o cromo (agenda navy × resto laranja)?
 
-**Pergunta:** a agenda está congelada em navy/azul (`#0b1a33`/`#0066ff`), mas **as próprias imagens de referência da agenda (`tela_2…4`) mostram header cinza-chumbo `#1F242C` e botões laranja**, iguais às demais telas. Quando chegar a hora, qual direção?
-- (a) Agenda recebe o cromo laranja/chumbo (fica como nas imagens; grade intocada).
-- (b) Resto do produto adota o navy da agenda.
-- (c) Mantém os dois cromos permanentemente.
-**Premissa:** (c) até decisão. Ver `docs/DESIGN.md`.
-**Impacto:** alto em identidade; técnico baixo (troca de tokens em `.bos-agenda-chrome`).
-**Resposta:** _pendente_
+**Resposta (dono, 13/10):** **(c) manter os dois por enquanto.** Agenda navy/azul; resto laranja/chumbo. A agenda não muda. Reavaliar quando houver telas de paciente e agenda lado a lado; se unificar, o caminho mais barato é (a): trocar os tokens em `.bos-agenda-chrome` sem mexer na grade. Ver `docs/DESIGN.md`.
 
 ## Q2 — Os 4 ícones do header (vídeo vermelho, fone, chat, sino)
 
-**Pergunta:** o que cada um faz? Sugestão: vídeo = teleconsulta/tutoriais; fone = suporte; chat = mensagens internas/WhatsApp; sino = alertas. Qual destino de cada um e quais podem ficar como placeholder visual?
-**Premissa:** sino abre alertas reais; os outros três abrem um popover "Em breve" sem erro de console.
-**Resposta:** _pendente_
+**Premissa aprovada:** sino abre alertas reais; vídeo, fone e chat abrem um popover "Em breve" sem erro de console. Sugestão de significado: vídeo = teleconsulta/tutoriais; fone = suporte; chat = mensagens internas/WhatsApp.
 
-## Q3 — Os 6 ícones do cabeçalho do paciente (lixeira, ban, impressora, monitor, globo, link)
+## Q3 — Os 6 ícones do cabeçalho do paciente
 
-**Pergunta:** significado exato. Sugestão: excluir (soft delete), inativar/bloquear, imprimir ficha, modo apresentação/consultório, portal do paciente, copiar link do prontuário.
-**Premissa:** a sugestão acima; lixeira e ban exigem confirmação + `finance:manage`/`patients:manage`.
-**Resposta:** _pendente_
+**Premissa aprovada:** excluir (soft delete), inativar/bloquear, imprimir ficha, modo apresentação, portal do paciente, copiar link do prontuário. Lixeira e ban exigem confirmação + permissão no servidor.
 
 ## Q4 — Passos 1-2-3-4 do status do lançamento financeiro (S10)
 
-**Pergunta:** o que representam? Sugestão: 1 Lançado, 2 Faturado/Contrato, 3 Pago (1/1 parcelas), 4 Recibo emitido (1/1).
-**Premissa:** a sugestão acima; "1/1" sob 3 e 4 = parcelas pagas/total e recibos/total.
-**Resposta:** _pendente_
+**Premissa aprovada:** 1 Lançado, 2 Contrato/Aprovado, 3 Pago (n/m parcelas), 4 Recibo/compensado (n/m). Finance só é tocado na Etapa 4.
 
-## Q5 — Provedores externos
+## Q5 — Provedores externos (WhatsApp, boleto/Pix, NFSe, e-mail, storage, assinatura eletrônica)
 
-**Pergunta:** quais provedores para WhatsApp (Meta Cloud API, Z-API, Twilio?), boleto/Pix (Asaas, Gerencianet/Efí, Stripe BR?), NFSe (município? ENotas, Focus NFe?), e-mail (Resend já previsto), storage de fotos/documentos (S3/R2/Supabase?), assinatura eletrônica (Clicksign, D4Sign, ZapSign?).
-**Premissa:** tudo atrás de interfaces (`ports`) com implementação `fake`/`dev`; nenhuma integração real até resposta.
-**Resposta:** _pendente_
+**Decisão aprovada:** tudo atrás de interfaces (`ports`) com implementação `fake`/`dev`. Nenhuma integração real até o dono escolher os provedores.
 
-## Q6 — Escopo TISS (convênios)
+## Q6 — Escopo TISS
 
-**Pergunta:** o produto precisa gerar guias TISS (ANS) nesta fase? Quais convênios/versão (4.01?)?
-**Premissa:** fora de escopo nas Etapas 1–6; campos "Plano / Nº Plano" apenas informativos.
-**Resposta:** _pendente_
+**Premissa aprovada:** fora de escopo nas Etapas 1–6; "Plano / Nº Plano" apenas informativos.
 
 ## Q7 — Múltiplas unidades por tenant
 
-**Pergunta:** uma clínica (tenant) pode ter várias unidades/filiais com agendas e caixas separados?
-**Premissa:** não nesta fase; modelo permanece 1 tenant = 1 unidade. Reservar `unitId` opcional no schema futuro.
-**Resposta:** _pendente_
+**Decisão (dono, 13/10):** adicionar **`unitId` opcional (nullable) já na próxima migração**, nas tabelas operacionais. Comportamento continua 1 tenant = 1 unidade; a coluna só evita migração cara depois.
+**Status:** ⬜ a executar na primeira migração do schema (Etapa 2, junto de Pacientes). Nenhuma migração foi criada na Etapa 1 (não há mudança de schema nela).
 
 ## Q8 — Política de retenção e exclusão (LGPD)
 
-**Pergunta:** prazo de retenção de prontuário (CFO recomenda ≥ 20 anos para papel; digital indefinido?), anonimização após exclusão de paciente, exportação a pedido do titular.
-**Premissa:** soft delete sempre; nenhuma purga automática; exportação JSON/PDF do prontuário na Etapa 5.
-**Resposta:** _pendente_
+**Decisão (dono, 13/10):** soft delete sempre, sem purga automática. **Prazo de retenção de prontuário: A VALIDAR COM JURÍDICO** — não registrar "20 anos" nem outro número como regra do produto. Exportação JSON/PDF do prontuário na Etapa 5.
 
 ## Q9 — Relatórios prioritários
 
-**Pergunta:** quais relatórios são indispensáveis no lançamento? (produção por profissional, faturamento/recebimento, inadimplência, agendamentos × faltas, orçamentos aprovados × convertidos, aniversariantes/retornos)
-**Premissa:** os seis acima, nessa ordem.
-**Resposta:** _pendente_
+**Premissa aprovada:** produção por profissional, faturamento/recebimento, inadimplência, agendamentos × faltas, orçamentos aprovados × convertidos, aniversariantes/retornos (nessa ordem).
 
 ## Q10 — Migração de dados e ambiente de deploy
 
-**Pergunta:** há dados a migrar de outro sistema (qual? CSV/SQL?) e onde o produto roda (Vercel + Neon/Supabase? VPS? Docker on-prem?). Isso define storage, cron e limites de execução.
-**Premissa:** sem migração inicial; deploy Vercel + Postgres gerenciado; jobs via cron HTTP.
-**Resposta:** _pendente_
+**Decisão:** Vercel + Postgres gerenciado serve no início, **com três riscos registrados a confirmar antes da produção**:
+1. **Pool de conexões do Prisma** em serverless: usar pooler (PgBouncer/Prisma Accelerate/pooler do provedor) e `connection_limit` baixo; separar `DATABASE_URL` (pooler) de `DIRECT_URL` (migrações).
+2. **Jobs e webhooks (WhatsApp, cobrança, lembretes)** podem exigir um **worker fora do serverless** (fila persistente, retentativas, timeouts maiores que o limite da função).
+3. **Uploads grandes** (fotos intraorais, radiografias, DICOM): usar upload direto ao storage com URL assinada, não passar pelo corpo da função.
+Sem migração de dados inicial.
 
 ---
 
-## D1 — Decisão operacional pendente: repositório dentro do Dropbox
+## D1 — Repositório fora do Dropbox
 
-**Situação:** o repositório está em `C:\Users\jgrei\Dropbox\BUSINESSOS - ODONTO`. O Dropbox sincroniza `node_modules`/`.next` e causa `EBUSY`/locks em builds e instalação (já contornado com `.npmrc` hoisted e `CODEX_BUILD_DIST_DIR`). O prompt mestre pede mover para fora do Dropbox.
-**Pergunta:** autoriza mover para `C:\dev\businessos-odonto` (ou outro caminho) e manter o Dropbox só como backup via git remote?
-**Premissa:** **não movido** — é uma ação de sistema que exige sua confirmação. Enquanto isso, `node_modules` e `.next` devem ser marcados como "ignorar sincronização" no Dropbox.
-**Resposta:** _pendente_
+**Decisão (dono, 13/10): AUTORIZADO. Executado.**
+- Repositório movido para **`C:\dev\businessos-odonto`** (clone limpo; `node_modules`/`.next` não copiados; `pnpm install --frozen-lockfile` refeito; `.env`/`.env.local` copiados à mão).
+- Chromium do Playwright em `C:\dev\.playwright-browsers` (`PLAYWRIGHT_BROWSERS_PATH` definido no usuário).
+- **Remote privado:** o `origin` antigo (`joaoreis07/buniseSOS-Odonto`) é **público** — por isso **não recebeu push**. Foi criado o repo **privado** `joaoreis07/businessos-odonto` (`origin` no novo local) com todas as branches. O repo público segue como estava (BUG-015); decisão do dono se vira privado/arquivado, e se a Vercel deve apontar para o novo.
+- Regressão visual da agenda: 5/5 passando no novo local.
+- **Pasta antiga no Dropbox: mantida.** Só remover quando o dono confirmar.
 
-## D2 — Docker/Postgres desligado
+## D2 — Docker/Postgres local
 
-**Situação:** `localhost:5433` não responde e o daemon do Docker Desktop não está rodando. Todas as rotas `/app/*` falham com "Can't reach database server". O crawler da Etapa 0 cobriu apenas `/`, `/login`, `/register` e `/demonstracao/*`.
-**Pergunta:** posso iniciar o Docker Desktop / `pnpm db:up` nas próximas etapas sem perguntar?
-**Premissa:** não iniciar serviços do sistema sem autorização.
-**Resposta:** _pendente_
+**Decisão (dono, 13/10): AUTORIZADO**, somente banco local de desenvolvimento; nunca produção; sem `db reset`, `migrate reset`, `db push --force-reset` nem delete de dados sem perguntar.
+**Executado:** Docker Desktop iniciado; o container existente `businessos-odonto-postgres` (volume `businessos-odonto_businessos_odonto_pg_data`, porta 5433) subiu com os dados; `prisma migrate status`: "Database schema is up to date". Nenhum comando destrutivo foi rodado; seed não foi executado (usuários seed já existiam).
+**Nota:** o crawler autenticado (`npm run test:app`) recusa rodar se `DATABASE_URL` não for `localhost`/`127.0.0.1`.

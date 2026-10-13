@@ -59,3 +59,5 @@ next-env.d.ts
 /.pnpm-store/
 /.shots/
 /.next-server.*
+/tests/visual/.auth/
+/tests/visual/.auth/

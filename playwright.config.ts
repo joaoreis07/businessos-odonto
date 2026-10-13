@@ -25,5 +25,23 @@ export default defineConfig({
     navigationTimeout: 90_000,
     actionTimeout: 15_000,
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1917, height: 1030 } } }],
+  projects: [
+    {
+      name: "chromium",
+      testIgnore: [/app-crawler\.spec\.ts/, /auth\.setup\.ts/],
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1917, height: 1030 } },
+    },
+    // Projetos autenticados: só via `npm run test:app` (scripts/e2e-app.mjs), que impõe as travas.
+    { name: "setup", testMatch: /auth\.setup\.ts/, use: { ...devices["Desktop Chrome"] } },
+    {
+      name: "app",
+      testMatch: /app-crawler\.spec\.ts/,
+      dependencies: ["setup"],
+      use: {
+        ...devices["Desktop Chrome"],
+        viewport: { width: 1917, height: 1030 },
+        storageState: "tests/visual/.auth/admin.json",
+      },
+    },
+  ],
 });
