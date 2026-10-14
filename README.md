@@ -72,6 +72,15 @@ src/
 prisma/          # schema foundation (tenant + auth)
 ```
 
+## Testes visuais da agenda
+
+`tests/visual/agenda-freeze.spec.ts` compara a tela com imagens-base. Rode contra `next dev`, não contra `next start`: o servidor de produção desta máquina já serviu a agenda sem o CSS e os 5 testes falharam sem nenhuma mudança de código. O endereço padrão é `http://127.0.0.1:3000`. Se o dev estiver em outra porta:
+
+```bash
+$env:PLAYWRIGHT_BASE_URL="http://127.0.0.1:3001"
+npx pnpm@9.15.9 test:visual:agenda
+```
+
 ## Agenda
 
 Hub operacional em `/app/agenda`:
