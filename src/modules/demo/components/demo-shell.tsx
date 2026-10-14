@@ -376,12 +376,13 @@ function DemoHeader({ onProfile }: { onProfile: () => void }) {
     <>
       <ReferenceAppHeader
         menuButton={<DemoMobileNav onProfile={onProfile} iconClassName="size-6" iconStrokeWidth={1.5} />}
-        showBackToAgenda={showBackToAgenda}
+        backLink={showBackToAgenda ? { href: "/demonstracao/agenda", label: "Voltar para Agenda" } : undefined}
         userName={userName}
         userRole={DEMO_CLINIC.roleLabel}
         userInitials={userInitials}
         userImageSrc={DEMO_CLINIC.userImageSrc}
         onSearchClick={openSearch}
+        alertCount={DEMO_ALERTS.length}
         alertItems={
           <>
             <DropdownMenuLabel>Alertas</DropdownMenuLabel>

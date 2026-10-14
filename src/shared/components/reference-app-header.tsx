@@ -48,22 +48,26 @@ export function ReferenceAccountButton({
 
 export function ReferenceAppHeader({
   menuButton,
-  showBackToAgenda = false,
+  backLink,
   userName,
   userRole,
   userInitials,
   userImageSrc,
   onSearchClick,
+  alertCount = 0,
   alertItems,
   accountMenu,
 }: {
   menuButton: ReactNode;
-  showBackToAgenda?: boolean;
+  /** Link "Voltar" à esquerda da busca (ex.: ficha do paciente). */
+  backLink?: { href: string; label: string };
   userName: string;
   userRole: string;
   userInitials: string;
   userImageSrc?: string;
   onSearchClick: () => void;
+  /** Só entra no `aria-label` do sino: a referência não mostra badge. */
+  alertCount?: number;
   alertItems?: ReactNode;
   accountMenu?: ReactNode;
 }) {
@@ -76,13 +80,13 @@ export function ReferenceAppHeader({
     >
       {menuButton}
 
-      {showBackToAgenda ? (
+      {backLink ? (
         <Link
-          href="/demonstracao/agenda"
+          href={backLink.href}
           className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg px-1 text-base font-medium text-white outline-none transition hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/30"
         >
           <ArrowLeft className="size-5" strokeWidth={1.8} />
-          <span className="hidden sm:inline">Voltar para Agenda</span>
+          <span className="hidden sm:inline">{backLink.label}</span>
         </Link>
       ) : null}
 
@@ -120,7 +124,7 @@ export function ReferenceAppHeader({
             <button
               type="button"
               className="grid size-[26px] shrink-0 place-items-center rounded-md outline-none transition hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/30"
-              aria-label="Alertas"
+              aria-label={alertCount > 0 ? `Alertas (${alertCount})` : "Alertas"}
             >
               <Bell className="size-[26px]" strokeWidth={1.5} />
             </button>

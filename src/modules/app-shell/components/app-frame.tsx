@@ -3,6 +3,7 @@
 import type { FeatureKey, Plan, Role } from "@prisma/client";
 import { usePathname } from "next/navigation";
 import type { DashboardAlert } from "@/modules/dashboard/dto/dashboard.dto";
+import { AgendaAppHeader } from "./agenda-app-header";
 import { AppHeader } from "./app-header";
 
 export function isPatientChartPath(pathname: string) {
@@ -30,12 +31,15 @@ export function AppFrame({
   isPlatformAdmin?: boolean;
   alerts?: DashboardAlert[];
 }) {
-  const chart = isPatientChartPath(usePathname() ?? "");
+  const pathname = usePathname() ?? "";
+  const chart = isPatientChartPath(pathname);
+  // Agenda: visual congelado (docs/DESIGN.md). Mantém o header anterior até decisão do dono (Q1).
+  const Header = pathname === "/app/agenda" || pathname.startsWith("/app/agenda/") ? AgendaAppHeader : AppHeader;
 
   return (
     <div className="min-h-screen bg-background text-foreground">
       <div className="app-content min-w-0">
-        <AppHeader
+        <Header
           role={role}
           flags={flags}
           userInitials={userInitials}
