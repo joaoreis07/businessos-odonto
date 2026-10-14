@@ -1,22 +1,23 @@
 # FUNCIONALIDADES — checklist do software odontológico completo
 
-**Atualizado:** 12/10/2026 (Etapa 0 — diagnóstico; nada novo implementado)
+**Atualizado:** 13/10/2026 (Etapa 1 — fundação)
 **Legenda:** ✅ feito · 🟡 parcial · ⬜ pendente · 🚫 fora de escopo
 **Fonte:** `docs/referencia/prompt-cursor-reconstrucao-total.md` Parte 5. "Feito" exige: funciona no `/app/*` com dados reais, tenantId + RBAC, estados de tela, testes, visual conforme STATUS-TELAS.
 
-> Estado atual em uma frase: o produto tem **estrutura de módulos e demo navegável**, mas quase nada está "feito" no sentido acima. A demo (`/demonstracao/*`) simula com store em memória; o `/app/*` depende de Postgres (desligado na auditoria).
+> Estado atual em uma frase: a demo tem Home S01 melhorada (ainda não idêntica), UI kit em `/demonstracao/ui` e header laranja/chumbo em `/app/*` (exceto agenda congelada). Finance e Billing não foram tocados.
 
 ## M1. Home e navegação (Etapa 1)
 
 | Item | Demo | App | Status |
 |------|------|-----|--------|
-| Saudação por horário + 3 cards (S01) | ✅ visual | ⬜ dashboard antigo | 🟡 |
+| Saudação por horário + 3 cards (S01) | 🟡 visual alinhado à referência (não idêntico) | 🟡 header novo; corpo ainda é o dashboard antigo | 🟡 |
 | Atalhos configuráveis | ⬜ | ⬜ | ⬜ |
 | Widgets opcionais do dia (consultas, aniversariantes, retornos, contas) | ⬜ | 🟡 `dashboard-overview` tem alertas | 🟡 |
 | Busca global (⌘K) | ✅ paleta demo | 🟡 `command-palette` | 🟡 |
 | Menu lateral | ✅ | ✅ | ✅ |
-| Notificações (sino) | 🟡 lista fixa | 🟡 alerts do dashboard | 🟡 |
-| Header 64px cromo chumbo | ✅ demo | ⬜ `app-header` antigo | 🟡 |
+| Notificações (sino) | 🟡 lista fixa, sem badge | 🟡 alerts do dashboard, sem badge | 🟡 |
+| Header 64px cromo chumbo (`#292d36`) | ✅ demo | ✅ `/app/*` exceto agenda (`AgendaAppHeader`) | 🟡 |
+| UI kit (`src/ui`) + `/demonstracao/ui` | ✅ | — | ✅ |
 
 ## M2. Pacientes (Etapa 2)
 

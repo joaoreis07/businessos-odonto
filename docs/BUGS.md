@@ -1,6 +1,6 @@
 # BUGS — registro honesto do que está quebrado
 
-**Atualizado:** 12/10/2026 (Etapa 0)
+**Atualizado:** 13/10/2026 (Etapa 1)
 **Severidade:** 🔴 bloqueador · 🟠 alto · 🟡 médio · 🟢 baixo
 **Status:** aberto · em andamento · corrigido · não reproduz · aguardando decisão
 
@@ -11,10 +11,10 @@ Regra: tudo que estiver quebrado ou incompleto entra aqui, mesmo que descoberto 
 | BUG-001 | `/app/*` (todas) | Abrir qualquer rota autenticada | Página carrega | Banco desligado na Etapa 0. **Resolvido na 0.5**: container `businessos-odonto-postgres` (localhost:5433) no ar, schema atualizado; 15 rotas auditadas sem erro (ver seção "Resultado do crawler"). | 🔴 | corrigido |
 | BUG-002 | Infra / repositório | `next build`, `pnpm install` | Concluem sem erro | Dropbox travava arquivos (`EBUSY`). **Resolvido**: repo movido para `C:\dev\businessos-odonto` (D1); Chromium em `C:\dev\.playwright-browsers`. Pasta antiga no Dropbox mantida até o dono confirmar a remoção. | 🟠 | corrigido |
 | BUG-003 | Dev server | `npm run dev`, aguardar ~30 min, requisitar `/api/health` | Resposta 200 | Processo `start-server.js` ficou pendurado sem responder (socket aceito, sem resposta). Reiniciado em 12/10 23:00. Causa não identificada (suspeita: watcher do Dropbox + HMR). | 🟡 | aberto |
-| BUG-004 | Agenda `/app/agenda` | Comparar com `/demonstracao/agenda` | Mesmo visual congelado | `/app/agenda` carrega sem erros (0.5), mas ainda não foi comparada por screenshot com a demo. Header do app (`app-header.tsx`) ainda é o antigo, diferente tanto do navy congelado quanto do cromo laranja. | 🟠 | aberto |
+| BUG-004 | Agenda `/app/agenda` | Comparar com `/demonstracao/agenda` | Mesmo visual congelado | `/app/agenda` carrega (0.5) e mantém o header anterior (`AgendaAppHeader`) de propósito (Q1). Ainda não há screenshot lado a lado com a demo. | 🟠 | aberto |
 | BUG-005 | Demo agenda | Abrir `/demonstracao/agenda` com `:root` em laranja | Agenda em navy/azul | Tokens globais vazavam para a agenda (`text-muted-foreground`, bordas, fonte Roboto). Corrigido com escopo `.bos-agenda-chrome` + `FrozenAgendaHeader`. Validado por `tests/visual/agenda-freeze.spec.ts` (asserção de cores passou). | 🟠 | corrigido |
 | BUG-006 | Lint | `next lint` | 0 warnings | `src/modules/demo/dialogs.tsx:138` variável `appointments` não usada. Removida. | 🟢 | corrigido |
-| BUG-007 | Testes unitários | `pnpm test` | Suíte roda | Não existia script `test`; os dois arquivos `.test.ts` são scripts com `node:assert` (não são suítes vitest). Adicionado `test` via `tsx`. Migrar para vitest na Etapa 1. | 🟡 | corrigido (parcial) |
+| BUG-007 | Testes unitários | `pnpm test` | Suíte vitest | Migrado para vitest 2.1.8 (`vitest.config.mts`, 16 testes). | 🟡 | corrigido |
 | BUG-008 | Next config | `next dev` acessado por `127.0.0.1` | Sem aviso | Aviso "Cross origin request detected… configure allowedDevOrigins". Não afeta produção. | 🟢 | aberto |
 | BUG-009 | `/demonstracao/pacientes/[id]` e abas | Comparar com S05–S22 | Visual idêntico | Todas as abas divergem (abas, cores, estados vazios sem ilustração). Ver `STATUS-TELAS.md`. Trabalho das Etapas 2–5, não bug de regressão. | 🟠 | aberto (planejado) |
 | BUG-010 | `/demonstracao/pacientes` | Abrir listagem | Dados de referência | Pacientes ROSANGELA BARBOSA OLIVEIRA DE LIMA e ANA MARIA SILVA ROCHA não existem no seed demo. | 🟡 | aberto (Etapa 2) |
@@ -23,6 +23,7 @@ Regra: tudo que estiver quebrado ou incompleto entra aqui, mesmo que descoberto 
 | BUG-013 | Todas as rotas | Provocar erro de runtime ou abrir URL inexistente | Mensagem pt-BR + "Tentar novamente" / página 404 própria | Só existia `app/app/loading.tsx`; nenhum `error.tsx` nem `not-found.tsx` (viola regra 05). Criados `src/app/error.tsx`, `src/app/app/error.tsx`, `src/app/not-found.tsx` e `RouteError`. | 🟠 | corrigido |
 | BUG-014 | Rotas `/app/*` | Abrir cada rota | `loading.tsx` por rota (skeleton com dimensões finais) | Só há um `loading.tsx` genérico em `/app`. | 🟡 | aberto (Etapas 1–5) |
 | BUG-015 | Repositório | `git remote -v` na pasta antiga | Remote privado | O `origin` antigo (`joaoreis07/buniseSOS-Odonto`) é **PÚBLICO** e a Vercel pode depender dele. O trabalho novo foi para o repo privado `joaoreis07/businessos-odonto`; o `origin` público não recebeu push. | 🟠 | aguardando decisão do dono |
+| BUG-016 | S01 Home `/demonstracao` | Comparar 1917×1030 com `tela_1.png` | Idêntica | 0,798% (15.759 px). Avatar é ilustração (não foto), ícones dos cards e do header são aproximações, título 1 px abaixo, rasterização da fonte. Folha: `tests/visual/output/s01-compare.png`. | 🟡 | aberto (aguardando aprovação) |
 
 ## Resultado do crawler
 

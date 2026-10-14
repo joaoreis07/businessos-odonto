@@ -1,14 +1,14 @@
 # Status visual — referência × implementação
 
 **Viewport alvo:** 1917×1030
-**Última revisão:** 12/10/2026 — Etapa 0 (diagnóstico e congelamento). Nenhuma tela foi declarada "Idêntica" ainda: só se declara com screenshot comparado à referência.
+**Última revisão:** 13/10/2026 — Etapa 1 (fundação). Nenhuma tela foi declarada "Idêntica": a S01 melhorou (condições do dono atendidas) mas o pixelmatch ainda marca 0,798% de diferença. Prova em `tests/visual/output/s01-compare.png`.
 
 Legenda: **Idêntica** (com prova) · **Divergente** (motivo) · **Congelada** (agenda; referência = visual atual) · **N/A**
 
 | Referência | PNG | Rota demonstração | Rota app | Status | Motivo / próximo passo |
 |------------|-----|-------------------|----------|--------|-------------------------|
-| S01 Home | tela_1 | `/demonstracao` | `/app` | Divergente | Demo com tokens/header/cards no cromo laranja; falta medir pixel a pixel e portar para `/app` (Etapa 1) |
-| S02 Agenda semana | tela_3/4 | `/demonstracao/agenda` | `/app/agenda` | **Congelada** | Baselines em `tests/visual/__snapshots__/agenda-freeze.spec.ts/`. `/app/agenda` não verificado (DB desligado) |
+| S01 Home | tela_1 | `/demonstracao` | `/app` | Divergente (melhorada) | Demo: título à esquerda, cards 284×250 nas posições da referência, avatar ilustrado + chevron, sem badge no sino. **Não é Idêntica** (0,798% / 15.759 px). `/app` tem o header novo, mas o corpo ainda é o `DashboardOverview` antigo. Ver `docs/RELATORIO-ETAPA-1.md`. |
+| S02 Agenda semana | tela_3/4 | `/demonstracao/agenda` | `/app/agenda` | **Congelada** | Baselines em `tests/visual/__snapshots__/agenda-freeze.spec.ts/` (5/5 na Etapa 1). `/app/agenda` usa `AgendaAppHeader` (header anterior, de propósito) + `.bos-agenda-chrome`. |
 | S03 Config agenda | tela_5 | `/demonstracao/agenda` | `/app/agenda` | Congelada (visual) / Divergente (função) | Popover tem 4 opções; faltam 5 + persistência (Etapa 6) |
 | S04 Agenda dia | tela_2 | `/demonstracao/agenda` (Dia) | `/app/agenda` | **Congelada** | Baseline `agenda-dia.png`. `/app/agenda` não tem visão Dia por profissional (Etapa 6) |
 | S05 Cabeçalho paciente | tela_6 | `/demonstracao/pacientes/[id]` | `/app/patients/[id]` | Divergente | Abas/nomes/ícones ≠ spec (Etapa 2) |
@@ -34,10 +34,11 @@ Legenda: **Idêntica** (com prova) · **Divergente** (motivo) · **Congelada** (
 ## Verificação automatizada
 
 - `pnpm test:visual:agenda` — regressão visual da agenda congelada (4 screenshots + asserção de cores do cromo).
-- `pnpm test:crawler` — status/console/hydration/links em rotas públicas e demo.
-- `pnpm test:visual` — tudo acima + captura S01.
-- Pré-requisito: servidor em `http://127.0.0.1:3000` (`cmd /c "npm run dev"`; para CI preferir `next build && next start`).
-- Comparação pixel-a-pixel com `docs/referencia/telas/*.png` (pixelmatch) entra na Etapa 1, quando a primeira tela candidata a "Idêntica" existir.
+- `pnpm test:crawler` — status/console/hydration/links em rotas públicas e demo (inclui `/demonstracao/ui`).
+- `pnpm test:app` — crawler autenticado das 15 rotas `/app/*` (só com `NODE_ENV=test` + `E2E_AUTH=1` + banco local).
+- `pnpm test:visual` — tudo acima + captura S01 (`tests/visual/demo-home.spec.ts`).
+- Comparação pixel-a-pixel: `node scripts/compare-ref.mjs docs/referencia/telas/tela_1.png tests/visual/output/s01-demo-home.png tests/visual/output/s01-compare.png` (folha referência \| atual \| diferença).
+- Pré-requisito: servidor em `http://127.0.0.1:3000`.
 
 ## Como rodar demo
 

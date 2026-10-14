@@ -8,5 +8,8 @@ test("S01 demo home screenshot baseline slot", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Bom dia!");
   await expect(page.locator("header img")).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => {
+    document.querySelectorAll("nextjs-portal").forEach((el) => el.remove());
+  });
   await page.screenshot({ path: "tests/visual/output/s01-demo-home.png", fullPage: false });
 });
