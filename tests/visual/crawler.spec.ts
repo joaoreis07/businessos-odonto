@@ -20,6 +20,7 @@ const DEMO_ROUTES = [
   "/demonstracao/tratamentos",
   "/demonstracao/orcamentos",
   "/demonstracao/financeiro",
+  "/demonstracao/ui",
 ];
 
 markProbed([...PUBLIC_ROUTES, ...DEMO_ROUTES]);

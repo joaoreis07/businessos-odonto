@@ -21,7 +21,7 @@ export function DemoDashboard() {
     <main className="flex min-h-[calc(100dvh-var(--app-header-height))] items-center justify-center bg-[var(--home-bg)] px-5 py-12">
       <div className="relative left-px flex w-full max-w-[1249px] flex-col gap-[61px] pb-1.5">
         {/* Título alinhado à esquerda do contêiner; os cards ficam centralizados (tela_1.png). */}
-        <h1 className="text-[clamp(1.75rem,2vw,2.375rem)] leading-[1.2] text-black">
+        <h1 className="relative -top-px text-[clamp(1.75rem,2vw,2.386rem)] leading-[1.2] text-black">
           <span className="font-bold">Olá {name}, </span>
           <span className="font-normal">{greeting}</span>
         </h1>
