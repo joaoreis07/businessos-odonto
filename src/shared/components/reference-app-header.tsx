@@ -2,7 +2,8 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowLeft, Bell, ChevronDown, Headset, MessageSquare, Search, Video } from "lucide-react";
+import { ArrowLeft, ChevronDown, Search } from "lucide-react";
+import { BellIcon, ChatIcon, HeadsetIcon, VideoIcon } from "@/ui/icons";
 import { Avatar, AvatarFallback, AvatarImage } from "@/shared/components/ui/avatar";
 import {
   DropdownMenu,
@@ -110,13 +111,13 @@ export function ReferenceAppHeader({
 
       <div className="ml-auto flex min-w-0 items-center gap-[10px] sm:gap-[14px] lg:gap-[22px]">
         <button type="button" aria-label="Vídeo" className="grid size-[26px] place-items-center rounded-md hover:bg-white/10">
-          <Video className="size-[26px] text-[#fa6552]" strokeWidth={1.5} />
+          <VideoIcon className="size-[26px]" />
         </button>
         <button type="button" aria-label="Suporte" className="grid size-[26px] place-items-center rounded-md hover:bg-white/10">
-          <Headset className="size-[26px]" strokeWidth={1.5} />
+          <HeadsetIcon className="size-[26px]" />
         </button>
         <button type="button" aria-label="Mensagens" className="grid size-[26px] place-items-center rounded-md hover:bg-white/10">
-          <MessageSquare className="size-[26px]" strokeWidth={1.5} />
+          <ChatIcon className="size-[26px]" />
         </button>
 
         <DropdownMenu>
@@ -126,7 +127,7 @@ export function ReferenceAppHeader({
               className="grid size-[26px] shrink-0 place-items-center rounded-md outline-none transition hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/30"
               aria-label={alertCount > 0 ? `Alertas (${alertCount})` : "Alertas"}
             >
-              <Bell className="size-[26px]" strokeWidth={1.5} />
+              <BellIcon className="size-[26px]" />
             </button>
           </DropdownMenuTrigger>
           {alertItems ? (
