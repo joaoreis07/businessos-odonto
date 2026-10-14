@@ -72,6 +72,10 @@ src/
 prisma/          # schema foundation (tenant + auth)
 ```
 
+## Build no Windows
+
+Pare o `next dev` antes de `pnpm build`. Com o servidor aberto, o Prisma não consegue substituir `query_engine-windows.dll.node` e o build termina com `EPERM`. O script `scripts/warn-if-dev.mjs` só avisa; não encerra o processo.
+
 ## Testes visuais da agenda
 
 `tests/visual/agenda-freeze.spec.ts` compara a tela com imagens-base. Rode contra `next dev`, não contra `next start`: o servidor de produção desta máquina já serviu a agenda sem o CSS e os 5 testes falharam sem nenhuma mudança de código. O endereço padrão é `http://127.0.0.1:3000`. Se o dev estiver em outra porta:
