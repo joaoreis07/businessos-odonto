@@ -33,6 +33,7 @@ export function AppFrame({
 }) {
   const pathname = usePathname() ?? "";
   const chart = isPatientChartPath(pathname);
+  const isHome = pathname === "/app";
   // Agenda: visual congelado (docs/DESIGN.md). Mantém o header anterior até decisão do dono (Q1).
   const Header = pathname === "/app/agenda" || pathname.startsWith("/app/agenda/") ? AgendaAppHeader : AppHeader;
 
@@ -52,9 +53,11 @@ export function AppFrame({
         />
         <main
           className={
-            chart
-              ? "w-full min-w-0 overflow-x-clip px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-4 lg:px-5 [scroll-padding-top:calc(var(--app-header-height)+0.5rem)]"
-              : "w-full min-w-0 overflow-x-clip p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4 lg:px-5 lg:py-3 [scroll-padding-top:calc(var(--app-header-height)+0.75rem)]"
+            isHome
+              ? "w-full min-w-0 overflow-x-clip p-0"
+              : chart
+                ? "w-full min-w-0 overflow-x-clip px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-4 lg:px-5 [scroll-padding-top:calc(var(--app-header-height)+0.5rem)]"
+                : "w-full min-w-0 overflow-x-clip p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4 lg:px-5 lg:py-3 [scroll-padding-top:calc(var(--app-header-height)+0.75rem)]"
           }
         >
           {children}
