@@ -1,6 +1,6 @@
 # BUGS — registro honesto do que está quebrado
 
-**Atualizado:** 13/10/2026 (Etapa 1)
+**Atualizado:** 13/10/2026 (noite — Etapa 1.1)
 **Severidade:** 🔴 bloqueador · 🟠 alto · 🟡 médio · 🟢 baixo
 **Status:** aberto · em andamento · corrigido · não reproduz · aguardando decisão
 
@@ -19,10 +19,10 @@ Regra: tudo que estiver quebrado ou incompleto entra aqui, mesmo que descoberto 
 | BUG-009 | `/demonstracao/pacientes/[id]` e abas | Comparar com S05–S22 | Visual idêntico | Todas as abas divergem (abas, cores, estados vazios sem ilustração). Ver `STATUS-TELAS.md`. Trabalho das Etapas 2–5, não bug de regressão. | 🟠 | aberto (planejado) |
 | BUG-010 | `/demonstracao/pacientes` | Abrir listagem | Dados de referência | Pacientes ROSANGELA BARBOSA OLIVEIRA DE LIMA e ANA MARIA SILVA ROCHA não existem no seed demo. | 🟡 | aberto (Etapa 2) |
 | BUG-011 | Playwright no `next dev` | `pnpm test:visual` com 3 workers | Testes passam | Timeouts de 30 s por compilação sob demanda (~30 s/rota no Dropbox). Config ajustada: 1 worker, timeout 120 s, navegação 90 s. Para CI usar `next build && next start`. | 🟡 | corrigido |
-| BUG-012 | Docs de referência | Abrir `docs/referencia/prompt-codex-agenda*.md` | Arquivos existem | Existem (gerados pelo dono) mas ainda não foram copiados para o repo. Dono vai copiar para `C:\dev\businessos-odonto\docs\referencia\`. | 🟢 | aguardando dono |
+| BUG-012 | Docs de referência | Abrir `docs/referencia/prompt-codex-agenda*.md` | Arquivos copiados pelo dono | Ainda não estão no repo. A equipe **não gera** esses arquivos. Enquanto faltarem, a referência da agenda é `docs/referencia/agenda.html` + o visual congelado. | 🟢 | aguardando dono |
 | BUG-013 | Todas as rotas | Provocar erro de runtime ou abrir URL inexistente | Mensagem pt-BR + "Tentar novamente" / página 404 própria | Só existia `app/app/loading.tsx`; nenhum `error.tsx` nem `not-found.tsx` (viola regra 05). Criados `src/app/error.tsx`, `src/app/app/error.tsx`, `src/app/not-found.tsx` e `RouteError`. | 🟠 | corrigido |
 | BUG-014 | Rotas `/app/*` | Abrir cada rota | `loading.tsx` por rota (skeleton com dimensões finais) | Só há um `loading.tsx` genérico em `/app`. | 🟡 | aberto (Etapas 1–5) |
-| BUG-015 | Repositório | `git remote -v` na pasta antiga | Remote privado | O `origin` antigo (`joaoreis07/buniseSOS-Odonto`) é **PÚBLICO** e a Vercel pode depender dele. O trabalho novo foi para o repo privado `joaoreis07/businessos-odonto`; o `origin` público não recebeu push. | 🟠 | aguardando decisão do dono |
+| BUG-015 | Repositório | `git remote -v` | Remote privado; pasta Dropbox só sai com confirmação | O `origin` antigo (`joaoreis07/buniseSOS-Odonto`) é **PÚBLICO** e não recebe push. O trabalho está no repo privado `joaoreis07/businessos-odonto`. **Nunca tornar público.** Pasta Dropbox **não apagar**. Verificação (remote, segredos, clone limpo) fica na subtarefa 1.1.5. | 🟠 | em andamento |
 | BUG-016 | S01 Home `/demonstracao` | Comparar 1917×1030 com `tela_1.png` | Idêntica | 0,798% (15.759 px). Avatar é ilustração (não foto), ícones dos cards e do header são aproximações, título 1 px abaixo, rasterização da fonte. Folha: `tests/visual/output/s01-compare.png`. | 🟡 | aberto (aguardando aprovação) |
 
 ## Resultado do crawler
