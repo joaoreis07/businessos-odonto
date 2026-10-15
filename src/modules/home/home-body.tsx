@@ -41,7 +41,7 @@ export function HomeBody({ userName, shortcuts }: { userName: string | null; sho
                     <Icon className="size-9" strokeWidth={1.4} />
                   </span>
                   <span className="mt-[39px] text-[22px] font-bold leading-[26px] text-black">{label}</span>
-                  <span className="mt-[17px] max-w-[240px] text-[17.5px] font-medium leading-[26px] text-[#7c786c]">{description}</span>
+                  <span className="mt-[17px] max-w-[240px] text-[17.5px] font-normal leading-[26px] text-[#7c786c]">{description}</span>
                 </Link>
               );
             })}
