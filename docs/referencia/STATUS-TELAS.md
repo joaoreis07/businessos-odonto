@@ -1,13 +1,13 @@
 # Status visual — referência × implementação
 
 **Viewport alvo:** 1917×1030
-**Última revisão:** 13/10/2026 — Etapa 1 (fundação). Nenhuma tela foi declarada "Idêntica": a S01 melhorou (condições do dono atendidas) mas o pixelmatch ainda marca 0,798% de diferença. Prova em `tests/visual/output/s01-compare.png`.
+**Última revisão:** 15/10/2026 — Etapa 1.1. Nenhuma tela foi declarada "Idêntica". A S01 está divergente e melhorada: não-texto 0,070% (abaixo de 0,2%); o total de 0,829% é quase todo texto/raster, que o dono mandou ignorar. Título aceito em 694 px. Prova em `tests/visual/output/s01-compare.png`.
 
 Legenda: **Idêntica** (com prova) · **Divergente** (motivo) · **Congelada** (agenda; referência = visual atual) · **N/A**
 
 | Referência | PNG | Rota demonstração | Rota app | Status | Motivo / próximo passo |
 |------------|-----|-------------------|----------|--------|-------------------------|
-| S01 Home | tela_1 | `/demonstracao` | `/app` | Divergente (melhorada) | Demo: título à esquerda, cards 284×250 nas posições da referência, avatar ilustrado + chevron, sem badge no sino. **Não é Idêntica** (0,798% / 15.759 px). `/app` tem o header novo, mas o corpo ainda é o `DashboardOverview` antigo. Ver `docs/RELATORIO-ETAPA-1.md`. |
+| S01 Home | tela_1 | `/demonstracao` | `/app` | Divergente (melhorada) | Título à esquerda, aceito em 694 px (referência 692). Descrição no peso 400, mesma largura de linha da referência. Cards 284×250, avatar ilustrado + chevron, sem badge no sino. **Não é Idêntica**: não-texto 0,070% (1.356 px); total 16.376 px (0,829%), quase todo raster de texto. `/app` usa o mesmo `HomeBody` da demo, filtrado por permissão. |
 | S02 Agenda semana | tela_3/4 | `/demonstracao/agenda` | `/app/agenda` | **Congelada** | Baselines em `tests/visual/__snapshots__/agenda-freeze.spec.ts/` (5/5 na Etapa 1). `/app/agenda` usa `AgendaAppHeader` (header anterior, de propósito) + `.bos-agenda-chrome`. |
 | S03 Config agenda | tela_5 | `/demonstracao/agenda` | `/app/agenda` | Congelada (visual) / Divergente (função) | Popover tem 4 opções; faltam 5 + persistência (Etapa 6) |
 | S04 Agenda dia | tela_2 | `/demonstracao/agenda` (Dia) | `/app/agenda` | **Congelada** | Baseline `agenda-dia.png`. `/app/agenda` não tem visão Dia por profissional (Etapa 6) |
