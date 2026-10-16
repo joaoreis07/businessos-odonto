@@ -6,6 +6,7 @@ import { Button } from "@/shared/components/ui/button";
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/shared/components/ui/sheet";
 import { cn } from "@/shared/lib/utils";
+import { AgendaFrame } from "@/modules/agenda/components/agenda-frame";
 import gridStyles from "@/modules/agenda/components/time-grid.module.css";
 import { DEMO_AGENDA_SLOTS, DEMO_PROFESSIONALS, type DemoAppointment } from "../data";
 import { DEMO_REFERENCE_APPOINTMENTS, getReferenceCardLanes, getReferenceLaneStyle } from "../agenda-reference-seed";
@@ -146,7 +147,7 @@ export function DemoAgenda() {
   );
 
   return (
-    <div className="-mx-3 -mt-4 flex h-[calc(100dvh-54px)] min-h-[34rem] min-w-0 flex-col overflow-hidden bg-white sm:-mx-4 lg:-mx-5" style={{ fontFamily: "Segoe UI, Inter, system-ui, sans-serif", fontSize: 13, lineHeight: 1.3 }}>
+    <AgendaFrame variant="demo" style={{ fontFamily: "Segoe UI, Inter, system-ui, sans-serif", fontSize: 13, lineHeight: 1.3 }}>
       <div className="flex h-[50px] shrink-0 items-center gap-[10px] border-b border-[#e3e8f0] px-[14px]">
         <div className={cn("flex shrink-0 items-center", sidebarOpen ? "w-[246px] justify-between" : "w-auto gap-[10px]")}>
           <Button onClick={() => openNew()} className="h-8 bg-[#0066FF] px-[14px] font-semibold text-white hover:bg-blue-700">Novo <ChevronDown className="ml-1 size-3" /></Button>
@@ -167,7 +168,7 @@ export function DemoAgenda() {
       <div className={cn("grid min-h-0 flex-1 grid-cols-1 overflow-hidden", sidebarOpen && "lg:grid-cols-[270px_minmax(0,1fr)]")}>
         <aside className={cn("min-h-0", sidebarOpen ? "hidden lg:block" : "hidden")}>{sidebar}</aside>
         <main className="flex min-h-0 min-w-0 flex-col">
-          <div className={cn("min-h-0 flex-1 overflow-auto", gridStyles.scroller)}>
+          <div className={cn("min-h-0 flex-1 overflow-x-auto overflow-y-auto", gridStyles.scroller)}>
             <div
               className="grid min-w-[760px]"
               style={{ gridTemplateColumns: `3.25rem repeat(${areaColumns.length}, minmax(5.25rem,1fr))` }}
@@ -225,6 +226,6 @@ export function DemoAgenda() {
         <div className="mt-[21px] flex h-16 items-center justify-between bg-[#edf1f7] px-[38px] text-sm font-semibold leading-6 text-[#3f4a5f]"><span>Agendado por <b>JOÃO GABRIEL SILVA REIS</b> em<br />02/10/2026 às 09:51</span><span className="relative block h-10 w-36 shrink-0"><span aria-hidden="true" className="pointer-events-none absolute left-[11px] top-[11px] z-10 size-[18px] rounded-full" style={{ backgroundColor: APPOINTMENT_STATUS_DOTS[detail.status] }} /><select aria-label="Status do agendamento" value={detail.status} onChange={(event) => setStatus(detail, event.target.value as DemoAppointment["status"])} className="h-10 w-36 rounded-md border border-[#9ca8be] bg-white pl-[42px] pr-7 text-[15px] font-medium"><option value="SCHEDULED">Agendado</option><option value="CONFIRMED">Confirmado</option><option value="IN_PROGRESS">Em atendimento</option><option value="COMPLETED">Atendido</option><option value="NO_SHOW">Faltou</option></select></span></div>
       </section></div> : null}
       <AppointmentFormDialog open={formOpen} onOpenChange={setFormOpen} appointment={editing} defaults={defaults} />
-    </div>
+    </AgendaFrame>
   );
 }

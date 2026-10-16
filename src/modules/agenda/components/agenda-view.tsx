@@ -35,6 +35,7 @@ import {
 } from "../utils/agenda.utils";
 import { AgendaSidebar } from "./agenda-sidebar";
 import { AgendaToolbar } from "./agenda-toolbar";
+import { AgendaFrame } from "./agenda-frame";
 import { AppointmentFormDialog } from "./appointment-form-dialog";
 import { AppointmentSheet } from "./appointment-sheet";
 import { TimeGrid, buildDayColumns, buildProfessionalDayColumns, buildProfessionalWeekColumns } from "./time-grid";
@@ -225,7 +226,7 @@ export function AgendaView({
   };
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-col gap-3 max-lg:h-[calc(100dvh-5.75rem)] max-lg:overflow-hidden">
+    <AgendaFrame variant="app">
       <header className="shrink-0">
         <h1 className="sr-only">Agenda</h1>
         <AgendaToolbar
@@ -254,7 +255,7 @@ export function AgendaView({
         />
       </header>
 
-      <div className={cn("grid min-h-0 min-w-0 flex-1 grid-cols-1 gap-3 overflow-hidden max-lg:min-h-[18rem] lg:h-[calc(100vh-8.5rem)] lg:min-h-[560px] lg:gap-0", sidebarVisible ? "lg:grid-cols-[270px_minmax(0,1fr)]" : "lg:grid-cols-1")}>
+      <div className={cn("grid min-h-0 min-w-0 flex-1 grid-cols-1 overflow-hidden", sidebarVisible ? "lg:grid-cols-[270px_minmax(0,1fr)]" : "lg:grid-cols-1")}>
         {sidebarVisible ? <aside className="hidden min-h-0 flex-col border-r border-[#e3e8f0] bg-[#fbfcfe] lg:flex">
           <AgendaSidebar
             {...sidebarShared}
@@ -380,7 +381,7 @@ export function AgendaView({
           void loadRange();
         }}
       />
-    </div>
+    </AgendaFrame>
   );
 }
 
