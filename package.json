@@ -15,7 +15,7 @@
     "test:watch": "vitest",
     "test:visual": "playwright test",
     "test:visual:agenda": "playwright test --grep agenda-freeze",
-    "test:crawler": "playwright test crawler",
+    "test:crawler": "playwright test --project=chromium crawler.spec.ts",
     "reference:telas": "node scripts/copy-reference-telas.mjs",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
