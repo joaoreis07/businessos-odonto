@@ -1,6 +1,6 @@
 "use client";
 
-import type { FeatureKey, Plan, Role } from "@prisma/client";
+import type { FeatureKey, PatientGender, Plan, Role } from "@prisma/client";
 import { usePathname } from "next/navigation";
 import type { DashboardAlert } from "@/modules/dashboard/dto/dashboard.dto";
 import { AgendaAppHeader } from "./agenda-app-header";
@@ -20,6 +20,8 @@ export function AppFrame({
   companyName,
   isPlatformAdmin = false,
   alerts = [],
+  userAvatarUrl = null,
+  userGender = null,
 }: {
   children: React.ReactNode;
   role: Role;
@@ -30,6 +32,8 @@ export function AppFrame({
   companyName: string;
   isPlatformAdmin?: boolean;
   alerts?: DashboardAlert[];
+  userAvatarUrl?: string | null;
+  userGender?: PatientGender | null;
 }) {
   const pathname = usePathname() ?? "";
   const chart = isPatientChartPath(pathname);
@@ -51,6 +55,8 @@ export function AppFrame({
           isPlatformAdmin={isPlatformAdmin}
           alerts={alerts}
           chart={chart}
+          userAvatarUrl={userAvatarUrl}
+          userGender={userGender}
         />
         <main
           className={

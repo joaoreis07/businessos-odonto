@@ -1,6 +1,6 @@
 "use client";
 
-import type { FeatureKey, Plan, Role } from "@prisma/client";
+import type { FeatureKey, PatientGender, Plan, Role } from "@prisma/client";
 import Link from "next/link";
 import {
   DropdownMenu,
@@ -28,6 +28,8 @@ export function AppHeader({
   isPlatformAdmin = false,
   alerts = [],
   chart = false,
+  userAvatarUrl = null,
+  userGender = null,
 }: {
   role: Role;
   flags: Record<FeatureKey, boolean>;
@@ -38,6 +40,8 @@ export function AppHeader({
   isPlatformAdmin?: boolean;
   alerts?: DashboardAlert[];
   chart?: boolean;
+  userAvatarUrl?: string | null;
+  userGender?: PatientGender | null;
 }) {
   const displayName = userName ?? "Usuário";
 
@@ -48,7 +52,7 @@ export function AppHeader({
   const accountMenu = (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <ReferenceAccountButton userName={displayName} userRole={ROLE_LABELS[role]} userInitials={userInitials} />
+        <ReferenceAccountButton userName={displayName} userRole={ROLE_LABELS[role]} userInitials={userInitials} userImageSrc={userAvatarUrl ?? undefined} userGender={userGender} />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-[min(13rem,calc(100vw-1.5rem))]">
         <DropdownMenuLabel className="font-normal">

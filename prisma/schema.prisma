@@ -55,6 +55,8 @@ model User {
   email         String    @unique
   emailVerified DateTime?
   image         String?
+  avatarUrl     String?
+  gender        PatientGender?
   passwordHash  String?
   isPlatformAdmin Boolean @default(false)
   createdAt     DateTime  @default(now())

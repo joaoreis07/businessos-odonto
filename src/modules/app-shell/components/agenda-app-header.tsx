@@ -1,6 +1,7 @@
 "use client";
 
-import type { FeatureKey, Plan, Role } from "@prisma/client";
+import type { FeatureKey, PatientGender, Plan, Role } from "@prisma/client";
+import { UserAvatar } from "@/ui/user-avatar";
 import { ArrowLeft, Bell, ChevronDown, Search } from "lucide-react";
 import Link from "next/link";
 import { Avatar, AvatarFallback } from "@/shared/components/ui/avatar";
@@ -32,6 +33,8 @@ export function AgendaAppHeader({
   isPlatformAdmin = false,
   alerts = [],
   chart = false,
+  userAvatarUrl = null,
+  userGender = null,
 }: {
   role: Role;
   flags: Record<FeatureKey, boolean>;
@@ -42,6 +45,8 @@ export function AgendaAppHeader({
   isPlatformAdmin?: boolean;
   alerts?: DashboardAlert[];
   chart?: boolean;
+  userAvatarUrl?: string | null;
+  userGender?: PatientGender | null;
 }) {
   const alertCount = alerts.length;
 
@@ -133,10 +138,14 @@ export function AgendaAppHeader({
                 className="flex h-11 min-w-0 shrink-0 items-center gap-2 rounded-xl bg-white/[0.09] px-2 outline-none ring-offset-background transition hover:bg-white/[0.14] focus-visible:ring-2 focus-visible:ring-ring sm:gap-2.5 sm:px-2.5"
                 aria-label="Conta"
               >
-                <Avatar className="size-9">
-                  <AvatarFallback className="bg-primary text-xs font-semibold text-white">
-                    {userInitials}
-                  </AvatarFallback>
+                <Avatar className="size-9 overflow-hidden">
+                  {userAvatarUrl ? (
+                    <AvatarFallback className="bg-transparent p-0">
+                      <UserAvatar imageUrl={userAvatarUrl} gender={userGender} label={userName ?? "Usuário"} />
+                    </AvatarFallback>
+                  ) : (
+                    <UserAvatar gender={userGender} label={userName ?? userInitials} />
+                  )}
                 </Avatar>
                 <span className="hidden min-w-0 text-left md:block">
                   <span className="block max-w-[210px] truncate text-[13px] font-semibold leading-4">{userName ?? "Usuário"}</span>

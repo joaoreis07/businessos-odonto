@@ -1,4 +1,4 @@
-import type { FeatureKey, Plan, Role } from "@prisma/client";
+import type { FeatureKey, PatientGender, Plan, Role } from "@prisma/client";
 import type { DashboardAlert } from "@/modules/dashboard/dto/dashboard.dto";
 import { AppFrame } from "./app-frame";
 
@@ -12,6 +12,8 @@ export function AppShell({
   companyName,
   isPlatformAdmin = false,
   alerts = [],
+  userAvatarUrl = null,
+  userGender = null,
 }: {
   children: React.ReactNode;
   role: Role;
@@ -22,6 +24,8 @@ export function AppShell({
   companyName: string;
   isPlatformAdmin?: boolean;
   alerts?: DashboardAlert[];
+  userAvatarUrl?: string | null;
+  userGender?: PatientGender | null;
 }) {
   return (
     <AppFrame
@@ -33,6 +37,8 @@ export function AppShell({
       companyName={companyName}
       isPlatformAdmin={isPlatformAdmin}
       alerts={alerts}
+      userAvatarUrl={userAvatarUrl}
+      userGender={userGender}
     >
       {children}
     </AppFrame>

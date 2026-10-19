@@ -5,6 +5,8 @@ import Link from "next/link";
 import { ArrowLeft, ChevronDown, Search } from "lucide-react";
 import { BellIcon, ChatIcon, HeadsetIcon, VideoIcon } from "@/ui/icons";
 import { Avatar, AvatarFallback, AvatarImage } from "@/shared/components/ui/avatar";
+import { UserAvatar } from "@/ui/user-avatar";
+import type { AvatarGender } from "@/ui/user-avatar-kind";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,12 +22,14 @@ export function ReferenceAccountButton({
   userRole,
   userInitials,
   userImageSrc,
+  userGender,
   ...buttonProps
 }: Omit<React.ComponentProps<"button">, "children"> & {
   userName: string;
   userRole: string;
   userInitials: string;
   userImageSrc?: string;
+  userGender?: AvatarGender;
 }) {
   return (
     <button
@@ -35,8 +39,8 @@ export function ReferenceAccountButton({
       {...buttonProps}
     >
       <Avatar className="size-[46px]">
-        {userImageSrc ? <AvatarImage src={userImageSrc} alt="" /> : null}
-        <AvatarFallback className="bg-primary text-sm font-bold text-white">{userInitials}</AvatarFallback>
+        {userImageSrc ? <AvatarImage src={userImageSrc} alt="" /> : <UserAvatar gender={userGender} label={userName} />}
+        {userImageSrc ? <AvatarFallback className="bg-primary text-sm font-bold text-white">{userInitials}</AvatarFallback> : null}
       </Avatar>
       <span className="hidden min-w-0 flex-1 text-left md:block">
         <span className="block truncate text-[17px] font-bold uppercase leading-[21px] text-[#e7e5e4]">{userName}</span>

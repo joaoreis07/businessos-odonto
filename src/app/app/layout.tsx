@@ -7,13 +7,17 @@ import { getUserInitials, isPlatformAdmin, requireSession } from "@/shared/lib/s
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireSession();
-  const [flags, company, platformAdmin] = await Promise.all([
+  const [flags, company, platformAdmin, profile] = await Promise.all([
     getFeatureFlags(user.companyId),
     prisma.company.findFirst({
       where: { id: user.companyId, deletedAt: null },
       select: { plan: true, name: true },
     }),
     isPlatformAdmin(user.id),
+    prisma.user.findFirst({
+      where: { id: user.id, deletedAt: null },
+      select: { avatarUrl: true, image: true, gender: true },
+    }),
   ]);
 
   const alerts = await getShellAlerts(user.companyId, {
@@ -31,6 +35,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       companyName={company?.name ?? "Clínica"}
       isPlatformAdmin={platformAdmin}
       alerts={alerts}
+      userAvatarUrl={profile?.avatarUrl ?? profile?.image ?? null}
+      userGender={profile?.gender ?? null}
     >
       {children}
     </AppShell>
