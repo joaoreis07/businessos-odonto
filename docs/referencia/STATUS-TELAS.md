@@ -1,14 +1,14 @@
 # Status visual — referência × implementação
 
 **Viewport alvo:** 1917×1030
-**Última revisão:** 15/10/2026 — Etapa 1.1. Nenhuma tela foi declarada "Idêntica". A S01 está divergente e melhorada: não-texto 0,070% (abaixo de 0,2%); o total de 0,829% é quase todo texto/raster, que o dono mandou ignorar. Título aceito em 694 px. Prova em `tests/visual/output/s01-compare.png`.
+**Última revisão:** 19/10/2026 — fechamento da Etapa 1.2. Nenhuma tela foi declarada "Idêntica". A S01 continua divergente e melhorada (não-texto 0,070%; total 0,829% é quase todo raster de texto). A agenda congelada foi regravada só nas quatro capturas, depois do encaixe na viewport e do conteúdo dos blocos longos. Cromo navy e botão Novo azul continuam no teste de cor.
 
 Legenda: **Idêntica** (com prova) · **Divergente** (motivo) · **Congelada** (agenda; referência = visual atual) · **N/A**
 
 | Referência | PNG | Rota demonstração | Rota app | Status | Motivo / próximo passo |
 |------------|-----|-------------------|----------|--------|-------------------------|
 | S01 Home | tela_1 | `/demonstracao` | `/app` | Divergente (melhorada) | Título à esquerda, aceito em 694 px (referência 692). Descrição no peso 400, mesma largura de linha da referência. Cards 284×250, avatar ilustrado + chevron, sem badge no sino. **Não é Idêntica**: não-texto 0,070% (1.356 px); total 16.376 px (0,829%), quase todo raster de texto. `/app` usa o mesmo `HomeBody` da demo, filtrado por permissão. |
-| S02 Agenda semana | tela_3/4 | `/demonstracao/agenda` | `/app/agenda` | **Congelada** | Baselines em `tests/visual/__snapshots__/agenda-freeze.spec.ts/` (5/5 na Etapa 1). `/app/agenda` usa `AgendaAppHeader` (header anterior, de propósito) + `.bos-agenda-chrome`. |
+| S02 Agenda semana | tela_3/4 | `/demonstracao/agenda` | `/app/agenda` | **Congelada** | `pnpm test:visual:agenda` 5/5 em 19/10, depois de regravar quatro baselines. A mudança é o encaixe na viewport (sem margem negativa) e o texto interno dos blocos altos. As imagens anteriores ficam no Git e em `tests/visual/output/baselines-antes-1.2/` (pasta local, ignorada). `/app/agenda` usa header de 64 px de propósito (Q1); a demo usa 54 px navy. |
 | S03 Config agenda | tela_5 | `/demonstracao/agenda` | `/app/agenda` | Congelada (visual) / Divergente (função) | Popover tem 4 opções; faltam 5 + persistência (Etapa 6) |
 | S04 Agenda dia | tela_2 | `/demonstracao/agenda` (Dia) | `/app/agenda` | **Congelada** | Baseline `agenda-dia.png`. `/app/agenda` não tem visão Dia por profissional (Etapa 6) |
 | S05 Cabeçalho paciente | tela_6 | `/demonstracao/pacientes/[id]` | `/app/patients/[id]` | Divergente | Abas/nomes/ícones ≠ spec (Etapa 2) |
@@ -35,7 +35,8 @@ Legenda: **Idêntica** (com prova) · **Divergente** (motivo) · **Congelada** (
 
 - `pnpm test:visual:agenda` — regressão visual da agenda congelada (4 screenshots + asserção de cores do cromo).
 - `pnpm test:crawler` — status/console/hydration/links em rotas públicas e demo (inclui `/demonstracao/ui`).
-- `pnpm test:app` — crawler autenticado das 15 rotas `/app/*` (só com `NODE_ENV=test` + `E2E_AUTH=1` + banco local).
+- `pnpm test:app` — crawler autenticado das rotas `/app/*` mais o tenant sem dados (só com `NODE_ENV=test` + `E2E_AUTH=1` + banco local). Em 19/10: 17/17.
+- `pnpm test:crawler` — só o projeto Chromium e `crawler.spec.ts`. O filtro antigo `crawler` puxava `app-crawler` e o login de teste, que recusa rodar sem `NODE_ENV=test`.
 - `pnpm test:visual` — tudo acima + captura S01 (`tests/visual/demo-home.spec.ts`).
 - Comparação pixel-a-pixel: `node scripts/compare-ref.mjs docs/referencia/telas/tela_1.png tests/visual/output/s01-demo-home.png tests/visual/output/s01-compare.png` (folha referência \| atual \| diferença).
 - Pré-requisito: servidor em `http://127.0.0.1:3000`.

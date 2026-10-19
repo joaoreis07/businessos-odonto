@@ -1,6 +1,6 @@
 # Plano da Etapa 2 — Paciente (S05 a S08, lista e cadastro)
 
-Aguardando aprovação do plano. Nenhum código desta etapa será editado antes disso.
+Aguardando aprovação do plano. Nenhum código desta etapa será editado antes disso. A Etapa 1.2 foi fechada em 19/10/2026 (`docs/RELATORIO-ETAPA-1.2.md`). Isso não autoriza começar este plano.
 
 Numeração usada aqui, como pedida:
 
