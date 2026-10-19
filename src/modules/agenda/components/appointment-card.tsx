@@ -2,6 +2,8 @@
 
 import { cn } from "@/shared/lib/utils";
 import type { AppointmentClientDTO } from "../dto/agenda.dto";
+import { AgendaBlockContent } from "./agenda-block-content";
+import { formatBlockDuration } from "../utils/card-content";
 import { STATUS_META, durationMinutes, formatTime, professionalPalette } from "../utils/agenda.utils";
 
 export function AppointmentCard({
@@ -13,7 +15,8 @@ export function AppointmentCard({
   dimmed,
   titleMode = "patient",
   variant = "detail",
-  showCompactChip = false,
+  blockHeight,
+  narrow = false,
 }: {
   appointment: AppointmentClientDTO;
   compact?: boolean;
@@ -23,7 +26,8 @@ export function AppointmentCard({
   dimmed?: boolean;
   titleMode?: "patient" | "procedure";
   variant?: "detail" | "name";
-  showCompactChip?: boolean;
+  blockHeight?: number;
+  narrow?: boolean;
 }) {
   const status = STATUS_META[appointment.status];
   const palette = professionalPalette(appointment.professionalColor);
@@ -61,15 +65,19 @@ export function AppointmentCard({
       )}
     >
       {variant === "name" ? (
-        <>
-          <p className="truncate text-[12px] font-bold leading-[1.25]">
-            {appointment.patientName}
-            {showCompactChip ? <span className="ml-1 rounded-full bg-white/70 px-[5px] py-px text-[9.5px] font-medium">{compactChipLabel()}</span> : null}
-          </p>
-          <p className="truncate text-[10.5px] leading-[1.25] opacity-80">
-            {formatTime(appointment.startsAt)}–{formatTime(appointment.endsAt)} · {appointment.procedure ?? appointment.professionalName}
-          </p>
-        </>
+        <AgendaBlockContent
+          name={appointment.patientName}
+          timeRange={`${formatTime(appointment.startsAt)}–${formatTime(appointment.endsAt)}`}
+          facts={{
+            heightPx: blockHeight ?? 0,
+            narrow,
+            statusLabel: status.label,
+            procedure: appointment.procedure ?? subtitle,
+            note: appointment.notes,
+            phone: appointment.patientPhone,
+            durationLabel: formatBlockDuration(formatTime(appointment.startsAt), formatTime(appointment.endsAt)),
+          }}
+        />
       ) : compact ? (
           <p className="truncate text-[11px] font-semibold leading-4">{heading}</p>
       ) : (
@@ -90,11 +98,4 @@ export function AppointmentCard({
       )}
     </button>
   );
-
-  function compactChipLabel() {
-    if (appointment.status !== "SCHEDULED") return status.label;
-    const minutes = durationMinutes(appointment.startsAt, appointment.endsAt);
-    if (minutes >= 60) return minutes % 60 === 0 ? `${minutes / 60}h` : `${Math.floor(minutes / 60)}h${minutes % 60}`;
-    return "Urgente";
-  }
 }

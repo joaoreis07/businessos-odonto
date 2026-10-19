@@ -279,7 +279,8 @@ export function TimeGrid({
                         dimmed={dimPast && !dense}
                         titleMode={cardTitleMode}
                         variant={dense ? "name" : "detail"}
-                        showCompactChip={layout.laneCount === 1 && durationMinutes(appt.startsAt, appt.endsAt) > 30}
+                        blockHeight={layout.height}
+                        narrow={layout.widthPct <= 40}
                         style={{ position: "absolute", inset: 0 }}
                         onClick={(event) => onSelectAppointment(appt, event.currentTarget.getBoundingClientRect())}
                         onDragStart={(event) => {
