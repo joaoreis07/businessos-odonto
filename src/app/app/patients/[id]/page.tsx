@@ -1,15 +1,19 @@
 import { Suspense } from "react";
 import { PatientRecord } from "@/modules/patients/components/patient-record";
+import { PATIENT_CHART_COPY } from "@/modules/patients/utils/patient-chart";
 import { PageSkeleton } from "@/shared/components/page-skeleton";
 import { hasPermission } from "@/shared/lib/rbac";
-import { requirePermission } from "@/shared/lib/session";
+import { requireSession } from "@/shared/lib/session";
 
 export default async function PatientRecordPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const user = await requirePermission("patients:view");
+  const user = await requireSession();
+  if (!hasPermission(user.role, "patients:view")) {
+    return <p className="p-6 text-sm text-muted-foreground">{PATIENT_CHART_COPY.forbidden}</p>;
+  }
   const { id } = await params;
 
   return (
@@ -17,6 +21,7 @@ export default async function PatientRecordPage({
       <PatientRecord
         patientId={id}
         canManage={hasPermission(user.role, "patients:manage")}
+        canDelete={hasPermission(user.role, "patients:delete")}
         canManageClinical={hasPermission(user.role, "clinical_records:manage")}
         canManageOdontogram={hasPermission(user.role, "odontogram:manage")}
         canApprove={hasPermission(user.role, "budgets:approve")}

@@ -2,38 +2,22 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowLeft,
-  CalendarDays,
-  Camera,
-  CircleDollarSign,
-  ClipboardList,
-  FileText,
-  Folder,
-  Images,
-  LayoutDashboard,
-  MessageCircle,
-  Pencil,
-  Phone,
-  Receipt,
-  Smile,
-  Stethoscope,
-} from "lucide-react";
-import { GENDER_LABELS, MARITAL_LABELS } from "@/modules/patients/utils/patient.utils";
-import { PatientAvatar } from "@/modules/patients/components/patient-avatar";
-import { PatientStatusBadge } from "@/modules/patients/components/patient-status-badge";
+import { useRouter } from "next/navigation";
+import { CalendarDays, CircleDollarSign, FileText, Stethoscope } from "lucide-react";
+import { MARITAL_LABELS } from "@/modules/patients/utils/patient.utils";
+import { PatientChartHeader } from "@/modules/patients/components/patient-chart-header";
+import { PatientChartTabBar } from "@/modules/patients/components/patient-chart-tabs";
+import { PATIENT_CHART_COPY, PATIENT_CHART_TABS } from "@/modules/patients/utils/patient-chart";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
+import { Tabs, TabsContent } from "@/shared/components/ui/tabs";
 import { SectionCard } from "@/shared/components/section-card";
 import { STATUS_META } from "@/modules/agenda/utils/agenda.utils";
 import { cn } from "@/shared/lib/utils";
-import { DEMO_ANAMNESIS, moneyBrl, type DemoAnamnesis, type DemoFileItem, type DemoPatient } from "../data";
+import { DEMO_ANAMNESIS, moneyBrl, type DemoAnamnesis, type DemoFileItem } from "../data";
 import {
-  ContactDialog,
   NamePromptDialog,
   NoteDialog,
-  PatientFormDialog,
   PreviewDialog,
 } from "../dialogs";
 import { useDemoStore } from "../store";
@@ -42,25 +26,7 @@ import { DemoFinance } from "./demo-finance";
 import { DemoOdontogram } from "./demo-odontogram";
 import { DemoTreatments } from "./demo-treatments";
 
-const TAB_TRIGGER =
-  "inline-flex h-14 shrink-0 snap-start flex-row items-center gap-1.5 rounded-none border-0 border-b-[3px] border-transparent bg-transparent px-2.5 text-base font-medium whitespace-nowrap text-muted-foreground shadow-none transition hover:text-foreground sm:px-3 data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:font-medium data-[state=active]:text-primary data-[state=active]:shadow-none";
-
-const TABS = [
-  { value: "resumo", label: "Visão Geral", icon: LayoutDashboard },
-  { value: "orcamentos", label: "Orçamentos", icon: FileText },
-  { value: "financeiro", label: "Financeiro", icon: CircleDollarSign },
-  { value: "fotos", label: "Fotos", icon: Camera },
-  { value: "tratamentos", label: "Plano e Ficha Clínica", icon: Stethoscope },
-  { value: "especialidades", label: "Fichas Especialidades", icon: ClipboardList },
-  { value: "odontograma", label: "Odontograma", icon: Smile },
-  { value: "anamnese", label: "Anamnese", icon: ClipboardList },
-  { value: "documentos", label: "Documentos", icon: Folder },
-  { value: "exames", label: "Exames", icon: Images },
-  { value: "recibos", label: "Recibos", icon: Receipt },
-  { value: "agenda", label: "Agendamentos", icon: CalendarDays },
-] as const;
-
-type TabValue = (typeof TABS)[number]["value"];
+type TabValue = (typeof PATIENT_CHART_TABS)[number]["value"];
 
 function Field({ label, value }: { label: string; value?: string | null }) {
   return (
@@ -90,11 +56,10 @@ function EditableField({
 
 export function DemoPatientRecord({ id }: { id: string }) {
   const store = useDemoStore();
+  const router = useRouter();
   const patient = store.getPatient(id);
   const [tab, setTab] = useState<TabValue>("resumo");
-  const [editOpen, setEditOpen] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
-  const [contact, setContact] = useState<"whatsapp" | "phone" | "email" | null>(null);
   const [preview, setPreview] = useState<{ title: string; body: string } | null>(null);
   const [docOpen, setDocOpen] = useState(false);
   const [examOpen, setExamOpen] = useState(false);
@@ -132,7 +97,7 @@ export function DemoPatientRecord({ id }: { id: string }) {
   if (!patient) {
     return (
       <div className="surface-card p-6">
-        <p className="font-medium text-foreground">Paciente demonstrativo não encontrado.</p>
+        <p className="font-medium text-foreground">{PATIENT_CHART_COPY.notFound}</p>
         <p className="mt-1 text-sm text-muted-foreground">
           Esta ficha não existe na demonstração e não consulta clínicas reais.
         </p>
@@ -144,26 +109,32 @@ export function DemoPatientRecord({ id }: { id: string }) {
   }
 
   return (
-    <div className="min-w-0 space-y-4">
-      <PatientHeader
-        patient={patient}
-        onWhatsApp={() => setContact("whatsapp")}
-        onCall={() => setContact("phone")}
-        onEdit={() => setEditOpen(true)}
-      />
+    <div className="min-h-[calc(100dvh-4rem)] bg-[#F6F6F4]">
+      <div className="bg-white px-5 pt-4 sm:px-8">
+        <PatientChartHeader
+          name={patient.name}
+          phone={patient.phone}
+          isActive={patient.status === "ACTIVE"}
+          status={patient.status === "INACTIVE" ? "INACTIVE" : "ACTIVE"}
+          canDelete
+          canManage
+          onDelete={() => {
+            store.removePatient(id);
+            router.push("/demonstracao/pacientes");
+          }}
+          onToggleActive={() => {
+            store.setPatientStatus(id, patient.status === "ACTIVE" ? "INACTIVE" : "ACTIVE");
+          }}
+        />
+      </div>
 
-      <Tabs value={tab} onValueChange={(value) => setTab(value as TabValue)} className="min-w-0">
-        <div className="min-w-0 overflow-x-auto overscroll-x-contain border-b border-border [scrollbar-width:thin]">
-          <TabsList className="h-auto w-max justify-start gap-0 rounded-none bg-transparent p-0">
-            {TABS.map(({ value, label }) => (
-              <TabsTrigger key={value} value={value} className={TAB_TRIGGER}>
-                {label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
+      <Tabs value={tab} onValueChange={(value) => setTab(value as TabValue)} className="min-w-0 gap-0">
+        <div className="bg-white">
+          <PatientChartTabBar />
         </div>
 
-        <TabsContent value="resumo" className="mt-4">
+        <div className="min-w-0 bg-[#F6F6F4] px-5 py-4 sm:px-8">
+        <TabsContent value="resumo">
           <div className="grid min-w-0 grid-cols-2 gap-2 xl:grid-cols-4">
             {[
               { label: "Próxima consulta", value: nextAppointment ? `${nextAppointment.time} · ${nextAppointment.procedure}` : "Sem consulta marcada", icon: CalendarDays },
@@ -405,18 +376,10 @@ export function DemoPatientRecord({ id }: { id: string }) {
             </ul>
           </SectionCard>
         </TabsContent>
+        </div>
       </Tabs>
 
-      <PatientFormDialog open={editOpen} onOpenChange={setEditOpen} patient={patient} />
       <NoteDialog open={noteOpen} onOpenChange={setNoteOpen} patientId={patient.id} />
-      <ContactDialog
-        open={contact !== null}
-        onOpenChange={(open) => {
-          if (!open) setContact(null);
-        }}
-        patient={patient}
-        channel={contact ?? "whatsapp"}
-      />
       <PreviewDialog
         open={preview !== null}
         onOpenChange={(open) => {
@@ -461,68 +424,6 @@ export function DemoPatientRecord({ id }: { id: string }) {
         placeholder="Radiografia panorâmica"
         onSubmit={(name) => store.addExam(patient.id, name)}
       />
-    </div>
-  );
-}
-
-function PatientHeader({
-  patient,
-  onWhatsApp,
-  onCall,
-  onEdit,
-}: {
-  patient: DemoPatient;
-  onWhatsApp: () => void;
-  onCall: () => void;
-  onEdit: () => void;
-}) {
-  return (
-    <div className="flex min-w-0 flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-      <div className="flex min-w-0 items-start gap-3">
-        <Button asChild variant="outline" size="icon" className="mt-0.5 shrink-0" aria-label="Voltar para pacientes">
-          <Link href="/demonstracao/pacientes">
-            <ArrowLeft className="size-4" />
-          </Link>
-        </Button>
-        <PatientAvatar name={patient.name} className="size-16 shrink-0 sm:size-20 xl:size-24" />
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-[22px] font-semibold tracking-[-0.035em] text-foreground sm:text-[26px]">
-              {patient.name}
-            </h2>
-            <PatientStatusBadge isActive={patient.status === "ACTIVE"} status={patient.status} />
-          </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {GENDER_LABELS[patient.gender]} · {patient.birthDate} · CPF •••.•••.•••-••
-          </p>
-        </div>
-      </div>
-      <div className="flex flex-wrap items-center gap-1.5">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="min-h-10 border-success/40 text-success hover:bg-success/10 md:min-h-8"
-          onClick={onWhatsApp}
-        >
-          <MessageCircle className="size-3.5" />
-          WhatsApp
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="min-h-10 border-primary/40 text-primary hover:bg-primary/10 md:min-h-8"
-          onClick={onCall}
-        >
-          <Phone className="size-3.5" />
-          Ligar
-        </Button>
-        <Button type="button" variant="outline" size="sm" className="min-h-10 md:min-h-8" onClick={onEdit}>
-          <Pencil className="size-3.5" />
-          Editar
-        </Button>
-      </div>
     </div>
   );
 }

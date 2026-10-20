@@ -415,9 +415,12 @@ export function DemoShell({ children }: { children: React.ReactNode }) {
 function DemoShellInner({ children }: { children: React.ReactNode }) {
   const [profileOpen, setProfileOpen] = useState(false);
   const pathname = usePathname();
-  const isAgenda = pathname === "/demonstracao/agenda";
+  const isAgenda = pathname === "/demonstracao/agenda" || pathname.startsWith("/demonstracao/agenda/");
   const isHome = pathname === "/demonstracao";
-  const edgeToEdge = isAgenda || isHome;
+  const isPatientArea = pathname.startsWith("/demonstracao/pacientes");
+  const isPatientChart = /^\/demonstracao\/pacientes\/[^/]+/.test(pathname);
+  const hideBanners = isAgenda || isHome || isPatientArea;
+  const edgeToEdge = isAgenda || isHome || isPatientChart;
 
   return (
     <div className={cn("min-h-screen bg-background text-foreground", isAgenda && "bos-agenda-chrome")}>
@@ -429,7 +432,7 @@ function DemoShellInner({ children }: { children: React.ReactNode }) {
       </a>
       <div className="app-content min-w-0">
         <DemoHeader onProfile={() => setProfileOpen(true)} />
-        {!edgeToEdge ? (
+        {!hideBanners ? (
           <div className="border-b border-border bg-brand-50/40 px-3 py-2 sm:px-4 lg:px-8">
             <p className="text-xs leading-5 text-muted-foreground sm:text-sm">
               Demonstração com dados fictícios. Você pode cadastrar, agendar e alterar tudo nesta sessão —
@@ -447,7 +450,7 @@ function DemoShellInner({ children }: { children: React.ReactNode }) {
           {children}
         </main>
       </div>
-      {!edgeToEdge ? <DemoCtaBar /> : null}
+      {hideBanners ? null : <DemoCtaBar />}
       <ProfileDialog open={profileOpen} onOpenChange={setProfileOpen} />
     </div>
   );

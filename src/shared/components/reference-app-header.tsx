@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
 import { cn } from "@/shared/lib/utils";
+import { HEADER_SEARCH_MAX_PX, headerSearchClass, headerSearchWideClass } from "@/modules/app-shell/header-layout";
 
 const SEARCH_PLACEHOLDER = "Encontre pacientes ou funções do sistema";
 
@@ -79,82 +80,99 @@ export function ReferenceAppHeader({
   return (
     <header
       className={cn(
-        "app-header sticky top-0 z-30 flex h-[calc(64px+env(safe-area-inset-top))] min-w-0 items-center gap-3 bg-[var(--header)] px-3 pt-[env(safe-area-inset-top)] text-white sm:px-4 lg:px-[17px]",
+        "app-header relative sticky top-0 z-30 flex h-[calc(64px+env(safe-area-inset-top))] min-w-0 items-center gap-3 bg-[var(--header)] px-3 pt-[env(safe-area-inset-top)] text-white sm:px-4 lg:px-[17px]",
         "[&_button]:text-[#d6d3d1]",
       )}
     >
-      {menuButton}
+      <div className="z-10 flex shrink-0 items-center gap-2">
+        {menuButton}
 
-      {backLink ? (
-        <Link
-          href={backLink.href}
-          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg px-1 text-base font-medium text-white outline-none transition hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/30"
+        {backLink ? (
+          <Link
+            href={backLink.href}
+            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg px-1 text-base font-medium text-white outline-none transition hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/30"
+          >
+            <ArrowLeft className="size-5" strokeWidth={1.8} />
+            <span className="hidden sm:inline">{backLink.label}</span>
+          </Link>
+        ) : null}
+
+        <button
+          type="button"
+          onClick={onSearchClick}
+          className="grid size-10 shrink-0 place-items-center rounded-lg text-white outline-none transition hover:bg-white/10 sm:hidden"
+          aria-label="Buscar"
         >
-          <ArrowLeft className="size-5" strokeWidth={1.8} />
-          <span className="hidden sm:inline">{backLink.label}</span>
-        </Link>
-      ) : null}
+          <Search className="size-5" strokeWidth={1.8} />
+        </button>
+      </div>
 
       <button
         type="button"
         onClick={onSearchClick}
-        className="grid size-10 shrink-0 place-items-center rounded-lg text-white outline-none transition hover:bg-white/10 sm:hidden"
-        aria-label="Buscar"
-      >
-        <Search className="size-5" strokeWidth={1.8} />
-      </button>
-
-      <button
-        type="button"
-        onClick={onSearchClick}
-        className="absolute left-[calc(50%-2px)] hidden h-[46px] w-[min(619px,46vw)] -translate-x-1/2 items-center gap-2.5 rounded-[10px] border border-[var(--header-search-border)] bg-[var(--header-search)] px-3.5 text-[16px] text-[#8a817c] transition hover:brightness-125 sm:flex"
+        className={headerSearchWideClass()}
+        style={{ maxWidth: HEADER_SEARCH_MAX_PX }}
       >
         <Search className="size-[18px] shrink-0" strokeWidth={1.8} />
         <span className="truncate">{SEARCH_PLACEHOLDER}</span>
       </button>
 
-      <div className="ml-auto flex min-w-0 items-center gap-[10px] sm:gap-[14px] lg:gap-[22px]">
-        <button type="button" aria-label="Vídeo" className="grid size-[26px] place-items-center rounded-md hover:bg-white/10">
-          <VideoIcon className="size-[26px]" />
+      <div className="flex min-w-0 flex-1 justify-center px-2 min-[1775px]:hidden">
+        <button
+          type="button"
+          onClick={onSearchClick}
+          className={headerSearchClass()}
+          style={{ maxWidth: HEADER_SEARCH_MAX_PX }}
+        >
+          <Search className="size-[18px] shrink-0" strokeWidth={1.8} />
+          <span className="truncate">{SEARCH_PLACEHOLDER}</span>
         </button>
-        <button type="button" aria-label="Suporte" className="grid size-[26px] place-items-center rounded-md hover:bg-white/10">
-          <HeadsetIcon className="size-[26px]" />
-        </button>
-        <button type="button" aria-label="Mensagens" className="grid size-[26px] place-items-center rounded-md hover:bg-white/10">
-          <ChatIcon className="size-[26px]" />
-        </button>
+      </div>
 
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button
-              type="button"
-              className="grid size-[26px] shrink-0 place-items-center rounded-md outline-none transition hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/30"
-              aria-label={alertCount > 0 ? `Alertas (${alertCount})` : "Alertas"}
-            >
-              <BellIcon className="size-[26px]" />
-            </button>
-          </DropdownMenuTrigger>
-          {alertItems ? (
-            <DropdownMenuContent align="end" className="w-[min(18rem,calc(100vw-1.5rem))]">
-              {alertItems}
-            </DropdownMenuContent>
-          ) : null}
-        </DropdownMenu>
+      <div className="z-10 ml-auto flex shrink-0 items-center">
+        <div className="flex items-center gap-[10px] sm:gap-[14px] lg:gap-[22px]">
+          <button type="button" aria-label="Vídeo" className="grid size-[26px] place-items-center rounded-md hover:bg-white/10">
+            <VideoIcon className="size-[26px]" />
+          </button>
+          <button type="button" aria-label="Suporte" className="grid size-[26px] place-items-center rounded-md hover:bg-white/10">
+            <HeadsetIcon className="size-[26px]" />
+          </button>
+          <button type="button" aria-label="Mensagens" className="grid size-[26px] place-items-center rounded-md hover:bg-white/10">
+            <ChatIcon className="size-[26px]" />
+          </button>
 
-        <span className="mr-[5px] hidden h-8 w-px bg-white/15 sm:ml-[6px] sm:block" aria-hidden />
-
-        {accountMenu ?? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <ReferenceAccountButton
-                userName={userName}
-                userRole={userRole}
-                userInitials={userInitials}
-                userImageSrc={userImageSrc}
-              />
+              <button
+                type="button"
+                className="grid size-[26px] shrink-0 place-items-center rounded-md outline-none transition hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/30"
+                aria-label={alertCount > 0 ? `Alertas (${alertCount})` : "Alertas"}
+              >
+                <BellIcon className="size-[26px]" />
+              </button>
             </DropdownMenuTrigger>
+            {alertItems ? (
+              <DropdownMenuContent align="end" className="w-[min(18rem,calc(100vw-1.5rem))]">
+                {alertItems}
+              </DropdownMenuContent>
+            ) : null}
           </DropdownMenu>
-        )}
+        </div>
+
+        <div className="ml-3 sm:ml-4">
+          {accountMenu ?? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <ReferenceAccountButton
+                  userName={userName}
+                  userRole={userRole}
+                  userInitials={userInitials}
+                  userImageSrc={userImageSrc}
+                />
+              </DropdownMenuTrigger>
+            </DropdownMenu>
+          )}
+        </div>
       </div>
     </header>
   );

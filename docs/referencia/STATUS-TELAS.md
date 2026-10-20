@@ -11,7 +11,7 @@ Legenda: **Idêntica** (com prova) · **Divergente** (motivo) · **Congelada** (
 | S02 Agenda semana | tela_3/4 | `/demonstracao/agenda` | `/app/agenda` | **Congelada** | `pnpm test:visual:agenda` 5/5 em 19/10, depois de regravar quatro baselines. A mudança é o encaixe na viewport (sem margem negativa) e o texto interno dos blocos altos. As imagens anteriores ficam no Git e em `tests/visual/output/baselines-antes-1.2/` (pasta local, ignorada). `/app/agenda` usa header de 64 px de propósito (Q1); a demo usa 54 px navy. |
 | S03 Config agenda | tela_5 | `/demonstracao/agenda` | `/app/agenda` | Congelada (visual) / Divergente (função) | Popover tem 4 opções; faltam 5 + persistência (Etapa 6) |
 | S04 Agenda dia | tela_2 | `/demonstracao/agenda` (Dia) | `/app/agenda` | **Congelada** | Baseline `agenda-dia.png`. `/app/agenda` não tem visão Dia por profissional (Etapa 6) |
-| S05 Cabeçalho paciente | tela_6 | `/demonstracao/pacientes/[id]` | `/app/patients/[id]` | Divergente | Abas/nomes/ícones ≠ spec (Etapa 2) |
+| S05 Cabeçalho paciente | tela_6 | `/demonstracao/pacientes/[id]` | `/app/patients/[id]` | Divergente | Subtarefa 2.0: header sem sobrepor ícones, abas largura total, avatar/WhatsApp/badge e ícones com ação. Sem medição pixelmatch ainda. Corpo da Visão Geral continua inventado até a 2.2. |
 | S06 Visão geral | tela_6/7 | aba Visão Geral | `overview` | Divergente | Layout 3 colunas + SVGs vazios (Etapa 2) |
 | S07 Modal paciente | tela_8 | modal | `PatientFormDialog` | Divergente | Formulário ≠ Material spec (Etapa 2) |
 | S08 Orçamentos | tela_9 | aba | `budgets` | Divergente | Tabela cartões (Etapa 3) |

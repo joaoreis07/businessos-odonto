@@ -90,7 +90,7 @@ export function AppHeader({
             isPlatformAdmin={isPlatformAdmin}
           />
         }
-        backLink={chart ? { href: "/app/patients", label: "Voltar para Pacientes" } : undefined}
+        backLink={chart ? { href: "/app/agenda", label: "Voltar para Agenda" } : undefined}
         userName={displayName}
         userRole={ROLE_LABELS[role]}
         userInitials={userInitials}

@@ -124,6 +124,8 @@ type DemoStoreValue = DemoState & {
   getPatient: (id: string) => DemoPatient | undefined;
   getTeeth: (patientId: string) => OdontogramToothDTO[];
   upsertPatient: (draft: PatientDraft, id?: string) => string;
+  removePatient: (id: string) => void;
+  setPatientStatus: (id: string, status: DemoPatient["status"]) => void;
   saveAppointment: (draft: AppointmentDraft, id?: string, options?: { silent?: boolean }) => void;
   addNote: (patientId: string, body: string) => void;
   saveAnamnesis: (patientId: string, data: DemoAnamnesis) => void;
@@ -250,6 +252,24 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
     });
     notifyDemoSaved(id ? "Paciente atualizado" : "Paciente cadastrado");
     return savedId;
+  }, []);
+
+  const removePatient = useCallback((id: string) => {
+    setState((current) => ({
+      ...current,
+      patients: current.patients.filter((patient) => patient.id !== id),
+    }));
+    notifyDemoSaved("Paciente removido");
+  }, []);
+
+  const setPatientStatus = useCallback((id: string, status: DemoPatient["status"]) => {
+    setState((current) => ({
+      ...current,
+      patients: current.patients.map((patient) =>
+        patient.id === id ? { ...patient, status } : patient,
+      ),
+    }));
+    notifyDemoSaved(status === "ACTIVE" ? "Paciente reativado" : "Paciente inativado");
   }, []);
 
   const saveAppointment = useCallback((draft: AppointmentDraft, id?: string, options?: { silent?: boolean }) => {
@@ -568,6 +588,8 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
       getPatient,
       getTeeth,
       upsertPatient,
+      removePatient,
+      setPatientStatus,
       saveAppointment,
       addNote,
       saveAnamnesis,
@@ -586,6 +608,8 @@ export function DemoStoreProvider({ children }: { children: ReactNode }) {
       getPatient,
       getTeeth,
       upsertPatient,
+      removePatient,
+      setPatientStatus,
       saveAppointment,
       addNote,
       saveAnamnesis,

@@ -86,3 +86,22 @@ Valem a partir de agora. Q0, Q1, Q7, Q8, Q10, D1 e D2 acima já incorporam o ref
 | S01 | **Aprovada com ajuste fino** (Etapa 1.1.3–1.1.4). Manter o avatar placeholder atual; **não inventar foto**. Rasterização da Roboto: **ignorar**; tolerância no teste visual, sem tentar igualar a fonte. |
 | Home `/app` | Copiar o corpo da demo **agora**, com **um** componente compartilhado entre `/demonstracao` e `/app`. Sem duplicar o markup. |
 | Finance / Billing | Não tocar. |
+
+---
+
+## E2 — Premissas da Etapa 2 revisada (19/10/2026)
+
+O dono substituiu o plano S05–S08. Enquanto não houver resposta, valem estas premissas (seção 10 do prompt revisado):
+
+| # | Tema | Premissa |
+|---|------|----------|
+| E2.1 | Passos 1–2–3–4 do Financeiro | 1 Lançado · 2 Contrato/Aprovado · 3 Pago (n/m) · 4 Recebido (n/m) |
+| E2.2 | Aprovação parcial | Itens desmarcados ficam *Em aberto*; o orçamento fica *Parcialmente aprovado* |
+| E2.3 | Contrato | Gerado na aprovação, assinatura pendente (ícone vermelho). Modelo e provedor ainda fake (Q5) |
+| E2.4 | Ícones Monitor e Globo | Presentes, desabilitados, tooltip **Em breve** |
+| E2.5 | Agrupar Oportunidades | Botão presente, desabilitado, tooltip **Em breve** |
+| E2.6 | Checkout | Campos (entrada, múltiplas formas, taxa, juros) só depois da subtarefa 2.11 e aprovação do visual |
+| E2.7 | Quem aprova / dá desconto | Permissões de servidor `budgets:approve` e `budgets:discount`; perfis a confirmar |
+
+**Impacto 2.0:** E2.4 já entra no cabeçalho da ficha. As demais só nas subtarefas 2.9+.
+**unitId / consentimento LGPD:** continuam na migração posterior, com SQL mostrado antes. Nenhuma migração na 2.0.

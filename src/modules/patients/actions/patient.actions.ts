@@ -209,7 +209,7 @@ export async function deletePatientAction(
   input: unknown,
 ): Promise<PatientActionResult> {
   try {
-    const user = await requirePermission("patients:manage");
+    const user = await requirePermission("patients:delete");
     const { id } = patientIdSchema.parse(input);
     const meta = await requestMeta();
     await deletePatient({

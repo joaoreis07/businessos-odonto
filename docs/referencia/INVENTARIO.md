@@ -26,10 +26,10 @@
 | **S02** | Agenda semana (shell) | `/demonstracao/agenda` | `/app/agenda` | `DemoAgenda`, `AgendaView`, `AgendaToolbar`, `AgendaSidebar`, `TimeGrid` | **Visual congelado.** Só funcionalidade (Etapa 6): alertas de retorno, persistência de filtros, tooltip slot vazio |
 | **S03** | Popover Configurações agenda | `/demonstracao/agenda` | `/app/agenda` | Dropdown em toolbar | Funcional: 9 opções com efeito real + persistência por usuário + “Configurar categorias” / “Imprimir” |
 | **S04** | Agenda visão Dia (coluna = profissional) | select "Dia" | `view=day` | `TimeGrid` + colunas profissionais | Funcional: dia multi-profissional no `/app/agenda` real (demo já tem) |
-| **S05** | Cabeçalho paciente + 12 abas | `/demonstracao/pacientes/[id]` | `/app/patients/[id]` | `DemoPatientRecord`, `PatientRecord` | Abas: renomear/reordenar para lista da spec; sublinhado laranja 3px; 6 ícones direita; avatar 130px |
+| **S05** | Cabeçalho paciente + 12 abas | `/demonstracao/pacientes/[id]` | `/app/patients/[id]` | `PatientChartHeader`, `DemoPatientRecord`, `PatientRecord` | 2.0: chrome da faixa de cima. Visão Geral (corpo) continua na S06/2.2. |
 | **S06** | Visão Geral paciente | aba Visão Geral | `overview` | `PatientOverviewTab` / demo | Grid 3 colunas, segmentado Cadastro/Contato/Complemento, **ilustrações** estados vazios, Notas Gerais |
-| **S07** | Modal Informações do paciente | modal editar | `PatientFormDialog` | Form 2 colunas Material-like, abas segmentadas |
-| **S08** | Orçamentos lista | aba Orçamentos | `budgets` tab | Tabela cartões, chip Aprovado, avatar LR |
+| **S07** | Modal Informações do paciente (`tela_8.png`) | modal editar | `PatientFormDialog` | No plano da Etapa 2 este modal é chamado de S08. A imagem não muda. |
+| **S08** | Orçamentos lista (`tela_9.png`) | aba Orçamentos | `budgets` tab | Fora da Etapa 2. O plano chama de S08 a `tela_8.png` (modal), não esta aba. |
 | **S09** | Modal Orçamento (Material) | editor | `budget-editor-screen`, `DemoBudgets` | Layout quase full-screen, painel direito escuro, botão Adicionar azul vertical |
 | **S10** | Financeiro lista | aba Financeiro | `financial`, `FinanceView` | Cabeçalho tabela `--table-dark`, passos 1-2-3-4, ações topo |
 | **S11** | Menu ⋮ financeiro | contexto linha | idem | Dropdown Excluir/Cancelar/Recibo/Parcelas |
