@@ -1,49 +1,27 @@
 "use client";
 
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
+import { Plus, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
+import { Illustration } from "@/ui/illustrations";
 import { Button } from "@/shared/components/ui/button";
-import { Label } from "@/shared/components/ui/label";
 import { Skeleton } from "@/shared/components/ui/skeleton";
-import { Textarea } from "@/shared/components/ui/textarea";
 import {
+  createAnamnesisAction,
   getClinicalRecordAction,
   listAnamnesisRevisionsAction,
   upsertAnamnesisAction,
 } from "@/modules/clinical-records/actions/clinical-record.actions";
 import type {
   AnamnesisDTO,
+  AnamnesisFillMode,
   AnamnesisRevisionDTO,
 } from "@/modules/clinical-records/dto/clinical-record.dto";
+import { canSelectLastFilledAnamnesis, isAnamnesisFilled } from "@/modules/clinical-records/utils/anamnesis-workflow";
 import type { PatientClientDTO } from "../../dto/patient.dto";
-
-const ANAMNESIS_GROUPS: { title: string; fields: [keyof AnamnesisDTO, string, "short" | "long"][] }[] = [
-  {
-    title: "Saúde",
-    fields: [
-      ["allergies", "Alergias", "short"],
-      ["medications", "Medicamentos em uso", "short"],
-      ["diseases", "Doenças / condições", "short"],
-      ["surgeries", "Cirurgias anteriores", "short"],
-      ["medicalHistory", "Histórico médico", "long"],
-      ["dentalHistory", "Histórico odontológico", "long"],
-    ],
-  },
-  {
-    title: "Hábitos",
-    fields: [
-      ["smoking", "Tabagismo", "short"],
-      ["alcoholUse", "Consumo de álcool", "short"],
-      ["oralHygiene", "Higiene oral", "short"],
-      ["parafunctionalHabits", "Hábitos parafuncionais", "short"],
-      ["otherHabits", "Outros hábitos", "short"],
-    ],
-  },
-  {
-    title: "Observações",
-    fields: [["observations", "Observações gerais", "long"]],
-  },
-];
+import { AnamnesisEditor } from "./anamnesis-editor";
+import styles from "./anamnesis-tab.module.css";
+import { NewAnamnesisDialog } from "./new-anamnesis-dialog";
 
 const EMPTY_FORM: Partial<AnamnesisDTO> = {
   allergies: "",
@@ -80,37 +58,103 @@ export function PatientAnamnesisTab({
   const [current, setCurrent] = useState<AnamnesisDTO | null>(null);
   const [form, setForm] = useState<Partial<AnamnesisDTO>>(EMPTY_FORM);
   const [revisions, setRevisions] = useState<AnamnesisRevisionDTO[]>([]);
+  const [fillMode, setFillMode] = useState<AnamnesisFillMode | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [pending, start] = useTransition();
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [savePending, startSave] = useTransition();
 
-  const load = useCallback(() => {
-    setLoading(true);
-    void Promise.all([
+  const load = useCallback(async () => {
+    setRefreshing(true);
+    const [record, history] = await Promise.all([
       getClinicalRecordAction({ patientId: patient.id }),
       listAnamnesisRevisionsAction({ patientId: patient.id }),
-    ]).then(([record, history]) => {
-      if (record.success) {
-        setCurrent(record.data.anamnesis);
-        setForm(record.data.anamnesis ?? EMPTY_FORM);
-        setError(null);
-      } else {
-        setError(record.error);
+    ]);
+    if (record.success) {
+      setCurrent(record.data.anamnesis);
+      setForm(record.data.anamnesis ?? EMPTY_FORM);
+      setError(null);
+      if (record.data.anamnesis && isAnamnesisFilled(record.data.anamnesis)) {
+        setFillMode("PROFESSIONAL");
       }
-      if (history.success) setRevisions(history.data);
-      setLoading(false);
-    });
+    } else {
+      setError(record.error);
+    }
+    if (history.success) setRevisions(history.data);
+    setLoading(false);
+    setRefreshing(false);
   }, [patient.id]);
 
   useEffect(() => {
-    load();
+    void load();
   }, [load]);
 
+  const showEmptyState = !current;
+  const lastFilledAvailable = canSelectLastFilledAnamnesis(revisions.length);
+  const showPatientPending = fillMode === "PATIENT_PENDING" && current !== null;
+  const showEditor = current !== null && !showPatientPending;
+
+  const toolbar = useMemo(
+    () => (
+      <div className={styles.toolbar}>
+        <h2 className={styles.title}>Anamnese</h2>
+        <div className={styles.toolbarActions}>
+          <button
+            type="button"
+            className={styles.refreshBtn}
+            aria-label="Atualizar anamnese"
+            disabled={refreshing || loading}
+            onClick={() => void load()}
+          >
+            <RefreshCw className={`size-4 ${refreshing ? "animate-spin" : ""}`} />
+          </button>
+          {canManage ? (
+            <Button
+              type="button"
+              size="sm"
+              className="min-h-9 gap-1.5"
+              onClick={() => setDialogOpen(true)}
+              disabled={showEditor && isAnamnesisFilled(current)}
+            >
+              <Plus className="size-4" aria-hidden />
+              Nova Anamnese
+            </Button>
+          ) : null}
+        </div>
+      </div>
+    ),
+    [canManage, current, load, loading, refreshing, showEditor],
+  );
+
+  async function handleCreate(input: {
+    source: "NEW" | "LAST_FILLED";
+    responsible: "PATIENT" | "PROFESSIONAL";
+  }) {
+    const result = await createAnamnesisAction({
+      patientId: patient.id,
+      source: input.source,
+      responsible: input.responsible,
+    });
+    if (!result.success) {
+      toast.error(result.error);
+      return;
+    }
+    setCurrent(result.data.anamnesis);
+    setForm(result.data.anamnesis);
+    setFillMode(result.data.fillMode);
+    setDialogOpen(false);
+    toast.success(result.message ?? "Anamnese criada");
+    const history = await listAnamnesisRevisionsAction({ patientId: patient.id });
+    if (history.success) setRevisions(history.data);
+  }
+
   function save() {
-    start(async () => {
+    if (!current) return;
+    startSave(async () => {
       const result = await upsertAnamnesisAction({
         patientId: patient.id,
-        expectedUpdatedAt: current?.updatedAt,
+        expectedUpdatedAt: current.updatedAt,
         allergies: form.allergies || null,
         medications: form.medications || null,
         diseases: form.diseases || null,
@@ -130,6 +174,7 @@ export function PatientAnamnesisTab({
       }
       setCurrent(result.data);
       setForm(result.data);
+      setFillMode("PROFESSIONAL");
       toast.success(result.message);
       const history = await listAnamnesisRevisionsAction({ patientId: patient.id });
       if (history.success) setRevisions(history.data);
@@ -138,169 +183,126 @@ export function PatientAnamnesisTab({
 
   if (loading) {
     return (
-      <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,0.8fr)]">
-        <Skeleton className="h-72 rounded-lg" />
-        <Skeleton className="h-40 rounded-lg" />
+      <div className={styles.shell}>
+        {toolbar}
+        <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,0.8fr)]">
+          <Skeleton className="h-72 rounded-lg" />
+          <Skeleton className="h-40 rounded-lg" />
+        </div>
       </div>
     );
   }
 
   if (error && !current) {
     return (
-      <div className="surface-card p-5">
-        <p className="font-medium text-destructive">Não foi possível carregar a anamnese</p>
-        <p className="mt-1 text-sm text-muted-foreground">{error}</p>
-        <Button type="button" size="sm" className="mt-3 min-h-10" onClick={load}>
-          Tentar novamente
-        </Button>
+      <div className={styles.shell}>
+        {toolbar}
+        <div className="surface-card p-5">
+          <p className="font-medium text-destructive">Não foi possível carregar a anamnese</p>
+          <p className="mt-1 text-sm text-muted-foreground">{error}</p>
+          <Button type="button" size="sm" className="mt-3 min-h-10" onClick={() => void load()}>
+            Tentar novamente
+          </Button>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,0.8fr)]">
-      <section className="surface-card min-w-0 p-4">
-        <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <p className="font-medium text-foreground">Anamnese</p>
-            <p className="text-sm text-muted-foreground">
-              Histórico de saúde já cadastrado neste paciente.
-            </p>
-          </div>
-          <span className={`status-pill ${current ? "status-success" : "status-warning"}`}>
-            {current ? "Preenchida" : "Sem anamnese"}
-          </span>
+    <div className={styles.shell}>
+      {toolbar}
+
+      {showEmptyState ? (
+        <div className={styles.emptyCard}>
+          <Illustration kind="anamnese" />
+          <h3 className={styles.emptyTitle}>Paciente sem anamnese preenchida</h3>
+          <p className={styles.emptyDescription}>
+            Registre o histórico de saúde do paciente, receba alertas importantes e agilize a emissão de
+            documentos com assinatura eletrônica.
+          </p>
         </div>
-        {ANAMNESIS_GROUPS.map((group) => {
-          const shortFields = group.fields.filter((field) => field[2] === "short");
-          const longFields = group.fields.filter((field) => field[2] === "long");
-          return (
-            <div key={group.title} className="mb-4 last:mb-0">
-              <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-                {group.title}
-              </p>
-              {shortFields.length > 0 ? (
-                <div className="grid min-w-0 gap-2.5 md:grid-cols-2">
-                  {shortFields.map(([key, label]) => (
-                    <Field
-                      key={key}
-                      id={`anam-${key}`}
-                      label={label}
-                      rows={2}
-                      long={false}
-                      disabled={!canManage}
-                      value={(form[key] as string | undefined) ?? ""}
-                      onChange={(value) => setForm((currentForm) => ({ ...currentForm, [key]: value }))}
-                    />
-                  ))}
+      ) : showPatientPending ? (
+        <div className={styles.pendingPanel}>
+          <p className={styles.pendingTitle}>Anamnese aguardando preenchimento pelo paciente</p>
+          <p className={styles.pendingText}>
+            O registro foi criado para o paciente. O envio por link, QR Code ou tablet será disponibilizado
+            em etapa futura. Use o botão Atualizar para verificar quando houver dados salvos.
+          </p>
+        </div>
+      ) : showEditor ? (
+        <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,0.8fr)]">
+          <section className="surface-card min-w-0 p-4">
+            <AnamnesisEditor
+              form={form}
+              canManage={canManage}
+              onChange={(key, value) => setForm((prev) => ({ ...prev, [key]: value }))}
+            />
+            {canManage ? (
+              <div className="sticky bottom-0 z-10 -mx-4 mt-3 border-t border-border bg-card px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:pb-0">
+                <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="min-h-10 w-full sm:w-auto sm:min-h-8"
+                    disabled={savePending}
+                    onClick={save}
+                  >
+                    {savePending ? "Salvando..." : current ? "Salvar anamnese" : "Registrar anamnese"}
+                  </Button>
                 </div>
-              ) : null}
-              {longFields.length > 0 ? (
-                <div className={`${shortFields.length ? "mt-2.5" : ""} space-y-2.5`}>
-                  {longFields.map(([key, label]) => (
-                    <Field
-                      key={key}
-                      id={`anam-${key}`}
-                      label={label}
-                      rows={4}
-                      long
-                      disabled={!canManage}
-                      value={(form[key] as string | undefined) ?? ""}
-                      onChange={(value) => setForm((currentForm) => ({ ...currentForm, [key]: value }))}
-                    />
-                  ))}
-                </div>
+              </div>
+            ) : null}
+          </section>
+
+          <aside className="min-w-0 space-y-3">
+            <div className="surface-card p-3.5 text-sm">
+              <p className="font-medium">Última atualização</p>
+              {current ? (
+                <>
+                  <p className="mt-1.5 break-words text-muted-foreground">{formatWhen(current.updatedAt)}</p>
+                  <p className="mt-0.5 break-words text-muted-foreground">
+                    {current.updatedByName ? `Responsável: ${current.updatedByName}` : "Responsável não informado"}
+                  </p>
+                </>
               ) : null}
             </div>
-          );
-        })}
-        {canManage ? (
-          <div className="sticky bottom-0 z-10 -mx-4 mt-3 border-t border-border bg-card px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:px-0 sm:py-0 sm:pb-0">
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <Button type="button" size="sm" className="min-h-10 w-full sm:w-auto sm:min-h-8" disabled={pending} onClick={save}>
-                {pending ? "Salvando..." : current ? "Salvar anamnese" : "Registrar anamnese"}
-              </Button>
+            <div className="surface-card p-3.5">
+              <p className="font-medium">Histórico de alterações</p>
+              {revisions.length === 0 ? (
+                <p className="mt-1.5 text-sm text-muted-foreground">
+                  {current
+                    ? "A versão atual é a primeira. Alterações futuras ficam registradas aqui."
+                    : "Ainda não há anamnese para versionar."}
+                </p>
+              ) : (
+                <ol className="mt-2 space-y-0">
+                  {revisions.map((revision, index) => (
+                    <li key={revision.id} className="relative flex gap-2.5 py-1.5 pl-1">
+                      {index < revisions.length - 1 ? (
+                        <span className="absolute left-[7px] top-6 bottom-0 w-px bg-border" />
+                      ) : null}
+                      <span className="relative z-10 mt-1.5 size-2 shrink-0 rounded-full bg-primary" />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-medium text-foreground">Versão anterior</p>
+                        <p className="break-words text-[11px] text-muted-foreground">
+                          {formatWhen(revision.createdAt)}
+                          {revision.actorName ? ` · ${revision.actorName}` : ""}
+                        </p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              )}
             </div>
-          </div>
-        ) : null}
-      </section>
-
-      <aside className="min-w-0 space-y-3">
-        <div className="surface-card p-3.5 text-sm">
-          <p className="font-medium">Última atualização</p>
-          {current ? (
-            <>
-              <p className="mt-1.5 break-words text-muted-foreground">{formatWhen(current.updatedAt)}</p>
-              <p className="mt-0.5 break-words text-muted-foreground">
-                {current.updatedByName ? `Responsável: ${current.updatedByName}` : "Responsável não informado"}
-              </p>
-            </>
-          ) : (
-            <p className="mt-1.5 text-muted-foreground">Ainda não preenchida.</p>
-          )}
+          </aside>
         </div>
-        <div className="surface-card p-3.5">
-          <p className="font-medium">Histórico de alterações</p>
-          {revisions.length === 0 ? (
-            <p className="mt-1.5 text-sm text-muted-foreground">
-              {current
-                ? "A versão atual é a primeira. Alterações futuras ficam registradas aqui."
-                : "Ainda não há anamnese para versionar."}
-            </p>
-          ) : (
-            <ol className="mt-2 space-y-0">
-              {revisions.map((revision, index) => (
-                <li key={revision.id} className="relative flex gap-2.5 py-1.5 pl-1">
-                  {index < revisions.length - 1 ? (
-                    <span className="absolute left-[7px] top-6 bottom-0 w-px bg-border" />
-                  ) : null}
-                  <span className="relative z-10 mt-1.5 size-2 shrink-0 rounded-full bg-primary" />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs font-medium text-foreground">Versão anterior</p>
-                    <p className="break-words text-[11px] text-muted-foreground">
-                      {formatWhen(revision.createdAt)}
-                      {revision.actorName ? ` · ${revision.actorName}` : ""}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          )}
-        </div>
-      </aside>
-    </div>
-  );
-}
+      ) : null}
 
-function Field({
-  id,
-  label,
-  value,
-  rows,
-  long = false,
-  disabled,
-  onChange,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  rows: number;
-  long?: boolean;
-  disabled: boolean;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <div className="min-w-0 space-y-1">
-      <Label htmlFor={id} className="text-xs">
-        {label}
-      </Label>
-      <Textarea
-        id={id}
-        rows={rows}
-        disabled={disabled}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className={long ? "min-h-24 w-full" : "w-full"}
+      <NewAnamnesisDialog
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        lastFilledAvailable={lastFilledAvailable}
+        onConfirm={handleCreate}
       />
     </div>
   );

@@ -398,7 +398,7 @@ export function BudgetEditorScreen({
                   onChange={(e) => updateDraftProcedure(e.target.value)}
                   className={`${CONTROL} h-10 font-semibold`}
                 >
-                  <option value="">Personalizado</option>
+                  <option value="">Inserir Procedimento…</option>
                   {data.procedures.map((procedure) => (
                     <option key={procedure.id} value={procedure.id}>
                       {procedure.code} · {procedure.name}
@@ -610,10 +610,10 @@ export function BudgetEditorScreen({
           </div>
         </div>
 
-        <aside className="flex w-full shrink-0 flex-col border-t border-border bg-card xl:h-full xl:w-[clamp(360px,33vw,632px)] xl:overflow-hidden xl:border-l xl:border-t-0">
+        <aside className="flex w-full shrink-0 flex-col border-t border-border bg-[#454545] text-white xl:h-full xl:w-[clamp(360px,33vw,632px)] xl:overflow-hidden xl:border-l xl:border-t-0">
           <div className="flex min-h-0 flex-1 flex-col p-3">
             <div className="flex shrink-0 items-center justify-between gap-2">
-              <h2 className="text-[15px] font-semibold tracking-[-0.02em] text-foreground">Orçamento</h2>
+              <h2 className="text-[15px] font-semibold tracking-[-0.02em]">Orçamento</h2>
               <div className="hidden gap-0.5 xl:flex">
                 <Button type="button" variant="ghost" size="icon" className="size-7" aria-label="Visualizar" onClick={() => toast.info("Salve o orçamento para visualizar a proposta.")}>
                   <Eye className="size-3.5" />
@@ -626,22 +626,22 @@ export function BudgetEditorScreen({
                 </Button>
               </div>
             </div>
-            <p className="mt-0.5 shrink-0 text-xs text-muted-foreground">{selectedPatient?.name ?? "Selecione um paciente"}</p>
+            <p className="mt-0.5 shrink-0 text-xs text-white/70">{selectedPatient?.name ?? "Selecione um paciente"}</p>
 
             <div className="mt-3 min-h-0 flex-1 space-y-2 xl:overflow-y-auto">
               {items.length === 0 ? (
-                <p className="rounded-lg border border-dashed border-border px-3 py-3 text-sm text-muted-foreground">
-                  Nenhum procedimento selecionado.
+                <p className="rounded-lg border border-dashed border-white/25 px-3 py-3 text-sm text-white/80">
+                  Nenhum item incluído. Use Adicionar para incluir o procedimento preparado no resumo.
                 </p>
               ) : (
                 items.map((item, index) => (
-                  <article key={`${item.description}-${index}`} className="flex items-start gap-2 rounded-lg border border-border p-2.5">
-                    <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded border border-primary bg-primary/10">
-                      <Check className="size-3 text-primary" />
+                  <article key={`${item.description}-${index}`} className="flex items-start gap-2 rounded-lg border border-white/20 bg-white/10 p-2.5">
+                    <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded border border-white bg-primary">
+                      <Check className="size-3 text-white" />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium leading-tight text-foreground">{item.description}</p>
-                      <p className="mt-0.5 text-[11px] text-muted-foreground">
+                      <p className="text-sm font-medium leading-tight text-white">{item.description}</p>
+                      <p className="mt-0.5 text-[11px] text-white/70">
                         {professionalName(item.professionalId)}
                         {item.toothRefs.length ? ` · ${formatToothRefsCompact(item.toothRefs)}` : ""}
                       </p>
@@ -654,14 +654,15 @@ export function BudgetEditorScreen({
               )}
             </div>
 
-            <div className="mt-3 shrink-0 space-y-2.5 border-t border-border pt-3">
+            <div className="mt-3 shrink-0 space-y-2.5 border-t border-white/20 pt-3">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                  <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
+                  <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-white/70">
                     Total {selectedTable}
                   </p>
-                  <p className="text-xl font-semibold tracking-[-0.03em] text-[var(--success-foreground)]">
-                    {money.format(total)}
+                  <p className="text-xl font-semibold tracking-[-0.03em] text-white">
+                    {money.format(0)} /{" "}
+                    <span className="text-[#4caf50]">{money.format(total)}</span>
                   </p>
                 </div>
                 <label className="grid w-full gap-1 text-[11px] text-muted-foreground sm:w-auto">
@@ -676,8 +677,8 @@ export function BudgetEditorScreen({
                   />
                 </label>
               </div>
-              <p className="text-[11px] text-muted-foreground">Subtotal {money.format(subtotal)}</p>
-              <p className="text-[11px] text-muted-foreground">{BUDGET_VALIDITY_UNSET} · {selectedTable}</p>
+              <p className="text-[11px] text-white/70">Subtotal {money.format(subtotal)}</p>
+              <p className="text-[11px] text-white/70">{BUDGET_VALIDITY_UNSET} · {selectedTable}</p>
               <button
                 type="button"
                 className="inline-flex items-center gap-1 text-sm font-medium text-destructive hover:underline"

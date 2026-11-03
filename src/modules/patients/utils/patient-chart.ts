@@ -96,7 +96,4 @@ export function chartIconTooltip(mode: "action" | "soon") {
 }
 
 export const CHART_TAB_CLASS =
-  "group inline-flex h-[52px] shrink-0 flex-none snap-start items-center rounded-none border-0 bg-transparent px-5 text-[18px] font-medium whitespace-nowrap text-[#555] shadow-none hover:text-foreground data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none";
-
-export const CHART_TAB_LABEL_CLASS =
-  "border-b-[3px] border-transparent py-3 group-data-[state=active]:border-primary";
+  "inline-flex h-[52px] shrink-0 flex-none snap-start items-center rounded-none border-x-0 border-t-0 border-b-[3px] border-transparent bg-transparent px-5 text-[18px] font-medium whitespace-nowrap text-[#555] shadow-none hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none";

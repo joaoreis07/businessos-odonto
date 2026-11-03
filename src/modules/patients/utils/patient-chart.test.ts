@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { hasPermission } from "@/shared/lib/rbac";
 import {
   CHART_TAB_CLASS,
-  CHART_TAB_LABEL_CLASS,
   PATIENT_CHART_COPY,
   PATIENT_CHART_HEADER_ICONS,
   PATIENT_CHART_TABS,
@@ -32,10 +31,11 @@ describe("ficha do paciente 2.0", () => {
     ]);
   });
 
-  it("marca a aba ativa com texto de 18 px e sublinhado de 3 px só no rótulo", () => {
+  it("marca a aba ativa com texto de 18 px e sublinhado de 3 px na base da aba", () => {
     expect(CHART_TAB_CLASS).toContain("text-[18px]");
     expect(CHART_TAB_CLASS).toContain("px-5");
-    expect(CHART_TAB_LABEL_CLASS).toContain("border-b-[3px]");
+    expect(CHART_TAB_CLASS).toContain("border-b-[3px]");
+    expect(CHART_TAB_CLASS).toContain("data-[state=active]:border-primary");
     expect(CHART_TAB_CLASS).toContain("data-[state=active]:text-primary");
   });
 

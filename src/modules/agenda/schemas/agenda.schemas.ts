@@ -47,6 +47,7 @@ export const createAppointmentSchema = z
     status: appointmentStatusSchema.optional().default("SCHEDULED"),
     recurrenceRule: z.string().trim().optional(),
     recurrenceCount: z.number().int().min(1).max(52).optional(),
+    waitingListEntryId: z.string().min(1).optional(),
   })
   .superRefine((data, ctx) => {
     if (!data.patientId) {

@@ -1,17 +1,23 @@
+import { redirect } from "next/navigation";
 import { SettingsView } from "@/modules/settings/components/settings-view";
+import { parseWorkingDays } from "@/modules/settings/services/agenda-settings.service";
+import { getActorCanAdministerMembers } from "@/modules/settings/services/members.service";
 import { getClinicSettings } from "@/modules/settings/services/settings.service";
 import { hasPermission } from "@/shared/lib/rbac";
 import { requirePermission } from "@/shared/lib/session";
 
 const SETTINGS_TABS = [
   "geral",
-  "usuarios",
-  "permissoes",
-  "financeiro",
+  "clinica",
   "agenda",
-  "comunicacoes",
-  "seguranca",
+  "procedimentos",
+  "orcamentos",
+  "financeiro",
+  "equipe",
+  "estoque",
   "integracoes",
+  "usuarios-permissoes",
+  "seguranca",
   "planos",
 ] as const;
 
@@ -23,17 +29,27 @@ export default async function SettingsPage({
   const user = await requirePermission("settings:view");
   const { tab, checkout } = await searchParams;
   const company = await getClinicSettings(user.companyId);
+  const canManage = hasPermission(user.role, "settings:manage");
+  const canAdminMembers = await getActorCanAdministerMembers(user.companyId, user.id);
   const initialTab = SETTINGS_TABS.includes(tab as (typeof SETTINGS_TABS)[number])
     ? (tab as (typeof SETTINGS_TABS)[number])
     : undefined;
+
+  if (initialTab === "usuarios-permissoes" && !canAdminMembers) {
+    redirect("/app/settings");
+  }
+
+  const settings = company.settings!;
 
   return (
     <SettingsView
       plan={company.plan}
       subscriptionStatus={company.subscriptionStatus}
       hasStripeCustomer={Boolean(company.stripeCustomerId)}
-      canManage={hasPermission(user.role, "settings:manage")}
+      canManage={canManage}
       canManageAgenda={hasPermission(user.role, "agenda:manage")}
+      canAdminMembers={canAdminMembers}
+      actorIsAdmin={user.role === "ADMIN"}
       initialTab={initialTab}
       checkout={checkout ?? null}
       clinic={{
@@ -47,11 +63,17 @@ export default async function SettingsPage({
         city: company.city,
         state: company.state,
         zipCode: company.zipCode,
-        language: company.settings?.language ?? "pt-BR",
-        timezone: company.settings?.timezone ?? "America/Sao_Paulo",
-        dateFormat: company.settings?.dateFormat ?? "dd/MM/yyyy",
-        currency: company.settings?.currency ?? "BRL",
-        notifications: company.settings?.notifications ?? true,
+        language: settings.language,
+        timezone: settings.timezone,
+        dateFormat: settings.dateFormat,
+        currency: settings.currency,
+        notifications: settings.notifications,
+      }}
+      patientRecallDays={settings.patientRecallDays}
+      agendaSettings={{
+        agendaStartHour: settings.agendaStartHour,
+        agendaEndHour: settings.agendaEndHour,
+        workingDays: parseWorkingDays(settings.workingDays),
       }}
     />
   );

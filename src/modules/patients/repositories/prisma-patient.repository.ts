@@ -29,10 +29,15 @@ function patientInclude(now: Date) {
       take: 1,
     },
     appointments: {
-      where: { deletedAt: null, status: { not: "CANCELED" } },
-      orderBy: { startsAt: "desc" },
-      take: 1,
-      select: { startsAt: true },
+      where: { deletedAt: null, status: { notIn: ["CANCELED"] } },
+      orderBy: { startsAt: "asc" },
+      take: 24,
+      select: { startsAt: true, procedure: true, title: true, status: true },
+    },
+    treatmentPlans: {
+      where: { deletedAt: null, status: "ACTIVE" },
+      select: { id: true },
+      take: 5,
     },
   } satisfies Prisma.PatientInclude;
 }
@@ -90,7 +95,7 @@ export class PrismaPatientRepository implements IPatientRepository {
       ...(params.missingReturn
         ? {
             returnAlerts: {
-              none: { deletedAt: null, completedAt: null },
+              some: { deletedAt: null, completedAt: null },
             },
           }
         : {}),
@@ -272,7 +277,7 @@ export class PrismaPatientRepository implements IPatientRepository {
       where: { id, companyId, deletedAt: null },
     });
     if (!existing) throw new Error("Paciente não encontrado");
-    await prisma.patient.update({
+    return prisma.patient.update({
       where: { id },
       data: {
         deletedAt: new Date(),

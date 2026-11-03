@@ -7,6 +7,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { financeStatusLabel, financeStatusTone, paymentMethodLabel } from "@/modules/finance/utils/finance-status";
 import { cn } from "@/shared/lib/utils";
+import { NivoraMainContent } from "@/modules/app-shell/components/nivora-main-content";
 import { moneyBrl } from "../data";
 import { useDemoStore } from "../store";
 
@@ -41,13 +42,15 @@ export function DemoFinance({ patientId }: { patientId?: string }) {
   }, [query, source, tab]);
 
   return (
-    <div className="min-w-0 space-y-4">
-      <header className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+    <NivoraMainContent className="min-w-0">
+      <header className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0">
-          <h2 className="text-[22px] font-semibold tracking-[-0.035em] text-foreground sm:text-[26px]">
+          <h1 className="text-xl font-bold tracking-[-0.03em] text-foreground sm:text-[1.625rem]">
             Financeiro
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">Recebíveis, parcelas e saldo da clínica.</p>
+          </h1>
+          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+            Recebíveis, parcelas e saldo da clínica.
+          </p>
         </div>
       </header>
 
@@ -163,6 +166,6 @@ export function DemoFinance({ patientId }: { patientId?: string }) {
           <span className="text-sm font-semibold text-foreground">{moneyBrl.format(finance.open)}</span>
         </div>
       </div>
-    </div>
+    </NivoraMainContent>
   );
 }

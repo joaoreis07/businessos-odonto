@@ -17,7 +17,12 @@ import type {
   WaitingListWithRelations,
 } from "../repositories/agenda.repository";
 import { PrismaAgendaRepository } from "../repositories/prisma-agenda.repository";
+import { assertWithinClinicHours } from "../utils/appointment-scheduling";
 import { addDays, CLINIC_END_HOUR, CLINIC_START_HOUR, SLOT_MINUTES } from "../utils/agenda.utils";
+import {
+  assertWorkingDay,
+  getAgendaHoursForCompany,
+} from "@/modules/settings/services/agenda-settings.service";
 
 const repo = new PrismaAgendaRepository();
 
@@ -218,6 +223,7 @@ export async function createAppointment(input: {
     status?: AppointmentClientDTO["status"];
     recurrenceRule?: string;
     recurrenceCount?: number;
+    waitingListEntryId?: string;
   };
   ip?: string | null;
   userAgent?: string | null;
@@ -225,6 +231,13 @@ export async function createAppointment(input: {
   assertTenantId(input.companyId);
   if (!input.data.patientId) {
     throw new Error("Selecione um paciente cadastrado");
+  }
+  const professional = await repo.findProfessional(
+    input.companyId,
+    input.data.professionalId,
+  );
+  if (!professional) {
+    throw new Error("Profissional não encontrado");
   }
   const patient = await repo.findOrCreatePatient(input.companyId, {
     id: input.data.patientId,
@@ -263,7 +276,20 @@ export async function createAppointment(input: {
     });
   });
 
-  const created = await repo.createAppointmentsMany(input.companyId, payloads);
+  const agendaHours = await getAgendaHoursForCompany(input.companyId);
+  for (const payload of payloads) {
+    assertWorkingDay(payload.startsAt, agendaHours.workingDays);
+    assertWithinClinicHours(
+      payload.startsAt,
+      payload.endsAt,
+      agendaHours.startHour,
+      agendaHours.endHour,
+    );
+  }
+
+  const created = await repo.createAppointmentsMany(input.companyId, payloads, {
+    waitingListEntryId: input.data.waitingListEntryId,
+  });
   await writeAudit({
     companyId: input.companyId,
     userId: input.userId,
@@ -300,6 +326,13 @@ export async function updateAppointment(input: {
   if (!existing) throw new Error("Consulta não encontrada");
 
   const status = input.data.status;
+  const nextStarts = input.data.startsAt ? new Date(input.data.startsAt) : existing.startsAt;
+  const nextEnds = input.data.endsAt ? new Date(input.data.endsAt) : existing.endsAt;
+  if (status !== "CANCELED") {
+    const agendaHours = await getAgendaHoursForCompany(input.companyId);
+    assertWorkingDay(nextStarts, agendaHours.workingDays);
+    assertWithinClinicHours(nextStarts, nextEnds, agendaHours.startHour, agendaHours.endHour);
+  }
   const patch = {
     professionalId: input.data.professionalId,
     roomId: input.data.roomId,

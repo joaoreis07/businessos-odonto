@@ -32,8 +32,8 @@ for (const route of APP_ROUTES) {
 
 test("rota /app/patients/[id]", async ({ page, baseURL }) => {
   await page.goto("/app/patients", { waitUntil: "networkidle" });
-  // A listagem abre a ficha por router.push ao clicar na linha (não há <a>).
-  await page.locator("tbody tr, [role='row']").nth(1).click();
+  const row = page.locator("tbody tr").nth(0);
+  await row.getByRole("button", { name: "Abrir prontuário" }).click();
   await page.waitForURL(/\/app\/patients\/[^/?]+/, { timeout: 60_000 });
   const path = new URL(page.url()).pathname;
   await crawlRoute(page, baseURL, path, { skipHrefPrefixes: ["/logout", "/api"] });

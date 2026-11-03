@@ -1,0 +1,10 @@
+{
+  "description": "Connect with friends and family through instant messaging, sharing photos, and engaging in real-time conversations, enhancing social interactions.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

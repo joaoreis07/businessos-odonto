@@ -144,6 +144,7 @@ export function InteractiveTooth({
   selected,
   compact = false,
   mini = false,
+  chart = false,
   appearance = "anatomical",
   view,
   showNumber = true,
@@ -154,6 +155,7 @@ export function InteractiveTooth({
   selected: ToothSelection[];
   compact?: boolean;
   mini?: boolean;
+  chart?: boolean;
   appearance?: "anatomical" | "occlusal";
   view?: "vestibular" | "lingual" | "palatal";
   showNumber?: boolean;
@@ -187,18 +189,24 @@ export function InteractiveTooth({
     : upper
       ? { x: 8, y: 46, w: 48, h: 58 }
       : { x: 8, y: 6, w: 48, h: 56 };
-  const wrapSize = mini
-    ? "w-8 shrink-0"
-    : compact
-      ? "w-11 shrink-0 sm:w-12"
-      : "w-12 shrink-0 sm:w-14 sm:flex-1";
-  const svgSize = mini
-    ? "h-12 w-full"
-            : compact
-      ? "h-16 w-full"
-              : appearance === "occlusal"
-                ? "h-10 w-full sm:h-12"
-                : "h-20 w-full sm:h-24";
+  const wrapSize = chart
+    ? "min-w-[22px] max-w-[40px] flex-1 basis-[26px] shrink"
+    : mini
+      ? "w-8 shrink-0"
+      : compact
+        ? "w-11 shrink-0 sm:w-12"
+        : "w-12 shrink-0 sm:w-14 sm:flex-1";
+  const svgSize = chart
+    ? appearance === "occlusal"
+      ? "h-10 w-full sm:h-11"
+      : "h-[52px] w-full sm:h-14"
+    : mini
+      ? "h-12 w-full"
+      : compact
+        ? "h-16 w-full"
+        : appearance === "occlusal"
+          ? "h-10 w-full sm:h-12"
+          : "h-20 w-full sm:h-24";
 
   return (
     <div className={`group/tooth relative flex flex-col items-center ${wrapSize} ${toothSelected ? "z-10" : ""}`}>

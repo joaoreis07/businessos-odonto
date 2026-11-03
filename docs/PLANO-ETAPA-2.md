@@ -19,8 +19,8 @@ Este documento **substitui** o plano S05–S08 anterior. Se algo aqui divergir d
 | 2.4 | Agendamentos, Recibos, Documentos, Exames | tela_24, 25, 26 | pendente |
 | 2.5 | Fotos, Fichas + modal Nova Ficha | tela_17, 19, 20 | pendente |
 | 2.6 | Plano e Ficha Clínica | tela_18 | pendente |
-| 2.7 | Anamnese + modal | tela_22, 23 | pendente |
-| 2.8 | Odontograma | tela_21 | pendente |
+| 2.7 | Anamnese + modal | tela_22, 23 | implementado (27/10; revisão visual pendente) |
+| 2.8 | Odontograma | tela_21 | **aprovado** (27/10/2026; refinamento visual futuro) |
 | 2.9 | Orçamentos lista | tela_9 | pendente |
 | 2.10 | Modal Orçamento | tela_10, 11 | pendente |
 | 2.11 | Checkout visual (sem imagem) — **parar** | derivado de tela_15/16 | pendente |

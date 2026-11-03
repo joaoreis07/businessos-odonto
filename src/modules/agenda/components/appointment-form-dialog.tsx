@@ -82,6 +82,7 @@ export function AppointmentFormDialog({
   blocks,
   onCreated,
   defaultPatient,
+  waitingListEntryId,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -95,6 +96,7 @@ export function AppointmentFormDialog({
   blocks: ScheduleBlockClientDTO[];
   onCreated: (appointments: AppointmentClientDTO[]) => void;
   defaultPatient?: { id: string; name: string; phone?: string | null };
+  waitingListEntryId?: string;
 }) {
   void rooms;
   void chairs;
@@ -327,6 +329,7 @@ export function AppointmentFormDialog({
         startsAt: slots[0].startsAt,
         endsAt: slots[0].endsAt,
         slots,
+        waitingListEntryId,
       });
       if (!result.success) {
         toast.error(result.error);

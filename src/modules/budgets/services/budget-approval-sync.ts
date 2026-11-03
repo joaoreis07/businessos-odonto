@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { nextReceivableCode } from "@/modules/finance/services/finance-serial.service";
 
 const decimal = (value: number | string | Prisma.Decimal) => new Prisma.Decimal(value);
 
@@ -8,11 +9,6 @@ async function nextPlanCode(tx: Prisma.TransactionClient, companyId: string) {
     where: { companyId, createdAt: { gte: new Date(year, 0, 1) } },
   });
   return `PLN-${year}-${String(count + 1).padStart(4, "0")}`;
-}
-
-async function nextReceivableCode(tx: Prisma.TransactionClient, companyId: string) {
-  const count = await tx.receivable.count({ where: { companyId } });
-  return `REC-${new Date().getFullYear()}-${String(count + 1).padStart(4, "0")}`;
 }
 
 /**
@@ -152,7 +148,7 @@ export async function ensureReceivableFromBudget(
   if (budget.items.length === 0) return null;
 
   const existing = await tx.receivable.findFirst({
-    where: { budgetId: budget.id, companyId },
+    where: { budgetId: budget.id, companyId, deletedAt: null },
   });
   if (existing) return existing;
 

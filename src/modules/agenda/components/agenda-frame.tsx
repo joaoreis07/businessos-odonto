@@ -6,7 +6,6 @@ import { cn } from "@/shared/lib/utils";
  * (demo 54px, app 4rem); o miolo ocupa o resto da viewport, sem margem negativa.
  */
 export function AgendaFrame({
-  variant,
   className,
   style,
   children,
@@ -20,7 +19,7 @@ export function AgendaFrame({
     <div
       className={cn(
         "flex w-full min-h-0 min-w-0 max-w-full flex-col overflow-hidden bg-white",
-        variant === "demo" ? "h-[calc(100dvh-54px)]" : "h-[calc(100dvh-4rem)]",
+        "h-[calc(100dvh-var(--nivora-header-height))]",
         className,
       )}
       style={style}

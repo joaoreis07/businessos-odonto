@@ -1,6 +1,6 @@
 import type { SVGProps } from "react";
 
-export type IllustrationKind = "agenda" | "fotos" | "dados" | "busca";
+export type IllustrationKind = "agenda" | "fotos" | "dados" | "busca" | "anamnese";
 
 // Ilustrações SVG de estado vazio, 160x120, só com cores dos tokens (laranja/chumbo) para manter a identidade.
 const TINT = "var(--primary-tint)";
@@ -60,6 +60,23 @@ function Dados(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+function Anamnese(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Frame {...props}>
+      <rect x="44" y="18" width="72" height="88" rx="8" fill="#fff" stroke={LINE} strokeWidth="2" />
+      <rect x="58" y="12" width="44" height="14" rx="4" fill={TINT} stroke={LINE} strokeWidth="1.5" />
+      {[0, 1, 2, 3].map((row) => (
+        <g key={row}>
+          <rect x="54" y={38 + row * 14} width="10" height="10" rx="2" fill={row === 0 ? PRIMARY : TINT} />
+          <rect x="70" y={41 + row * 14} width="34" height="5" rx="2.5" fill={TINT} />
+        </g>
+      ))}
+      <circle cx="112" cy="88" r="16" fill={PRIMARY} />
+      <path d="M112 80v16M104 88h16" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
+    </Frame>
+  );
+}
+
 function Busca(props: SVGProps<SVGSVGElement>) {
   return (
     <Frame {...props}>
@@ -72,7 +89,13 @@ function Busca(props: SVGProps<SVGSVGElement>) {
   );
 }
 
-const ILLUSTRATIONS = { agenda: Agenda, fotos: Fotos, dados: Dados, busca: Busca } satisfies Record<
+const ILLUSTRATIONS = {
+  agenda: Agenda,
+  fotos: Fotos,
+  dados: Dados,
+  busca: Busca,
+  anamnese: Anamnese,
+} satisfies Record<
   IllustrationKind,
   (props: SVGProps<SVGSVGElement>) => React.JSX.Element
 >;

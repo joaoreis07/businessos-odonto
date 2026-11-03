@@ -36,6 +36,7 @@ import { PatientTreatmentPlanTab } from "./patient-tabs/treatment-plan";
 import { PatientClinicalRecordTab } from "./patient-tabs/clinical-record";
 import { PatientAnamnesisTab } from "./patient-tabs/anamnesis";
 import { PatientOverviewTab } from "./patient-tabs/overview";
+import { namesMatchForDelete } from "../utils/patient-chart";
 import { formatCpf, formatPhone } from "../utils/patient.utils";
 
 export function PatientProfileSheet({
@@ -59,6 +60,7 @@ export function PatientProfileSheet({
 }) {
   const [tab, setTab] = useState(initialTab);
   const [deleting, startDeleteTransition] = useTransition();
+  const [confirmName, setConfirmName] = useState("");
 
   useEffect(() => {
     if (open) setTab(initialTab);
@@ -67,7 +69,7 @@ export function PatientProfileSheet({
   function handleDelete() {
     if (!patient) return;
     startDeleteTransition(async () => {
-      const result = await deletePatientAction({ id: patient.id });
+      const result = await deletePatientAction({ id: patient.id, confirmName });
       if (!result.success) {
         toast.error(result.error);
         return;
@@ -141,15 +143,22 @@ export function PatientProfileSheet({
                   <AlertDialogHeader>
                     <AlertDialogTitle>Excluir paciente?</AlertDialogTitle>
                     <AlertDialogDescription>
-                      {patient.fullName} será removido da listagem. O histórico será preservado e
-                      poderá ser recuperado por um administrador.
+                      {patient.fullName} será removido da listagem. Digite o nome completo para
+                      confirmar. O histórico será preservado.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
+                  <input
+                    value={confirmName}
+                    onChange={(event) => setConfirmName(event.target.value)}
+                    aria-label="Nome completo para confirmar a exclusão"
+                    placeholder="Nome completo"
+                    className="h-10 w-full rounded-md border border-input px-3 text-sm"
+                  />
                   <AlertDialogFooter>
                     <AlertDialogCancel>Cancelar</AlertDialogCancel>
                     <AlertDialogAction
                       onClick={handleDelete}
-                      disabled={deleting}
+                      disabled={deleting || !namesMatchForDelete(confirmName, patient.fullName)}
                       className="bg-rose-600 hover:bg-rose-700"
                     >
                       {deleting ? "Excluindo..." : "Excluir paciente"}
@@ -214,7 +223,12 @@ export function PatientProfileSheet({
               <PatientOdontogramTab patient={patient} canManage={canManage} />
             </TabsContent>
             <TabsContent value="treatment" className="mt-0">
-              <PatientTreatmentPlanTab patient={patient} canManage={canManage} />
+              <PatientTreatmentPlanTab
+                patient={patient}
+                canViewTreatmentPlans={canManage}
+                canViewClinical={canManageClinical || canManage}
+                canManageClinical={canManageClinical}
+              />
             </TabsContent>
             <TabsContent value="budgets" className="mt-0">
               <PatientBudgetsTab patient={patient} canManage={canManage} />

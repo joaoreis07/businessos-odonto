@@ -35,7 +35,8 @@ export default defineConfig({
     { name: "setup", testMatch: /auth\.setup\.ts/, use: { ...devices["Desktop Chrome"] } },
     {
       name: "app",
-      testMatch: /app-crawler\.spec\.ts/,
+      testMatch:
+        /app-crawler\.spec\.ts|nivora-agenda-final-capture\.spec\.ts|nivora-dashboard-capture\.spec\.ts|nivora-finance-capture\.spec\.ts|nivora-finance-payable\.spec\.ts|nivora-intelligence-capture\.spec\.ts|nivora-pacientes-capture\.spec\.ts|nivora-reports-capture\.spec\.ts|nivora-settings-capture\.spec\.ts|patient-chart-09-16\.spec\.ts|patient-chart-17-photos\.spec\.ts|patient-chart-18-treatment\.spec\.ts|patient-chart-21-odontogram\.spec\.ts|patient-chart-22-23-anamnesis\.spec\.ts/,
       dependencies: ["setup"],
       use: {
         ...devices["Desktop Chrome"],

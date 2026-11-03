@@ -31,6 +31,13 @@ export type AnamnesisRevisionDTO = {
   createdAt: string;
 };
 
+export type AnamnesisFillMode = "PROFESSIONAL" | "PATIENT_PENDING";
+
+export type CreateAnamnesisResult = {
+  anamnesis: AnamnesisDTO;
+  fillMode: AnamnesisFillMode;
+};
+
 export type ClinicalEvolutionDTO = {
   id: string;
   patientId: string;
@@ -54,6 +61,7 @@ export type ClinicalAttachmentDTO = {
   category: string;
   title: string;
   description: string | null;
+  photoFolderId: string | null;
   fileName: string | null;
   fileKey: string | null;
   contentType: string | null;

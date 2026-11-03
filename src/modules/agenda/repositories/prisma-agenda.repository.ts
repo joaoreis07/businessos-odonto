@@ -1,4 +1,10 @@
 import { prisma } from "@/shared/lib/prisma";
+import { assertSlotAvailableInTx } from "./agenda-slot-availability";
+import {
+  lockProfessionalAgenda,
+  lockProfessionalAgendaPair,
+  lockWaitingListEntry,
+} from "./agenda-slot-lock";
 import type {
   AppointmentListParams,
   AppointmentWithRelations,
@@ -119,50 +125,153 @@ export class PrismaAgendaRepository implements IAgendaRepository {
     }) as Promise<AppointmentWithRelations | null>;
   }
 
-  createAppointment(companyId: string, data: CreateAppointmentData) {
-    return prisma.appointment.create({
-      data: {
-        companyId,
-        patientId: data.patientId,
-        professionalId: data.professionalId,
-        roomId: data.roomId ?? null,
-        chairId: data.chairId ?? null,
-        status: data.status ?? "SCHEDULED",
-        title: data.title ?? null,
-        procedure: data.procedure ?? null,
-        notes: data.notes ?? null,
-        startsAt: data.startsAt,
-        endsAt: data.endsAt,
-        recurrenceRule: data.recurrenceRule ?? null,
-        recurrenceGroupId: data.recurrenceGroupId ?? null,
-      },
-      include: appointmentInclude,
-    }) as Promise<AppointmentWithRelations>;
+  findProfessional(companyId: string, professionalId: string) {
+    return prisma.professional.findFirst({
+      where: { id: professionalId, companyId, deletedAt: null },
+      select: { id: true },
+    });
   }
 
-  async createAppointmentsMany(companyId: string, data: CreateAppointmentData[]) {
+  async createAppointment(companyId: string, data: CreateAppointmentData) {
+    const [created] = await this.createAppointmentsMany(companyId, [data]);
+    return created!;
+  }
+
+  async createAppointmentsMany(
+    companyId: string,
+    data: CreateAppointmentData[],
+    options?: { waitingListEntryId?: string },
+  ) {
     const created: AppointmentWithRelations[] = [];
-    for (const item of data) {
-      created.push(await this.createAppointment(companyId, item));
+    for (let index = 0; index < data.length; index += 1) {
+      const item = data[index]!;
+      const waitingListEntryId =
+        index === 0 ? options?.waitingListEntryId : undefined;
+      const row = await prisma.$transaction(async (tx) => {
+        await lockProfessionalAgenda(tx, companyId, item.professionalId);
+        if (waitingListEntryId) {
+          await lockWaitingListEntry(tx, waitingListEntryId);
+          const entry = await tx.waitingListEntry.findFirst({
+            where: {
+              id: waitingListEntryId,
+              companyId,
+              deletedAt: null,
+              status: "WAITING",
+            },
+          });
+          if (!entry) {
+            throw new Error("Entrada da lista de espera não está disponível para agendamento");
+          }
+          if (entry.patientId !== item.patientId) {
+            throw new Error("Paciente não corresponde à entrada da lista de espera");
+          }
+          if (
+            entry.professionalId &&
+            entry.professionalId !== item.professionalId
+          ) {
+            throw new Error("Profissional não corresponde à preferência da lista de espera");
+          }
+        }
+        await assertSlotAvailableInTx(tx, companyId, {
+          professionalId: item.professionalId,
+          startsAt: item.startsAt,
+          endsAt: item.endsAt,
+        });
+        const appointment = await tx.appointment.create({
+          data: {
+            companyId,
+            patientId: item.patientId,
+            professionalId: item.professionalId,
+            roomId: item.roomId ?? null,
+            chairId: item.chairId ?? null,
+            status: item.status ?? "SCHEDULED",
+            title: item.title ?? null,
+            procedure: item.procedure ?? null,
+            notes: item.notes ?? null,
+            startsAt: item.startsAt,
+            endsAt: item.endsAt,
+            recurrenceRule: item.recurrenceRule ?? null,
+            recurrenceGroupId: item.recurrenceGroupId ?? null,
+          },
+          include: appointmentInclude,
+        });
+        if (waitingListEntryId) {
+          const marked = await tx.waitingListEntry.updateMany({
+            where: {
+              id: waitingListEntryId,
+              companyId,
+              deletedAt: null,
+              status: "WAITING",
+              patientId: item.patientId,
+            },
+            data: { status: "SCHEDULED" },
+          });
+          if (marked.count !== 1) {
+            throw new Error("Entrada da lista de espera não está disponível para agendamento");
+          }
+        }
+        return appointment;
+      });
+      created.push(row as AppointmentWithRelations);
     }
     return created;
   }
 
-  updateAppointment(companyId: string, id: string, data: UpdateAppointmentData) {
-    return prisma.appointment
-      .updateMany({
+  async assertSlotAvailable(
+    companyId: string,
+    input: {
+      professionalId: string;
+      startsAt: Date;
+      endsAt: Date;
+      excludeAppointmentId?: string;
+    },
+  ) {
+    await prisma.$transaction(async (tx) => {
+      await lockProfessionalAgenda(tx, companyId, input.professionalId);
+      await assertSlotAvailableInTx(tx, companyId, input);
+    });
+  }
+
+  async updateAppointment(companyId: string, id: string, data: UpdateAppointmentData) {
+    return prisma.$transaction(async (tx) => {
+      const existing = await tx.appointment.findFirst({
+        where: { id, companyId, deletedAt: null },
+      });
+      if (!existing) throw new Error("Consulta não encontrada");
+
+      const startsAt = data.startsAt ?? existing.startsAt;
+      const endsAt = data.endsAt ?? existing.endsAt;
+      const professionalId = data.professionalId ?? existing.professionalId;
+      const nextStatus = data.status ?? existing.status;
+
+      await lockProfessionalAgendaPair(
+        tx,
+        companyId,
+        existing.professionalId,
+        professionalId,
+      );
+
+      if (nextStatus !== "CANCELED") {
+        await assertSlotAvailableInTx(tx, companyId, {
+          professionalId,
+          startsAt,
+          endsAt,
+          excludeAppointmentId: id,
+        });
+      }
+
+      const result = await tx.appointment.updateMany({
         where: { id, companyId, deletedAt: null },
         data,
-      })
-      .then(async (result) => {
-        if (result.count === 0) throw new Error("Consulta não encontrada");
-        const row = await prisma.appointment.findFirst({
-          where: { id, companyId },
-          include: appointmentInclude,
-        });
-        if (!row) throw new Error("Consulta não encontrada");
-        return row as AppointmentWithRelations;
       });
+      if (result.count === 0) throw new Error("Consulta não encontrada");
+      const row = await tx.appointment.findFirst({
+        where: { id, companyId },
+        include: appointmentInclude,
+      });
+      if (!row) throw new Error("Consulta não encontrada");
+      return row as AppointmentWithRelations;
+    });
   }
 
   async softDeleteAppointment(companyId: string, id: string) {

@@ -92,7 +92,7 @@ export function PatientChartHeader({
   status: "ACTIVE" | "INACTIVE" | "BLOCKED";
   canDelete?: boolean;
   canManage?: boolean;
-  onDelete?: () => Promise<boolean | void> | boolean | void;
+  onDelete?: (confirmName: string) => Promise<boolean | void> | boolean | void;
   onToggleActive?: () => Promise<void> | void;
 }) {
   const phoneLabel = chartPhoneLabel(phone);
@@ -118,7 +118,7 @@ export function PatientChartHeader({
   function confirmDelete() {
     if (!namesMatchForDelete(typedName, name) || !onDelete) return;
     startTransition(async () => {
-      const ok = await onDelete();
+      const ok = await onDelete(typedName);
       if (ok !== false) {
         setDeleteOpen(false);
         setTypedName("");
@@ -162,7 +162,7 @@ export function PatientChartHeader({
   }
 
   return (
-    <header className="flex min-w-0 items-start justify-between gap-4 pb-3">
+    <header className="flex min-w-0 items-start justify-between gap-4 pb-[37px]">
       <div className="flex min-w-0 items-center gap-5">
         <PatientAvatar
           name={name}
@@ -199,7 +199,7 @@ export function PatientChartHeader({
           </div>
         </div>
       </div>
-      <div className="flex shrink-0 items-center pt-1">
+      <div className="flex shrink-0 items-start gap-[31px] pt-1">
         {PATIENT_CHART_HEADER_ICONS.map((item) => {
           const Icon = ICONS[item.key];
           const soon = item.mode === "soon";
@@ -214,8 +214,8 @@ export function PatientChartHeader({
               aria-disabled={soon || pending}
               className={
                 item.key === "delete"
-                  ? "grid size-[55px] place-items-center text-[#E53935] disabled:opacity-40"
-                  : "grid size-[55px] place-items-center text-[#292524] disabled:cursor-not-allowed disabled:opacity-40"
+                  ? "grid size-6 place-items-center text-[#E53935] disabled:opacity-40"
+                  : "grid size-6 place-items-center text-[#292524] disabled:cursor-not-allowed disabled:opacity-40"
               }
               onClick={() => {
                 if (!soon) onIconClick(item.key);

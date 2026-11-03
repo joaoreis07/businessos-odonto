@@ -17,6 +17,7 @@ import type {
 import type { PatientListRow } from "../repositories/patient.repository";
 import { PrismaPatientRepository } from "../repositories/prisma-patient.repository";
 import { onlyDigits } from "../schemas/patient.schemas";
+import { namesMatchForDelete } from "../utils/patient-chart";
 import { calcAge } from "../utils/patient.utils";
 
 const repo = new PrismaPatientRepository();
@@ -41,7 +42,28 @@ function emptyToNull(value?: string | null): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
+function appointmentBounds(row: PatientListRow) {
+  const now = Date.now();
+  const past = row.appointments
+    .filter((item) => item.startsAt.getTime() <= now && item.status !== "CANCELED")
+    .sort((a, b) => b.startsAt.getTime() - a.startsAt.getTime());
+  const future = row.appointments
+    .filter(
+      (item) =>
+        item.startsAt.getTime() > now &&
+        !["CANCELED", "COMPLETED", "NO_SHOW"].includes(item.status),
+    )
+    .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+  const next = future[0];
+  return {
+    lastAppointmentAt: past[0]?.startsAt.toISOString() ?? null,
+    nextAppointmentAt: next?.startsAt.toISOString() ?? null,
+    nextAppointmentLabel: next?.procedure ?? next?.title ?? null,
+  };
+}
+
 export function toPatientClientDTO(row: PatientListRow): PatientClientDTO {
+  const bounds = appointmentBounds(row);
   return {
     id: row.id,
     companyId: row.companyId,
@@ -77,8 +99,11 @@ export function toPatientClientDTO(row: PatientListRow): PatientClientDTO {
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     upcomingAppointmentsCount: row._count.appointments,
-    lastAppointmentAt: row.appointments[0]?.startsAt.toISOString() ?? null,
+    lastAppointmentAt: bounds.lastAppointmentAt,
+    nextAppointmentAt: bounds.nextAppointmentAt,
+    nextAppointmentLabel: bounds.nextAppointmentLabel,
     hasReturnAlert: row.returnAlerts.length > 0,
+    activeTreatmentPlansCount: row.treatmentPlans?.length ?? 0,
   };
 }
 
@@ -122,6 +147,20 @@ function formToWrite(
     status: isActive ? ("ACTIVE" as const) : ("INACTIVE" as const),
     ...(mode === "create" ? { createdById: userId } : {}),
     updatedById: userId,
+  };
+}
+
+function auditSnapshot(row: {
+  name: string;
+  isActive: boolean;
+  status: string;
+  deletedAt: Date | null;
+}) {
+  return {
+    name: row.name,
+    isActive: row.isActive,
+    status: row.status,
+    deletedAt: row.deletedAt ? row.deletedAt.toISOString() : null,
   };
 }
 
@@ -570,12 +609,15 @@ export async function updatePatient(input: {
     updatedById: input.userId,
   };
 
+  const previous = await repo.findById(input.companyId, input.id);
+  if (!previous) throw new Error("Paciente não encontrado");
   const updated = await repo.update(input.companyId, input.id, write);
   await writeAudit({
     companyId: input.companyId,
     userId: input.userId,
     action: "update",
     entityId: updated.id,
+    metadata: { before: auditSnapshot(previous), after: auditSnapshot(updated) },
     ip: input.ip,
     userAgent: input.userAgent,
   });
@@ -587,16 +629,23 @@ export async function deletePatient(input: {
   companyId: string;
   userId: string;
   id: string;
+  confirmName: string;
   ip?: string | null;
   userAgent?: string | null;
 }): Promise<void> {
   assertTenantId(input.companyId);
-  await repo.softDelete(input.companyId, input.id, input.userId);
+  const current = await repo.findById(input.companyId, input.id);
+  if (!current) throw new Error("Paciente não encontrado");
+  if (!namesMatchForDelete(input.confirmName, current.name)) {
+    throw new Error("Digite o nome completo do paciente para confirmar a exclusão");
+  }
+  const removed = await repo.softDelete(input.companyId, input.id, input.userId);
   await writeAudit({
     companyId: input.companyId,
     userId: input.userId,
     action: "soft_delete",
     entityId: input.id,
+    metadata: { before: auditSnapshot(current), after: auditSnapshot(removed) },
     ip: input.ip,
     userAgent: input.userAgent,
   });

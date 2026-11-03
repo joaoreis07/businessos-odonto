@@ -1,0 +1,17 @@
+BUSINESSOS ODONTO — REFERÊNCIAS DO PRONTUÁRIO (TELAS 06 A 26)
+
+ESCOPO DESTE PACOTE
+- Inclui somente as referências originais numeradas de tela 06 até tela 26.
+- As telas 01 a 05, relacionadas à Agenda geral, foram intencionalmente excluídas.
+- O foco deste pacote é a reconstrução visual do PRONTUÁRIO DO PACIENTE.
+- Os arquivos foram renomeados em sequência para facilitar a identificação; as imagens foram copiadas das referências originais, sem redesenho ou recoloração.
+
+ORIENTAÇÃO DE USO
+- Use as imagens como referência visual apenas para as estruturas e os estados que elas realmente mostram.
+- Não invente conteúdo nem altere o estado apresentado na referência.
+- As regras de negócio e interações devem ser definidas pela especificação funcional, não deduzidas somente da imagem.
+- A aba/tela de Exames pode precisar de definição adicional caso não haja captura original específica.
+
+ARQUIVOS
+- referencias/tela_06.png até referencias/tela_26.png
+- Cada nome mantém o número de tela da referência original.

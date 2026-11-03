@@ -12,6 +12,7 @@ import type {
 } from "../dto/patient.dto";
 import {
   createPatientSchema,
+  deletePatientSchema,
   patientIdSchema,
   patientListQuerySchema,
   updatePatientSchema,
@@ -210,12 +211,13 @@ export async function deletePatientAction(
 ): Promise<PatientActionResult> {
   try {
     const user = await requirePermission("patients:delete");
-    const { id } = patientIdSchema.parse(input);
+    const { id, confirmName } = deletePatientSchema.parse(input);
     const meta = await requestMeta();
     await deletePatient({
       companyId: user.companyId,
       userId: user.id,
       id,
+      confirmName,
       ip: meta.ip,
       userAgent: meta.userAgent,
     });

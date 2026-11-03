@@ -1,0 +1,12 @@
+---
+description: tenantId em toda query; RBAC validado no servidor; soft delete e AuditLog
+alwaysApply: true
+---
+
+# Multi-tenant, RBAC e auditoria
+
+- **Toda** query/mutation Prisma filtra por `tenantId` (companyId) vindo da sessão, nunca do cliente. Sem exceção em listagens, `findUnique` por id (use `findFirst({ where: { id, tenantId } })`), updates e deletes.
+- Permissões verificadas **no servidor** (`hasPermission(role, "modulo:acao")` em `src/shared/lib/rbac.ts`) em toda Server Action, Route Handler e página. Esconder botão na UI não é controle de acesso.
+- Não altere Auth, middleware de segurança, multi-tenant, RBAC, Finance ou Billing sem necessidade explícita no estágio atual e sem teste de regressão.
+- Exclusões são **soft delete** (`deletedAt`) e geram `AuditLog` (quem, quando, o quê, antes/depois). Registros clínicos (ficha, anamnese, odontograma, documentos assinados) são imutáveis: versionar, nunca sobrescrever.
+- Validação de entrada com Zod em toda fronteira (actions, handlers). Nunca confie em `FormData` cru.

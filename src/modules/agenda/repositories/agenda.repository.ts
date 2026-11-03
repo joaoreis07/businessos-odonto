@@ -91,6 +91,7 @@ export interface IAgendaRepository {
   createAppointmentsMany(
     companyId: string,
     data: CreateAppointmentData[],
+    options?: { waitingListEntryId?: string },
   ): Promise<AppointmentWithRelations[]>;
   updateAppointment(
     companyId: string,
@@ -135,4 +136,14 @@ export interface IAgendaRepository {
   ): Promise<ReturnAlertWithRelations>;
   completeReturnAlert(companyId: string, id: string): Promise<void>;
   searchPatients(companyId: string, query: string): Promise<Patient[]>;
+  assertSlotAvailable(
+    companyId: string,
+    input: {
+      professionalId: string;
+      startsAt: Date;
+      endsAt: Date;
+      excludeAppointmentId?: string;
+    },
+  ): Promise<void>;
+  findProfessional(companyId: string, professionalId: string): Promise<{ id: string } | null>;
 }

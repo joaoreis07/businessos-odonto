@@ -1,12 +1,20 @@
 "use server";
 
-import { ZodError } from "zod";
+import { ZodError, z } from "zod";
 import { requirePermission } from "@/shared/lib/session";
-import { clinicPreferencesSchema, clinicProfileSchema } from "../schemas/settings.schemas";
+import {
+  agendaSettingsSchema,
+  clinicPreferencesSchema,
+  clinicProfileSchema,
+  operationalSettingsSchema,
+} from "../schemas/settings.schemas";
 import {
   getClinicSettings,
+  listSettingsAuditLog,
+  updateAgendaSettings,
   updateClinicPreferences,
   updateClinicProfile,
+  updateOperationalSettings,
   uploadClinicLogo,
 } from "../services/settings.service";
 
@@ -65,6 +73,81 @@ export async function updateClinicPreferencesAction(input: unknown): Promise<Set
     return { success: true, data: undefined, message: "Preferências salvas" };
   } catch (error) {
     return { success: false, error: message(error, "Não foi possível salvar as preferências") };
+  }
+}
+
+export async function updateOperationalSettingsAction(input: unknown): Promise<SettingsActionResult> {
+  try {
+    const user = await requirePermission("settings:manage");
+    const body = operationalSettingsSchema.parse(input);
+    await updateOperationalSettings(user.companyId, user.id, body);
+    return {
+      success: true,
+      data: undefined,
+      message: "Intervalo de retorno atualizado",
+    };
+  } catch (error) {
+    return { success: false, error: message(error, "Não foi possível salvar") };
+  }
+}
+
+export async function updateAgendaSettingsAction(input: unknown): Promise<SettingsActionResult> {
+  try {
+    const user = await requirePermission("settings:manage");
+    const body = agendaSettingsSchema.parse(input);
+    await updateAgendaSettings(user.companyId, user.id, body);
+    return { success: true, data: undefined, message: "Preferências da agenda salvas" };
+  } catch (error) {
+    return { success: false, error: message(error, "Não foi possível salvar a agenda") };
+  }
+}
+
+export async function listSettingsAuditLogAction() {
+  try {
+    const user = await requirePermission("settings:view");
+    const data = await listSettingsAuditLog(user.companyId);
+    return { success: true as const, data };
+  } catch (error) {
+    return {
+      success: false as const,
+      error: message(error, "Não foi possível carregar o histórico"),
+    };
+  }
+}
+
+export async function listProcedureCatalogSettingsAction() {
+  try {
+    const user = await requirePermission("settings:view");
+    const { listProcedureCatalogSettings } = await import(
+      "../services/procedure-catalog-settings.service"
+    );
+    const data = await listProcedureCatalogSettings(user.companyId);
+    return { success: true as const, data };
+  } catch (error) {
+    return { success: false as const, error: message(error, "Erro ao listar procedimentos") };
+  }
+}
+
+export async function upsertProcedureCatalogAction(input: unknown): Promise<SettingsActionResult> {
+  try {
+    const user = await requirePermission("settings:manage");
+    const body = z
+      .object({
+        id: z.string().cuid().optional(),
+        code: z.string().min(1),
+        name: z.string().min(2),
+        category: z.string().nullable().optional(),
+        defaultPrice: z.number().min(0),
+        active: z.boolean(),
+      })
+      .parse(input);
+    const { upsertProcedureCatalogItem } = await import(
+      "../services/procedure-catalog-settings.service"
+    );
+    await upsertProcedureCatalogItem(user.companyId, user.id, body);
+    return { success: true, data: undefined, message: "Procedimento salvo" };
+  } catch (error) {
+    return { success: false, error: message(error, "Não foi possível salvar") };
   }
 }
 

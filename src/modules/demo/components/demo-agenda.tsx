@@ -134,7 +134,7 @@ export function DemoAgenda() {
   const sidebar = (
     <div className="flex min-h-0 flex-col overflow-y-auto border-r border-[#e3e8f0] bg-[#fbfcfe] text-[#1b2536]">
       <section className="border-b border-[#e3e8f0] px-3 py-3">
-        <div className="mb-2 flex h-8 items-center justify-between"><Button variant="ghost" size="icon" className="size-8" aria-label="Mês anterior"><ChevronLeft className="size-4" /></Button><h2 className="text-sm font-medium capitalize">{new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric" }).format(dateAt(weekOffset, selectedDay))}</h2><Button variant="ghost" size="icon" className="size-8" aria-label="Próximo mês"><ChevronRight className="size-4" /></Button></div>
+        <div className="mb-2 flex h-8 items-center justify-between"><Button variant="ghost" size="icon" className="size-8" aria-label="Mês anterior"><ChevronLeft className="size-4" /></Button><p className="text-sm font-medium capitalize">{new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric" }).format(dateAt(weekOffset, selectedDay))}</p><Button variant="ghost" size="icon" className="size-8" aria-label="Próximo mês"><ChevronRight className="size-4" /></Button></div>
         <div className="grid grid-cols-7 text-center text-[11px] text-muted-foreground">{["dom", "seg", "ter", "qua", "qui", "sex", "sáb"].map((day) => <span key={day} className="py-1">{day}</span>)}</div>
         <div className="grid grid-cols-7">{Array.from({ length: 35 }, (_, index) => {
           const dayNumber = index - 3;
@@ -150,23 +150,41 @@ export function DemoAgenda() {
   );
 
   return (
-    <AgendaFrame variant="demo" style={{ fontFamily: "Segoe UI, Inter, system-ui, sans-serif", fontSize: 13, lineHeight: 1.3 }}>
-      <div className="flex h-[50px] shrink-0 items-center gap-[10px] border-b border-[#e3e8f0] px-[14px]">
+    <AgendaFrame
+      variant="demo"
+      className="bg-[var(--nivora-page)]"
+      style={{ fontFamily: "Segoe UI, Inter, system-ui, sans-serif", fontSize: 13, lineHeight: 1.3 }}
+    >
+      <div className="shrink-0 border-b border-[var(--nivora-border)] bg-[var(--nivora-page)] px-4 py-4 sm:px-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold tracking-[-0.03em] text-foreground sm:text-[1.625rem]">Agenda</h1>
+            <p className="mt-1 text-sm text-muted-foreground">Gerencie os agendamentos da sua clínica.</p>
+          </div>
+          <Button
+            type="button"
+            onClick={() => openNew()}
+            className="h-10 shrink-0 bg-primary px-4 font-semibold text-white hover:bg-primary-hover"
+          >
+            + Novo agendamento
+          </Button>
+        </div>
+      </div>
+      <div className="flex h-[50px] shrink-0 items-center gap-[10px] border-b border-[var(--nivora-border)] bg-white px-[14px]">
         <div className={cn("flex shrink-0 items-center", sidebarOpen ? "w-[246px] justify-between" : "w-auto gap-[10px]")}>
-          <Button onClick={() => openNew()} className="h-8 bg-[#0066FF] px-[14px] font-semibold text-white hover:bg-blue-700">Novo <ChevronDown className="ml-1 size-3" /></Button>
+          <Button onClick={() => openNew()} className="h-8 bg-primary px-[14px] font-semibold text-white hover:bg-primary-hover lg:hidden">Novo <ChevronDown className="ml-1 size-3" /></Button>
           <Button variant="ghost" size="icon" className="size-8 shrink-0" onClick={() => setSidebarOpen((open) => !open)} aria-label={sidebarOpen ? "Recolher sidebar" : "Reabrir sidebar"}><span className="text-lg">◧</span></Button>
         </div>
         <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}><SheetTrigger asChild><Button variant="outline" size="icon" className="lg:hidden" aria-label="Filtros da agenda"><Settings2 className="size-4" /></Button></SheetTrigger><SheetContent side="left" className="w-[min(20rem,calc(100vw-2rem))] p-0"><SheetTitle className="sr-only">Filtros da agenda</SheetTitle><SheetDescription className="sr-only">Calendário e profissionais</SheetDescription>{sidebar}</SheetContent></Sheet>
         <Button variant="ghost" size="icon" className="size-8" onClick={() => setWeekOffset((value) => value - (view === "week" ? 1 : 0))} aria-label="Período anterior"><ChevronLeft className="size-4" /></Button>
-        <Button variant="outline" className="h-8 bg-[#0066FF] px-3 text-white" onClick={() => { setWeekOffset(0); setSelectedDay(3); }}>Hoje</Button>
+        <Button variant="outline" className="h-8 border-[var(--nivora-border)] px-3 text-primary" onClick={() => { setWeekOffset(0); setSelectedDay(3); }}>Hoje</Button>
         <Button variant="ghost" size="icon" className="size-8" onClick={() => setWeekOffset((value) => value + (view === "week" ? 1 : 0))} aria-label="Próximo período"><ChevronRight className="size-4" /></Button>
-        <h1 className="truncate pl-1 text-base font-semibold text-[#1b2536]">{title}</h1>
+        <h2 className="truncate pl-1 text-base font-semibold text-[#1b2536]">{title}</h2>
         <Button variant="ghost" size="icon" className="size-8" aria-label="Atualizar agenda" onClick={() => setWeekOffset(0)}>⟳</Button>
         <div className="flex-1" />
-        <Button variant="outline" className="h-8 border-[#e3e8f0] text-[#0066FF]" onClick={() => setDualExample((value) => !value)}>{dualExample ? "↩ Voltar à visão padrão" : "⇄ Exemplo: 2 profissionais no dia"}</Button>
-        <select aria-label="Visualização" value={view} onChange={(event) => setView(event.target.value as "day" | "week")} className="h-8 w-[120px] rounded-[7px] border border-[#e3e8f0] bg-white px-3 text-[13px]"><option value="day">Dia ▾</option><option value="week">Semana ▾</option></select>
+        <select aria-label="Visualização" value={view} onChange={(event) => setView(event.target.value as "day" | "week")} className="h-8 w-[120px] rounded-[7px] border border-[var(--nivora-border)] bg-white px-3 text-[13px]"><option value="day">Dia ▾</option><option value="week">Semana ▾</option></select>
         <Button variant="ghost" size="icon" className="size-8" aria-label="Imprimir agenda" onClick={() => window.print()}><Printer className="size-4" /></Button>
-        <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="size-8" aria-label="Configurações da agenda"><Settings2 className="size-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" className="w-72"><DropdownMenuLabel className="font-normal text-muted-foreground">Configurações</DropdownMenuLabel><DropdownMenuCheckboxItem checked={includeCanceled} onCheckedChange={setIncludeCanceled}>Mostrar desmarcações</DropdownMenuCheckboxItem><DropdownMenuCheckboxItem checked={showWaitlist} onCheckedChange={setShowWaitlist}>Mostrar lista de espera</DropdownMenuCheckboxItem><DropdownMenuCheckboxItem checked={showWeekends} onCheckedChange={setShowWeekends}>Mostrar sábado e domingo</DropdownMenuCheckboxItem><DropdownMenuCheckboxItem checked={dimPast} onCheckedChange={setDimPast}>Reduzir brilho de eventos passados</DropdownMenuCheckboxItem><DropdownMenuSeparator /><DropdownMenuLabel className="font-normal text-muted-foreground">Outras opções</DropdownMenuLabel><button type="button" onClick={() => window.print()} className="flex h-9 w-full items-center gap-2 rounded-sm px-2 text-sm hover:bg-accent"><Printer className="size-4" />Imprimir agenda</button></DropdownMenuContent></DropdownMenu>
+        <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="size-8" aria-label="Configurações da agenda"><Settings2 className="size-4" /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" className="w-72"><DropdownMenuLabel className="font-normal text-muted-foreground">Configurações</DropdownMenuLabel><DropdownMenuCheckboxItem checked={includeCanceled} onCheckedChange={setIncludeCanceled}>Mostrar desmarcações</DropdownMenuCheckboxItem><DropdownMenuCheckboxItem checked={showWaitlist} onCheckedChange={setShowWaitlist}>Mostrar lista de espera</DropdownMenuCheckboxItem><DropdownMenuCheckboxItem checked={showWeekends} onCheckedChange={setShowWeekends}>Mostrar sábado e domingo</DropdownMenuCheckboxItem><DropdownMenuCheckboxItem checked={dimPast} onCheckedChange={setDimPast}>Reduzir brilho de eventos passados</DropdownMenuCheckboxItem><DropdownMenuCheckboxItem checked={dualExample} onCheckedChange={setDualExample}>Exemplo: 2 profissionais no dia</DropdownMenuCheckboxItem><DropdownMenuSeparator /><DropdownMenuLabel className="font-normal text-muted-foreground">Outras opções</DropdownMenuLabel><button type="button" onClick={() => window.print()} className="flex h-9 w-full items-center gap-2 rounded-sm px-2 text-sm hover:bg-accent"><Printer className="size-4" />Imprimir agenda</button></DropdownMenuContent></DropdownMenu>
       </div>
       <div className={cn("grid min-h-0 flex-1 grid-cols-1 overflow-hidden", sidebarOpen && "lg:grid-cols-[270px_minmax(0,1fr)]")}>
         <aside className={cn("min-h-0", sidebarOpen ? "hidden lg:block" : "hidden")}>{sidebar}</aside>

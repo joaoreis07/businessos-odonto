@@ -1,556 +1,382 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { ChevronRight } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
+import { FileText, Pencil, Plus, User } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/shared/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/shared/components/ui/dialog";
+import { Label } from "@/shared/components/ui/label";
+import { Textarea } from "@/shared/components/ui/textarea";
+import { EmptyState } from "@/ui";
 import { listBudgetsAction } from "@/modules/budgets/actions/budget.actions";
 import type { BudgetDTO } from "@/modules/budgets/dto/budget.dto";
-import { getFinanceDashboardAction } from "@/modules/finance/actions/finance.actions";
-import { listPatientAttachmentsAction } from "@/modules/clinical-records/actions/clinical-record.actions";
-import type { ClinicalAttachmentDTO } from "@/modules/clinical-records/dto/clinical-record.dto";
-import { listTreatmentPlansAction } from "@/modules/treatment-plans/actions/treatment-plan.actions";
-import type { TreatmentPlanDTO } from "@/modules/treatment-plans/dto/treatment-plan.dto";
-import { getPatientTimelineAction } from "../../actions/patient.actions";
+import { getClinicalRecordAction } from "@/modules/clinical-records/actions/clinical-record.actions";
+import { isAnamnesisFilled } from "@/modules/clinical-records/utils/anamnesis-workflow";
+import {
+  createPatientNoteAction,
+  listPatientNotesAction,
+} from "../../actions/patient-note.actions";
+import type { PatientNoteDTO } from "../../services/patient-note.service";
 import type {
   PatientAppointmentHistoryDTO,
   PatientClientDTO,
-  PatientTimelineEntryDTO,
 } from "../../dto/patient.dto";
-import { MARITAL_LABELS, formatCep, formatCpf, formatPhone } from "../../utils/patient.utils";
-import { PatientOdontogramPreview } from "./odontogram-preview";
+import {
+  MARITAL_LABELS,
+  formatCpf,
+  formatPhone,
+} from "../../utils/patient.utils";
+import { chartPhoneLabel } from "../../utils/patient-chart";
+import { PatientInfoDialog } from "../patient-info-dialog";
+import {
+  PatientChartCard,
+  PatientInfoRow,
+  PatientSegmented,
+  PatientSummaryPanel,
+} from "../patient-chart-ui";
 
-const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const OPEN_BUDGET_STATUSES = new Set(["DRAFT", "SENT", "PARTIALLY_APPROVED"]);
 
-const APPOINTMENT_STATUS: Record<PatientAppointmentHistoryDTO["status"], { label: string; tone: string }> = {
-  SCHEDULED: { label: "Agendada", tone: "status-info" },
-  CONFIRMED: { label: "Confirmada", tone: "status-success" },
-  WAITING: { label: "Aguardando", tone: "status-warning" },
-  IN_PROGRESS: { label: "Em atendimento", tone: "status-info" },
-  COMPLETED: { label: "Concluída", tone: "status-success" },
-  CANCELED: { label: "Cancelada", tone: "status-danger" },
-  NO_SHOW: { label: "Não compareceu", tone: "status-neutral" },
-};
-
-const BUDGET_STATUS: Record<string, { label: string; tone: string }> = {
-  DRAFT: { label: "Rascunho", tone: "status-neutral" },
-  SENT: { label: "Pendente", tone: "status-warning" },
-  APPROVED: { label: "Aprovado", tone: "status-success" },
-  PARTIALLY_APPROVED: { label: "Parcial", tone: "status-warning" },
-  REJECTED: { label: "Recusado", tone: "status-danger" },
-  CANCELED: { label: "Cancelado", tone: "status-danger" },
-  COMPLETED: { label: "Concluído", tone: "status-success" },
-};
-
-function formatDay(iso: string) {
-  return new Intl.DateTimeFormat("pt-BR", { day: "2-digit" }).format(new Date(iso));
+function formatBirth(iso: string | null) {
+  if (!iso) return "—";
+  return new Intl.DateTimeFormat("pt-BR").format(new Date(iso));
 }
 
-function formatMonth(iso: string) {
-  return new Intl.DateTimeFormat("pt-BR", { month: "short" }).format(new Date(iso)).replace(".", "").toUpperCase();
+function formatCreated(iso: string) {
+  return new Intl.DateTimeFormat("pt-BR").format(new Date(iso));
 }
 
-function formatTime(iso: string) {
-  return new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+function formatWhen(iso: string) {
+  return new Intl.DateTimeFormat("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(iso));
 }
+
+type InfoSection = "cadastro" | "contato" | "complemento";
 
 export function PatientOverviewTab({
   patient,
   appointments = [],
-  canViewFinance = false,
-  canViewDocuments = false,
+  canManage = false,
+  onPatientUpdated,
 }: {
   patient: PatientClientDTO;
   appointments?: PatientAppointmentHistoryDTO[];
   canViewFinance?: boolean;
   canViewDocuments?: boolean;
+  canManage?: boolean;
+  onPatientUpdated?: (patient: PatientClientDTO) => void;
 }) {
-  const [plans, setPlans] = useState<TreatmentPlanDTO[]>([]);
+  const router = useRouter();
+  const [infoSection, setInfoSection] = useState<InfoSection>("cadastro");
+  const [editOpen, setEditOpen] = useState(false);
   const [budgets, setBudgets] = useState<BudgetDTO[]>([]);
-  const [openBalance, setOpenBalance] = useState<string | null>(null);
-  const [received, setReceived] = useState<string | null>(null);
-  const [overdue, setOverdue] = useState<string | null>(null);
-  const [contracted, setContracted] = useState<string | null>(null);
-  const [openCount, setOpenCount] = useState(0);
-  const [nextDue, setNextDue] = useState<string | null>(null);
-  const [documents, setDocuments] = useState<ClinicalAttachmentDTO[]>([]);
-  const [timeline, setTimeline] = useState<PatientTimelineEntryDTO[]>([]);
+  const [hasAnamnesis, setHasAnamnesis] = useState<boolean | null>(null);
+  const [notes, setNotes] = useState<PatientNoteDTO[]>([]);
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [noteBody, setNoteBody] = useState("");
+  const [notePending, startNote] = useTransition();
+
+  const loadNotes = useCallback(async () => {
+    const result = await listPatientNotesAction({ patientId: patient.id, includeArchived: false });
+    if (result.success) setNotes(result.data.filter((n) => !n.archivedAt));
+  }, [patient.id]);
 
   useEffect(() => {
-    void listTreatmentPlansAction({ patientId: patient.id }).then((result) => {
-      if (result.success) setPlans(result.data);
-    });
     void listBudgetsAction({ patientId: patient.id }).then((result) => {
       if (result.success) setBudgets(result.data);
     });
-    void getPatientTimelineAction(patient.id).then((result) => {
-      if (result.success) setTimeline(result.data.slice(0, 8));
+    void getClinicalRecordAction({ patientId: patient.id }).then((result) => {
+      if (result.success) setHasAnamnesis(isAnamnesisFilled(result.data.anamnesis));
+      else setHasAnamnesis(false);
     });
-    if (canViewFinance) {
-      void getFinanceDashboardAction({ patientId: patient.id }).then((result) => {
-        if (!result.success) return;
-        setOpenBalance(result.data.summary.balance);
-        setReceived(result.data.summary.received);
-        setOverdue(result.data.summary.overdue);
-        setContracted(result.data.summary.total);
-        const open = result.data.receivables.flatMap((row) =>
-          row.installments.filter((item) => item.balance !== "0.00" && item.status !== "CANCELLED"),
-        );
-        setOpenCount(open.length);
-        setNextDue(result.data.summary.nextDue?.dueDate ?? null);
-      });
+    void loadNotes();
+  }, [loadNotes, patient.id]);
+
+  const nextAppointment = useMemo(() => {
+    return appointments
+      .filter((item) => new Date(item.startsAt).getTime() >= Date.now() && item.status !== "CANCELED")
+      .sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0];
+  }, [appointments]);
+
+  const openBudgets = useMemo(
+    () => budgets.filter((b) => OPEN_BUDGET_STATUSES.has(b.status)),
+    [budgets],
+  );
+
+  function goTab(tab: string) {
+    router.push(`/app/patients/${patient.id}?tab=${tab}`);
+  }
+
+  function saveNote() {
+    const body = noteBody.trim();
+    if (!body) {
+      toast.error("Digite o texto da nota.");
+      return;
     }
-    if (canViewDocuments) {
-      void listPatientAttachmentsAction({ patientId: patient.id }).then((result) => {
-        if (result.success) setDocuments(result.data.slice(0, 4));
+    startNote(async () => {
+      const result = await createPatientNoteAction({
+        patientId: patient.id,
+        body,
+        type: "CLINICAL",
       });
-    }
-  }, [canViewDocuments, canViewFinance, patient.id]);
+      if (!result.success) {
+        toast.error(result.error);
+        return;
+      }
+      toast.success(result.message ?? "Nota adicionada");
+      setNoteOpen(false);
+      setNoteBody("");
+      await loadNotes();
+    });
+  }
 
-  const upcoming = useMemo(
-    () =>
-      appointments
-        .filter((item) => new Date(item.startsAt).getTime() >= Date.now() && item.status !== "CANCELED")
-        .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
-        .slice(0, 3),
-    [appointments],
-  );
-
-  const recent = useMemo(
-    () =>
-      appointments
-        .filter((item) => item.status === "COMPLETED")
-        .sort((a, b) => b.startsAt.localeCompare(a.startsAt))
-        .slice(0, 4),
-    [appointments],
-  );
-
-  const ongoing = useMemo(
-    () => plans.filter((plan) => plan.status === "ACTIVE" || plan.status === "COMPLETED").slice(0, 4),
-    [plans],
-  );
-
-  const address = [
-    [patient.address, patient.number].filter(Boolean).join(", "),
-    patient.district,
-    [patient.city, patient.state].filter(Boolean).join("-"),
-    formatCep(patient.zipCode),
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const phoneDisplay = chartPhoneLabel(patient.whatsapp ?? patient.phone);
 
   return (
-    <div className="grid min-w-0 gap-3 xl:grid-cols-[minmax(240px,0.9fr)_minmax(0,1.2fr)]">
-      <aside className="space-y-3">
-        <Panel title="Dados do paciente">
+    <div className="mx-auto min-w-0 max-w-[1600px] space-y-4">
+      <div className="grid min-w-0 gap-4 xl:grid-cols-3">
+        <PatientChartCard
+          title="Informações do paciente"
+          icon={<User className="size-5" strokeWidth={2.25} />}
+        >
+          <PatientSegmented
+            options={[
+              { value: "cadastro", label: "Cadastro" },
+              { value: "contato", label: "Contato" },
+              { value: "complemento", label: "Complemento" },
+            ]}
+            value={infoSection}
+            onChange={(v) => setInfoSection(v as InfoSection)}
+          />
           <dl>
-            <Field label="CPF" value={formatCpf(patient.cpf)} />
-            <Field
-              label="Estado civil"
-              value={patient.maritalStatus ? MARITAL_LABELS[patient.maritalStatus] : null}
-            />
-            <Field label="Profissão" value={patient.profession} />
-            <Field label="Convênio" value={patient.insurance || "Não possui"} />
-            <Field label="Alergias" value={patient.allergies} />
-            <Field label="Observações" value={patient.observations} />
+            {infoSection === "cadastro" ? (
+              <>
+                <PatientInfoRow
+                  label="Data de Nascimento"
+                  value={formatBirth(patient.birthDate)}
+                  tag={patient.age != null ? `${patient.age} anos` : undefined}
+                />
+                <PatientInfoRow label="CPF" value={patient.cpf ? formatCpf(patient.cpf) : "—"} />
+                <PatientInfoRow label="RG" value={patient.rg || "—"} />
+                <PatientInfoRow label="Email" value={patient.email || "—"} />
+                <PatientInfoRow label="Telefone" value={phoneDisplay} />
+                <PatientInfoRow label="Como conheceu?" value="—" />
+                <PatientInfoRow label="Plano" value={patient.insurance || "—"} />
+                <PatientInfoRow label="Nº Plano" value={patient.insuranceNumber || "—"} />
+                <PatientInfoRow label="Cadastrado em" value={formatCreated(patient.createdAt)} />
+                <PatientInfoRow label="Observações" value={patient.observations || "—"} />
+              </>
+            ) : null}
+            {infoSection === "contato" ? (
+              <>
+                <PatientInfoRow label="Telefone" value={patient.phone ? formatPhone(patient.phone) : "—"} />
+                <PatientInfoRow
+                  label="WhatsApp"
+                  value={patient.whatsapp ? formatPhone(patient.whatsapp) : "—"}
+                />
+                <PatientInfoRow label="E-mail" value={patient.email || "—"} />
+              </>
+            ) : null}
+            {infoSection === "complemento" ? (
+              <>
+                <PatientInfoRow
+                  label="Estado civil"
+                  value={
+                    patient.maritalStatus ? MARITAL_LABELS[patient.maritalStatus] : "—"
+                  }
+                />
+                <PatientInfoRow label="Profissão" value={patient.profession || "—"} />
+                <PatientInfoRow label="Plano" value={patient.insurance || "—"} />
+                <PatientInfoRow label="Nº Plano" value={patient.insuranceNumber || "—"} />
+              </>
+            ) : null}
           </dl>
-        </Panel>
-
-        <Panel title="Contato">
-          <dl>
-            <Field
-              label="Telefone"
-              value={patient.phone ? `${formatPhone(patient.phone)} · Principal` : null}
-            />
-            <Field label="WhatsApp" value={formatPhone(patient.whatsapp)} />
-            <Field label="E-mail" value={patient.email} />
-            <Field label="Endereço" value={address} />
-          </dl>
-        </Panel>
-
-        <Panel title="Responsável financeiro">
-          <Link
-            href={`/app/patients/${patient.id}?tab=financeiro`}
-            className="flex items-center justify-between gap-3 py-1.5 text-sm transition hover:text-primary"
+          <Button
+            type="button"
+            variant="outline"
+            className="mt-4 w-full gap-2 font-bold"
+            onClick={() => setEditOpen(true)}
           >
-            <span>
-              <span className="block font-medium text-foreground">
-                {patient.responsibleName || patient.fullName}
-              </span>
-              <span className="mt-0.5 block text-xs text-muted-foreground">
-                {formatPhone(patient.responsiblePhone || patient.phone) || "—"}
-              </span>
-            </span>
-            <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-          </Link>
-        </Panel>
-      </aside>
+            <Pencil className="size-4" aria-hidden />
+            Editar
+          </Button>
+        </PatientChartCard>
 
-      <div className="space-y-3">
-        <div className="grid min-w-0 gap-3 md:grid-cols-2">
-          <div className="space-y-3">
-            <Panel
-              title="Próximas consultas"
-              action={
-                <Link
-                  href={`/app/patients/${patient.id}?tab=agenda`}
-                  className="text-xs font-medium text-primary hover:underline"
-                >
-                  Ver agenda
-                </Link>
-              }
-            >
-              {upcoming.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Nenhuma consulta futura vinculada.</p>
-              ) : (
-                <ul>
-                  {upcoming.map((item) => (
-                    <li key={item.id} className="flex items-start gap-3 border-b border-border py-2 last:border-0">
-                      <span className="grid size-11 shrink-0 place-items-center rounded-md bg-brand-50 text-center">
-                        <span className="text-base font-semibold leading-none text-primary">
-                          {formatDay(item.startsAt)}
-                        </span>
-                        <span className="mt-0.5 text-[9px] font-semibold uppercase tracking-wide text-primary">
-                          {formatMonth(item.startsAt)}
-                        </span>
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-start justify-between gap-2">
-                          <p className="text-sm font-medium text-foreground">
-                            {item.procedure || item.title || "Consulta odontológica"}
-                          </p>
-                          <span className={`status-pill ${APPOINTMENT_STATUS[item.status].tone}`}>
-                            {APPOINTMENT_STATUS[item.status].label}
-                          </span>
-                        </div>
-                        <p className="mt-0.5 text-xs text-muted-foreground">
-                          {formatTime(item.startsAt)} · {item.professionalName}
-                        </p>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Panel>
-
-            <Panel
-              title="Tratamentos em andamento"
-              action={
-                <Link
-                  href={`/app/patients/${patient.id}?tab=tratamentos`}
-                  className="text-xs font-medium text-primary hover:underline"
-                >
-                  Ver todos
-                </Link>
-              }
-            >
-              {ongoing.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Nenhum tratamento em andamento.</p>
-              ) : (
-                <ul>
-                  {ongoing.map((plan) => (
-                    <li key={plan.id} className="border-b border-border py-2 last:border-0">
-                      <div className="flex items-start justify-between gap-2">
-                        <p className="text-sm font-medium text-foreground">{plan.title}</p>
-                        <span className={`status-pill ${plan.status === "ACTIVE" ? "status-info" : "status-success"}`}>
-                          {plan.status === "ACTIVE" ? "Em andamento" : "Concluído"}
-                        </span>
-                      </div>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        {plan.summary.progressPercent}% ·{" "}
-                        {money.format(
-                          plan.items.reduce(
-                            (sum, item) => sum + Number(item.unitPrice ?? 0) * Number(item.quantity ?? 1),
-                            0,
-                          ),
-                        )}
-                      </p>
-                      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
-                        <div
-                          className="h-full rounded-full bg-primary"
-                          style={{ width: `${plan.summary.progressPercent}%` }}
-                        />
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Panel>
-
-            <Panel
-              title="Últimos atendimentos"
-              action={
-                <Link
-                  href={`/app/patients/${patient.id}?tab=historico`}
-                  className="text-xs font-medium text-primary hover:underline"
-                >
-                  Ver todos
-                </Link>
-              }
-            >
-              {recent.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Nenhum atendimento concluído.</p>
-              ) : (
-                <div className="-mx-1 overflow-x-auto">
-                <table className="w-full min-w-[28rem] text-sm">
-                  <thead>
-                    <tr className="text-left text-[11px] uppercase tracking-[0.06em] text-muted-foreground">
-                      <th className="pb-2 font-medium">Data</th>
-                      <th className="pb-2 font-medium">Procedimento</th>
-                      <th className="pb-2 font-medium">Profissional</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {recent.map((item) => (
-                      <tr key={item.id} className="border-t border-border">
-                        <td className="py-2 text-muted-foreground">
-                          {new Intl.DateTimeFormat("pt-BR").format(new Date(item.startsAt))}
-                        </td>
-                        <td className="py-2 font-medium">
-                          {item.procedure || item.title || "Consulta"}
-                        </td>
-                        <td className="py-2 text-muted-foreground">{item.professionalName}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+        <div className="flex min-w-0 flex-col gap-4">
+          <PatientSummaryPanel
+            illustration="agenda"
+            title="Próximo agendamento"
+            emptyTitle="Sem próximo agendamento"
+            description="Realize o agendamento de uma nova consulta para este paciente."
+            actionLabel="Ver Todos"
+            onAction={() => goTab("agenda")}
+            filled={
+              nextAppointment ? (
+                <div className="space-y-2 text-sm">
+                  <p className="font-bold text-foreground">
+                    {nextAppointment.procedure || nextAppointment.title || "Consulta"}
+                  </p>
+                  <p className="text-muted-foreground">
+                    {formatWhen(nextAppointment.startsAt)} · {nextAppointment.professionalName}
+                  </p>
+                  <button
+                    type="button"
+                    className="font-bold text-primary hover:underline"
+                    onClick={() => goTab("agenda")}
+                  >
+                    Ver Todos
+                  </button>
                 </div>
-              )}
-            </Panel>
-          </div>
+              ) : undefined
+            }
+          />
+          <PatientSummaryPanel
+            illustration="dados"
+            title="Alerta de retorno"
+            emptyTitle="Sem alerta de retorno"
+            description="Defina um alerta de retorno para lembrar o retorno do paciente."
+            actionLabel="Novo alerta"
+            onAction={() => goTab("agenda")}
+            filled={
+              patient.hasReturnAlert ? (
+                <p className="text-sm text-muted-foreground">
+                  Este paciente possui alerta de retorno ativo. Consulte a agenda para detalhes.
+                </p>
+              ) : undefined
+            }
+          />
+        </div>
 
-          <div className="space-y-3">
-            <Panel
-              title="Financeiro em aberto"
-              action={
-                canViewFinance ? (
-                <Link
-                  href={`/app/patients/${patient.id}?tab=financeiro`}
-                  className="text-xs font-medium text-primary hover:underline"
-                >
-                  Ver financeiro completo
-                </Link>
-                ) : undefined
-              }
-            >
-              {canViewFinance ? (
-                <>
-                  <div className="space-y-0 text-sm">
-                    <div className="flex justify-between gap-3 border-b border-border py-1.5">
-                      <span className="text-muted-foreground">Total</span>
-                      <span className="font-medium">
-                        {contracted == null ? "—" : money.format(Number(contracted))}
-                      </span>
-                    </div>
-                    <div className="flex justify-between gap-3 border-b border-border py-1.5">
-                      <span className="text-muted-foreground">Recebido</span>
-                      <span className="font-medium">
-                        {received == null ? "—" : money.format(Number(received))}
-                      </span>
-                    </div>
-                    <div className="flex justify-between gap-3 border-b border-border py-1.5">
-                      <span className="text-muted-foreground">Em aberto</span>
-                      <span className="font-medium">
-                        {openBalance == null ? "—" : money.format(Number(openBalance))}
-                      </span>
-                    </div>
-                    <div className="flex justify-between gap-3 border-b border-border py-1.5">
-                      <span className="text-muted-foreground">Atrasado</span>
-                      <span className="font-medium text-destructive">
-                        {overdue == null ? "—" : money.format(Number(overdue))}
-                      </span>
-                    </div>
-                    <div className="flex justify-between gap-3 border-b border-border py-1.5">
-                      <span className="text-muted-foreground">Parcelas em aberto</span>
-                      <span className="font-medium">{openCount}</span>
-                    </div>
-                    <div className="flex justify-between gap-3 py-1.5">
-                      <span className="text-muted-foreground">Próximo vencimento</span>
-                      <span className="font-medium">
-                        {nextDue ? new Intl.DateTimeFormat("pt-BR").format(new Date(nextDue)) : "—"}
-                      </span>
-                    </div>
-                  </div>
-                  {openBalance != null && Number(openBalance) > 0 ? (
-                    <Link
-                      href={`/app/patients/${patient.id}?tab=financeiro`}
-                      className="mt-2 inline-flex text-xs font-medium text-primary hover:underline"
-                    >
-                      Confirmar pagamento
-                    </Link>
-                  ) : null}
-                </>
-              ) : (
-                <p className="text-sm text-muted-foreground">Sem permissão para visualizar o financeiro.</p>
-              )}
-            </Panel>
-
-            <Panel
-              title="Últimos orçamentos"
-              action={
-                <Link
-                  href={`/app/patients/${patient.id}?tab=orcamentos`}
-                  className="text-xs font-medium text-primary hover:underline"
-                >
-                  Ver orçamentos
-                </Link>
-              }
-            >
-              {budgets.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Nenhum orçamento registrado.</p>
-              ) : (
-                <ul>
-                  {budgets.slice(0, 3).map((budget) => {
-                    const status = BUDGET_STATUS[budget.status] ?? BUDGET_STATUS.DRAFT;
-                    return (
-                      <li
-                        key={budget.id}
-                        className="flex items-start justify-between gap-3 border-b border-border py-2 last:border-0"
-                      >
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-medium">{budget.code}</p>
-                          <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                            {budget.title} · {new Intl.DateTimeFormat("pt-BR").format(new Date(budget.createdAt))}
-                          </p>
-                          <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs">
-                            <Link href={`/app/patients/${patient.id}?tab=orcamentos&budgetId=${budget.id}`} className="font-medium text-primary hover:underline">
-                              Abrir orçamento
-                            </Link>
-                            {budget.treatmentPlan ? (
-                              <Link href={`/app/patients/${patient.id}?tab=tratamentos`} className="font-medium text-primary hover:underline">
-                                Ver tratamento
-                              </Link>
-                            ) : null}
-                            {budget.receivableId ? (
-                              <Link href={`/app/patients/${patient.id}?tab=financeiro`} className="font-medium text-primary hover:underline">
-                                Ver financeiro
-                              </Link>
-                            ) : null}
-                          </p>
-                        </div>
-                        <div className="shrink-0 text-right">
-                          <span className={`status-pill ${status.tone}`}>{status.label}</span>
-                          <p className="mt-1 text-sm font-semibold">{money.format(Number(budget.total))}</p>
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </Panel>
-
-            <Panel
-              title="Documentos"
-              action={
-                <Link
-                  href={`/app/patients/${patient.id}?tab=documentos`}
-                  className="text-xs font-medium text-primary hover:underline"
-                >
-                  Ver documentos
-                </Link>
-              }
-            >
-              {documents.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Nenhum documento enviado ainda.</p>
-              ) : (
-                <ul>
-                  {documents.map((doc) => (
-                    <li
-                      key={doc.id}
-                      className="flex items-center justify-between gap-3 border-b border-border py-2 last:border-0"
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-medium">{doc.title}</p>
-                        <p className="mt-0.5 text-xs text-muted-foreground">
-                          {doc.category} ·{" "}
-                          {new Intl.DateTimeFormat("pt-BR").format(new Date(doc.occurredAt ?? doc.createdAt))}
-                        </p>
-                      </div>
-                      {doc.fileKey ? (
-                        <Link
-                          href={`/api/files/${doc.id}`}
-                          target="_blank"
-                          className="text-xs font-medium text-primary hover:underline"
-                        >
-                          Abrir
-                        </Link>
-                      ) : null}
+        <div className="flex min-w-0 flex-col gap-4">
+          <PatientSummaryPanel
+            illustration="busca"
+            title="Anamnese"
+            emptyTitle="Sem anamnese"
+            description="Preencha a anamnese para iniciar o atendimento do paciente."
+            actionLabel="Preencher anamnese"
+            onAction={() => goTab("anamnese")}
+            filled={
+              hasAnamnesis ? (
+                <p className="text-sm text-muted-foreground">
+                  Anamnese registrada. Abra a aba Anamnese para revisar ou atualizar.
+                </p>
+              ) : hasAnamnesis === null ? (
+                <p className="text-sm text-muted-foreground">Carregando…</p>
+              ) : undefined
+            }
+          />
+          <PatientSummaryPanel
+            illustration="dados"
+            title="Orçamentos em aberto"
+            emptyTitle="Sem orçamentos em aberto"
+            description="Nenhum orçamento em aberto para acompanhar ou converter em proposta."
+            actionLabel="Ver orçamentos"
+            onAction={() => goTab("orcamentos")}
+            filled={
+              openBudgets.length > 0 ? (
+                <ul className="space-y-2 text-sm">
+                  {openBudgets.slice(0, 3).map((b) => (
+                    <li key={b.id} className="flex justify-between gap-2">
+                      <span className="truncate font-medium text-foreground">{b.title}</span>
+                      <span className="shrink-0 text-muted-foreground">{b.status}</span>
                     </li>
                   ))}
+                  <button
+                    type="button"
+                    className="font-bold text-primary hover:underline"
+                    onClick={() => goTab("orcamentos")}
+                  >
+                    Ver orçamentos
+                  </button>
                 </ul>
-              )}
-            </Panel>
+              ) : undefined
+            }
+          />
+        </div>
+      </div>
+
+      <PatientChartCard
+        title="Notas Gerais"
+        icon={<FileText className="size-5" strokeWidth={2.25} />}
+        action={
+          canManage ? (
+            <Button type="button" size="sm" className="gap-1.5 font-bold" onClick={() => setNoteOpen(true)}>
+              <Plus className="size-4" aria-hidden />
+              Adicionar nota
+            </Button>
+          ) : null
+        }
+      >
+        {notes.length === 0 ? (
+          <EmptyState
+            illustration="dados"
+            title="Sem notas gerais"
+            description="Registre aqui observações importantes sobre o paciente para manter todas as informações organizadas em um só lugar."
+            action={
+              canManage ? (
+                <Button type="button" variant="outline" onClick={() => setNoteOpen(true)}>
+                  Adicionar nota
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : (
+          <ul className="divide-y divide-border">
+            {notes.map((note) => (
+              <li key={note.id} className="py-3">
+                <p className="text-xs text-muted-foreground">{formatWhen(note.createdAt)}</p>
+                <p className="mt-1 whitespace-pre-wrap text-sm text-foreground">{note.body}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </PatientChartCard>
+
+      <PatientInfoDialog
+        patient={patient}
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        canManage={canManage}
+        onSaved={(next) => onPatientUpdated?.(next)}
+      />
+
+      <Dialog open={noteOpen} onOpenChange={setNoteOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Adicionar nota</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="overview-note">Observação</Label>
+            <Textarea
+              id="overview-note"
+              value={noteBody}
+              rows={5}
+              onChange={(e) => setNoteBody(e.target.value)}
+              placeholder="Digite a observação…"
+            />
           </div>
-        </div>
-
-        <div className="min-w-0 border-t border-border pt-5">
-          <PatientOdontogramPreview patientId={patient.id} framed={false} variant="composer" />
-        </div>
-
-        <Panel title="Linha do tempo">
-          {timeline.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Ainda não há eventos registrados nesta ficha.</p>
-          ) : (
-            <ol className="space-y-0">
-              {timeline.map((item, index) => (
-                <li key={item.id} className="relative flex gap-3 py-2 pl-1">
-                  {index < timeline.length - 1 ? (
-                    <span className="absolute left-[7px] top-7 bottom-0 w-px bg-border" />
-                  ) : null}
-                  <span className="relative z-10 mt-1.5 size-2 shrink-0 rounded-full bg-primary" />
-                  <div className="min-w-0">
-                    {item.href ? (
-                      <Link href={item.href} className="text-sm font-medium text-foreground hover:text-primary">
-                        {item.title}
-                      </Link>
-                    ) : (
-                      <p className="text-sm font-medium text-foreground">{item.title}</p>
-                    )}
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      {new Intl.DateTimeFormat("pt-BR", {
-                        day: "2-digit",
-                        month: "short",
-                        year: "numeric",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      }).format(new Date(item.at))}
-                      {item.actorName ? ` · ${item.actorName}` : ""}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          )}
-        </Panel>
-      </div>
-    </div>
-  );
-}
-
-function Panel({
-  title,
-  action,
-  children,
-}: {
-  title: string;
-  action?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <section className="surface-card p-3">
-      <div className="mb-2 flex items-center justify-between gap-3">
-        <h3 className="text-[13px] font-semibold tracking-[-0.01em] text-foreground">{title}</h3>
-        {action}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-function Field({ label, value }: { label: string; value?: string | null }) {
-  return (
-    <div className="border-b border-border py-1.5 last:border-0">
-      <dt className="text-[11px] uppercase tracking-[0.08em] text-muted-foreground">{label}</dt>
-      <dd className="mt-0.5 break-words text-sm font-medium text-foreground">{value || "—"}</dd>
+          <DialogFooter className="gap-2">
+            <Button type="button" variant="outline" onClick={() => setNoteOpen(false)}>
+              Cancelar
+            </Button>
+            <Button type="button" disabled={notePending} onClick={saveNote}>
+              Salvar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

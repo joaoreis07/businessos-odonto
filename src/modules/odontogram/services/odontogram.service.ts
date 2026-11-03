@@ -6,6 +6,7 @@ import { assertTenantId } from "@/shared/lib/tenant";
 import type { OdontogramDTO, OdontogramMutation, ProcedureCatalogItemDTO } from "../dto/odontogram.dto";
 import { type OdontogramWithDetails } from "../repositories/odontogram.repository";
 import { PrismaOdontogramRepository } from "../repositories/prisma-odontogram.repository";
+import { ALL_FDI_TEETH } from "../utils/fdi-notation";
 
 function dto(row: OdontogramWithDetails): OdontogramDTO {
   return {
@@ -130,6 +131,9 @@ export async function getOrCreateOdontogram(input: {
       entityId: chart.id,
       metadata: { patientId: input.patientId, toothCount: 52 },
     });
+  } else if (chart.teeth.length < ALL_FDI_TEETH.length) {
+    await repo.ensureAllTeeth(input.companyId, chart.id);
+    chart = (await repo.findByPatient(input.companyId, input.patientId)) ?? chart;
   }
   return dto(chart);
 }

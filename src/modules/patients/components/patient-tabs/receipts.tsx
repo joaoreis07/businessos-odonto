@@ -101,8 +101,8 @@ export function PatientReceiptsTab({
       {rows.length === 0 ? (
         <EmptyState
           icon={Receipt}
-          title="Nenhum recibo emitido"
-          description="Os recibos aparecem automaticamente após o registro de um pagamento."
+          title="Ainda não existem recibos gerados"
+          description="Os recibos são emitidos a partir dos recebimentos registrados no financeiro deste paciente."
         />
       ) : (
         <div className="surface-card min-w-0 overflow-hidden">

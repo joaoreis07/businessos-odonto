@@ -3,7 +3,13 @@ import { prisma } from "@/shared/lib/prisma";
 import { assertTenantId } from "@/shared/lib/tenant";
 import { getStorage } from "@/shared/lib/storage";
 import type { z } from "zod";
-import type { clinicPreferencesSchema, clinicProfileSchema } from "../schemas/settings.schemas";
+import type {
+  agendaSettingsSchema,
+  clinicPreferencesSchema,
+  clinicProfileSchema,
+  operationalSettingsSchema,
+} from "../schemas/settings.schemas";
+import { formatWorkingDays } from "./agenda-settings.service";
 
 type ClinicProfileInput = z.infer<typeof clinicProfileSchema>;
 type ClinicPreferencesInput = z.infer<typeof clinicPreferencesSchema>;
@@ -128,4 +134,79 @@ export async function getClinicLogo(companyId: string) {
     select: { logo: true },
   });
   return company?.logo ?? null;
+}
+
+type OperationalInput = z.infer<typeof operationalSettingsSchema>;
+type AgendaSettingsInput = z.infer<typeof agendaSettingsSchema>;
+
+export async function updateOperationalSettings(companyId: string, userId: string, input: OperationalInput) {
+  assertTenantId(companyId);
+  await prisma.companySettings.upsert({
+    where: { companyId },
+    update: { patientRecallDays: input.patientRecallDays },
+    create: { companyId, patientRecallDays: input.patientRecallDays },
+  });
+  await prisma.auditLog.create({
+    data: {
+      companyId,
+      userId,
+      module: "settings",
+      action: "update_recall_days",
+      entity: "CompanySettings",
+      entityId: companyId,
+      metadata: { patientRecallDays: input.patientRecallDays },
+    },
+  });
+  revalidatePath("/app/settings");
+  revalidatePath("/app/intelligence");
+}
+
+export async function updateAgendaSettings(companyId: string, userId: string, input: AgendaSettingsInput) {
+  assertTenantId(companyId);
+  if (input.agendaEndHour <= input.agendaStartHour) {
+    throw new Error("Horário de fechamento deve ser após a abertura");
+  }
+  await prisma.companySettings.upsert({
+    where: { companyId },
+    update: {
+      agendaStartHour: input.agendaStartHour,
+      agendaEndHour: input.agendaEndHour,
+      workingDays: formatWorkingDays(input.workingDays),
+    },
+    create: {
+      companyId,
+      agendaStartHour: input.agendaStartHour,
+      agendaEndHour: input.agendaEndHour,
+      workingDays: formatWorkingDays(input.workingDays),
+    },
+  });
+  await prisma.auditLog.create({
+    data: {
+      companyId,
+      userId,
+      module: "settings",
+      action: "update_agenda_settings",
+      entity: "CompanySettings",
+      entityId: companyId,
+    },
+  });
+  revalidatePath("/app/settings");
+  revalidatePath("/app/agenda");
+}
+
+export async function listSettingsAuditLog(companyId: string, limit = 40) {
+  assertTenantId(companyId);
+  return prisma.auditLog.findMany({
+    where: { companyId, module: "settings" },
+    orderBy: { createdAt: "desc" },
+    take: limit,
+    select: {
+      id: true,
+      action: true,
+      entity: true,
+      entityId: true,
+      createdAt: true,
+      user: { select: { name: true, email: true } },
+    },
+  });
 }

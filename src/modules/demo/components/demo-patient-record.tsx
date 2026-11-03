@@ -110,7 +110,7 @@ export function DemoPatientRecord({ id }: { id: string }) {
 
   return (
     <div className="min-h-[calc(100dvh-4rem)] bg-[#F6F6F4]">
-      <div className="bg-white px-5 pt-4 sm:px-8">
+      <div className="bg-white pl-5 pr-5 pt-4 sm:pl-8 sm:pr-[73px]">
         <PatientChartHeader
           name={patient.name}
           phone={patient.phone}

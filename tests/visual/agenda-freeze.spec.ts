@@ -1,17 +1,16 @@
 import { test, expect, type Page } from "@playwright/test";
 
 /**
- * Congelamento visual da Agenda (visual aprovado, ver docs/DESIGN.md).
- * Qualquer alteração de pixel na agenda falha estes testes.
- * Para atualizar as baselines APÓS aprovação explícita do dono:
- *   pnpm test:visual --update-snapshots --grep agenda-freeze
+ * Regressão visual da grade da Agenda (demo). Baselines legadas incluíam cromo navy;
+ * após Nivora Etapa 1.1, diferenças de shell exigem baselines novas com aprovação:
+ *   npm run test:visual -- --update-snapshots --grep agenda-freeze
  */
 
 const SNAPSHOT_OPTIONS = { maxDiffPixelRatio: 0.002, animations: "disabled" as const };
 
 async function openAgenda(page: Page) {
   await page.goto("/demonstracao/agenda", { waitUntil: "networkidle" });
-  await expect(page.getByRole("heading", { level: 1 })).toContainText(/Outubro/);
+  await expect(page.getByRole("heading", { name: /De 4 a 10 de Outubro/i })).toBeVisible();
   // Aguarda a hidratação do React (no `next dev` ela pode chegar bem depois do networkidle):
   // o fiber só é anexado ao nó DOM quando o componente hidrata.
   await page.waitForFunction(() => {
@@ -51,16 +50,16 @@ test.describe("agenda-freeze", () => {
     await expect(viewSelect).toHaveValue("week");
     await viewSelect.selectOption("day");
     await expect(viewSelect).toHaveValue("day");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText(/feira|Sábado|Domingo/i);
+    await expect(page.getByRole("heading", { level: 2 })).toContainText(/feira|Sábado|Domingo/i);
     await expect(page).toHaveScreenshot("agenda-dia.png", SNAPSHOT_OPTIONS);
   });
 
-  test("cromo congelado: header navy e botão Novo azul", async ({ page }) => {
+  test("identidade Nivora: header claro e botão Novo azul", async ({ page }) => {
     await openAgenda(page);
-    const header = page.locator("header.app-header");
-    await expect(header).toHaveCSS("background-color", "rgb(11, 26, 51)");
-    await expect(header).toContainText("BUSINESSOS");
-    const novo = page.getByRole("button", { name: /^Novo/ }).first();
+    const header = page.locator("header").first();
+    await expect(header).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await expect(page.getByText("Nivora", { exact: false }).first()).toBeVisible();
+    const novo = page.getByRole("button", { name: /Novo agendamento|^Novo/i }).first();
     await expect(novo).toHaveCSS("background-color", "rgb(0, 102, 255)");
   });
 });

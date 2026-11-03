@@ -10,14 +10,15 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
-import { ReferenceAccountButton, ReferenceAppHeader } from "@/shared/components/reference-app-header";
 import { logoutAction } from "@/modules/auth/actions/auth.actions";
 import type { DashboardAlert } from "@/modules/dashboard/dto/dashboard.dto";
 import { ROLE_LABELS } from "../labels";
+import type { AppNavItem } from "../nav";
 import { MobileNav } from "./app-sidebar";
 import { CommandPalette } from "./command-palette";
+import { NivoraAccountMenuTrigger, NivoraAppHeader } from "./nivora-app-header";
 
-/** Header do produto autenticado (cromo laranja/chumbo da referência). A agenda usa `AgendaAppHeader`. */
+/** Header Nivora (superfície clara) — rotas autenticadas exceto `/app/agenda` (header congelado). */
 export function AppHeader({
   role,
   flags,
@@ -30,6 +31,10 @@ export function AppHeader({
   chart = false,
   userAvatarUrl = null,
   userGender = null,
+  demoMode = false,
+  onProfileClick,
+  navItemsOverride,
+  companySubtitle,
 }: {
   role: Role;
   flags: Record<FeatureKey, boolean>;
@@ -42,8 +47,15 @@ export function AppHeader({
   chart?: boolean;
   userAvatarUrl?: string | null;
   userGender?: PatientGender | null;
+  demoMode?: boolean;
+  onProfileClick?: () => void;
+  navItemsOverride?: AppNavItem[];
+  companySubtitle?: string;
 }) {
   const displayName = userName ?? "Usuário";
+
+  void plan;
+  void isPlatformAdmin;
 
   function openSearch() {
     window.dispatchEvent(new Event("businessos:open-command-palette"));
@@ -52,7 +64,13 @@ export function AppHeader({
   const accountMenu = (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <ReferenceAccountButton userName={displayName} userRole={ROLE_LABELS[role]} userInitials={userInitials} userImageSrc={userAvatarUrl ?? undefined} userGender={userGender} />
+        <NivoraAccountMenuTrigger
+          userName={displayName}
+          userRole={ROLE_LABELS[role]}
+          userInitials={userInitials}
+          userAvatarUrl={userAvatarUrl}
+          userGender={userGender}
+        />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-[min(13rem,calc(100vw-1.5rem))]">
         <DropdownMenuLabel className="font-normal">
@@ -61,24 +79,36 @@ export function AppHeader({
           <p className="mt-1 truncate text-xs text-muted-foreground md:hidden">{companyName}</p>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem asChild className="min-h-10">
-          <Link href="/app/profile">Perfil</Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          className="min-h-10"
-          onSelect={() => {
-            void logoutAction();
-          }}
-        >
-          Sair
-        </DropdownMenuItem>
+        {demoMode && onProfileClick ? (
+          <DropdownMenuItem className="min-h-10" onSelect={onProfileClick}>
+            Perfil
+          </DropdownMenuItem>
+        ) : (
+          <DropdownMenuItem asChild className="min-h-10">
+            <Link href="/app/profile">Perfil</Link>
+          </DropdownMenuItem>
+        )}
+        {demoMode ? (
+          <DropdownMenuItem asChild className="min-h-10">
+            <Link href="/">Sair</Link>
+          </DropdownMenuItem>
+        ) : (
+          <DropdownMenuItem
+            className="min-h-10"
+            onSelect={() => {
+              void logoutAction();
+            }}
+          >
+            Sair
+          </DropdownMenuItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );
 
   return (
     <>
-      <ReferenceAppHeader
+      <NivoraAppHeader
         menuButton={
           <MobileNav
             role={role}
@@ -87,16 +117,18 @@ export function AppHeader({
             userName={userName}
             plan={plan}
             companyName={companyName}
+            companySubtitle={companySubtitle}
             isPlatformAdmin={isPlatformAdmin}
+            mode={demoMode ? "demo" : "app"}
+            onProfileClick={onProfileClick}
+            navItemsOverride={navItemsOverride}
           />
         }
-        backLink={chart ? { href: "/app/agenda", label: "Voltar para Agenda" } : undefined}
-        userName={displayName}
-        userRole={ROLE_LABELS[role]}
-        userInitials={userInitials}
+        backLink={chart ? { href: "/app/patients", label: "Voltar para Pacientes" } : undefined}
+        companyName={companyName}
         onSearchClick={openSearch}
         alertCount={alerts.length}
-        alertItems={
+        alertMenu={
           <>
             <DropdownMenuLabel>Alertas</DropdownMenuLabel>
             <DropdownMenuSeparator />
@@ -116,7 +148,7 @@ export function AppHeader({
         }
         accountMenu={accountMenu}
       />
-      <CommandPalette role={role} flags={flags} />
+      {demoMode ? null : <CommandPalette role={role} flags={flags} />}
     </>
   );
 }

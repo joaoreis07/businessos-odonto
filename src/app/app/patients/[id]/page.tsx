@@ -22,7 +22,9 @@ export default async function PatientRecordPage({
         patientId={id}
         canManage={hasPermission(user.role, "patients:manage")}
         canDelete={hasPermission(user.role, "patients:delete")}
+        canViewClinical={hasPermission(user.role, "clinical_records:view")}
         canManageClinical={hasPermission(user.role, "clinical_records:manage")}
+        canViewTreatmentPlans={hasPermission(user.role, "treatment_plans:view")}
         canManageOdontogram={hasPermission(user.role, "odontogram:manage")}
         canApprove={hasPermission(user.role, "budgets:approve")}
         canManageFinance={hasPermission(user.role, "finance:manage")}

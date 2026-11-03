@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { Cake, UserMinus, UserPlus, Users } from "lucide-react";
+import { AlertCircle, UserCheck, UserPlus, Users } from "lucide-react";
+import { NivoraMainContent } from "@/modules/app-shell/components/nivora-main-content";
 import { PageSkeleton } from "@/shared/components/page-skeleton";
 import { StatCard } from "@/shared/components/stat-card";
 import {
@@ -13,10 +14,12 @@ import {
   SheetTitle,
 } from "@/shared/components/ui/sheet";
 import {
+  getPatientAction,
   getPatientListKpisAction,
   getPatientQuotaAction,
   listPatientsAction,
 } from "../actions/patient.actions";
+import { PatientListDetailPanel } from "./patient-list-detail-panel";
 import type { PatientListKpisDTO, PatientQuotaDTO } from "../services/patient.service";
 import { PatientLimitDialog } from "./patient-limit-dialog";
 import type {
@@ -70,6 +73,10 @@ export function PatientsView({
   });
   const [quota, setQuota] = useState<PatientQuotaDTO | null>(null);
   const [isDesktop, setIsDesktop] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedPatient, setSelectedPatient] = useState<PatientClientDTO | null>(null);
+  const [panelLoading, setPanelLoading] = useState(false);
+  const [panelOpenMobile, setPanelOpenMobile] = useState(false);
   const [, startTransition] = useTransition();
 
   const extraFilterCount = [
@@ -134,11 +141,30 @@ export function PatientsView({
   }, [load]);
 
   useEffect(() => {
-    const media = window.matchMedia("(min-width: 1024px)");
+    const media = window.matchMedia("(min-width: 1280px)");
     const sync = () => setIsDesktop(media.matches);
     sync();
     media.addEventListener("change", sync);
     return () => media.removeEventListener("change", sync);
+  }, []);
+
+  const selectPatient = useCallback((patient: PatientClientDTO) => {
+    setSelectedId(patient.id);
+    setSelectedPatient(patient);
+    if (!window.matchMedia("(min-width: 1280px)").matches) {
+      setPanelOpenMobile(true);
+    }
+    setPanelLoading(true);
+    void getPatientAction(patient.id).then((result) => {
+      setPanelLoading(false);
+      if (result.success) setSelectedPatient(result.data);
+    });
+  }, []);
+
+  const closePanel = useCallback(() => {
+    setSelectedId(null);
+    setSelectedPatient(null);
+    setPanelOpenMobile(false);
   }, []);
 
   useEffect(() => {
@@ -229,7 +255,7 @@ export function PatientsView({
   if (loading) return <PageSkeleton />;
 
   return (
-    <div className="space-y-4">
+    <NivoraMainContent className="min-w-0 space-y-4">
       <PatientToolbar
         search={search}
         onSearchChange={(value) => {
@@ -287,30 +313,8 @@ export function PatientsView({
           size="compact"
         />
         <StatCard
-          label="Aniversariantes do mês"
-          value={String(kpis.birthdaysThisMonth)}
-          hint={
-            <button
-              type="button"
-              className="text-primary hover:underline"
-              onClick={() => {
-                setFiltersOpen(true);
-                setStatus("ALL");
-                setCreatedThisMonth(false);
-                setBirthdayThisMonth(true);
-                setPage(1);
-              }}
-            >
-              Ver aniversariantes →
-            </button>
-          }
-          icon={Cake}
-          tone="warning"
-          size="compact"
-        />
-        <StatCard
-          label="Inativos"
-          value={String(kpis.inactive)}
+          label="Pacientes ativos"
+          value={String(kpis.active)}
           hint={
             <button
               type="button"
@@ -319,15 +323,38 @@ export function PatientsView({
                 setFiltersOpen(true);
                 setBirthdayThisMonth(false);
                 setCreatedThisMonth(false);
-                setStatus("INACTIVE");
+                setStatus("ACTIVE");
                 setPage(1);
               }}
             >
-              Ver pacientes inativos →
+              Ver ativos →
             </button>
           }
-          icon={UserMinus}
-          tone="neutral"
+          icon={UserCheck}
+          tone="info"
+          size="compact"
+        />
+        <StatCard
+          label="Alerta de retorno"
+          value={String(kpis.returnAlert)}
+          hint={
+            <button
+              type="button"
+              className="text-primary hover:underline"
+              onClick={() => {
+                setFiltersOpen(true);
+                setBirthdayThisMonth(false);
+                setCreatedThisMonth(false);
+                setMissingReturn(true);
+                setStatus("ALL");
+                setPage(1);
+              }}
+            >
+              Sem retorno agendado →
+            </button>
+          }
+          icon={AlertCircle}
+          tone="warning"
           size="compact"
         />
       </section>
@@ -358,32 +385,79 @@ export function PatientsView({
         </p>
       ) : null}
 
-      <PatientTable
-        items={items}
-        canManage={canManage}
-        isFiltered={Boolean(search.trim()) || extraFilterCount > 0}
-        page={page}
-        total={total}
-        totalPages={totalPages}
-        onPageChange={setPage}
-        onCreate={() => {
-          if (quota?.reached) {
-            setLimitOpen(true);
-            return;
-          }
-          setEditing(null);
-          setFormOpen(true);
-        }}
-        onOpen={(patient) => router.push(`/app/patients/${patient.id}`)}
-        onEdit={
-          canManage
-            ? (patient) => {
-                setEditing(patient);
-                setFormOpen(true);
+      <div className="flex min-w-0 flex-col gap-4 xl:flex-row xl:items-start">
+        <div className="min-w-0 flex-1">
+          <PatientTable
+            items={items}
+            selectedId={selectedId}
+            canManage={canManage}
+            isFiltered={Boolean(search.trim()) || extraFilterCount > 0}
+            page={page}
+            total={total}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            onCreate={() => {
+              if (quota?.reached) {
+                setLimitOpen(true);
+                return;
               }
-            : undefined
-        }
-      />
+              setEditing(null);
+              setFormOpen(true);
+            }}
+            onSelect={selectPatient}
+            onOpenChart={(patient) => router.push(`/app/patients/${patient.id}`)}
+            onEdit={
+              canManage
+                ? (patient) => {
+                    setEditing(patient);
+                    setFormOpen(true);
+                  }
+                : undefined
+            }
+          />
+        </div>
+        {isDesktop && selectedId ? (
+          <PatientListDetailPanel
+            patient={selectedPatient}
+            loading={panelLoading}
+            canManage={canManage}
+            onClose={closePanel}
+            onEdit={
+              canManage
+                ? (patient) => {
+                    setEditing(patient);
+                    setFormOpen(true);
+                  }
+                : undefined
+            }
+          />
+        ) : null}
+      </div>
+
+      <Sheet open={panelOpenMobile && !isDesktop} onOpenChange={setPanelOpenMobile}>
+        <SheetContent
+          side="right"
+          className="w-[min(22rem,calc(100vw-1.5rem))] gap-0 overflow-hidden p-0 sm:max-w-md"
+        >
+          <SheetTitle className="sr-only">Detalhes do paciente</SheetTitle>
+          <SheetDescription className="sr-only">Resumo cadastral e acesso ao prontuário.</SheetDescription>
+          <PatientListDetailPanel
+            patient={selectedPatient}
+            loading={panelLoading}
+            canManage={canManage}
+            className="h-full border-0 shadow-none"
+            onClose={closePanel}
+            onEdit={
+              canManage
+                ? (patient) => {
+                    setEditing(patient);
+                    setFormOpen(true);
+                  }
+                : undefined
+            }
+          />
+        </SheetContent>
+      </Sheet>
 
       <PatientFormDialog
         open={formOpen}
@@ -396,6 +470,7 @@ export function PatientsView({
             if (exists) return prev.map((item) => (item.id === patient.id ? patient : item));
             return [patient, ...prev];
           });
+          if (selectedId === patient.id) setSelectedPatient(patient);
           setTotal((prev) => (editing ? prev : prev + 1));
           void load();
           void getPatientListKpisAction().then((result) => {
@@ -404,6 +479,6 @@ export function PatientsView({
         }}
       />
       <PatientLimitDialog open={limitOpen} onOpenChange={setLimitOpen} />
-    </div>
+    </NivoraMainContent>
   );
 }

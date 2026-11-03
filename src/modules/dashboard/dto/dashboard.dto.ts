@@ -1,21 +1,7 @@
-export type DashboardAppointmentItem = {
-  id: string;
-  patientId: string;
-  patientName: string;
-  startsAt: string;
-  procedure: string | null;
-  professionalName: string;
-  status: string;
-};
+import type { AppointmentStatus, IntelligenceCategory } from "@prisma/client";
+import type { IntelligenceOpportunityDTO } from "@/modules/intelligence/dto/intelligence.dto";
 
-export type DashboardRecentPatient = {
-  id: string;
-  name: string;
-  preferredName: string | null;
-  photoUrl: string | null;
-  updatedAt: string;
-};
-
+/** Alertas compactos exibidos no header do App Shell. */
 export type DashboardAlert = {
   id: string;
   title: string;
@@ -23,48 +9,85 @@ export type DashboardAlert = {
   href: string;
 };
 
-export type DashboardMonthPoint = {
-  month: string;
-  received: number;
+export type DashboardAccess = {
+  agenda: boolean;
+  patients: boolean;
+  finance: boolean;
+  treatments: boolean;
+  intelligence: boolean;
+  canManageAgenda: boolean;
+  canManagePatients: boolean;
+  canManageFinance: boolean;
 };
 
-export type DashboardTopProcedure = {
-  name: string;
+export type DashboardQuickActionId =
+  | "new_appointment"
+  | "new_patient"
+  | "open_agenda"
+  | "open_finance"
+  | "open_intelligence";
+
+export type DashboardQuickAction = {
+  id: DashboardQuickActionId;
+  label: string;
+  href: string;
+};
+
+export type DashboardUpcomingAppointment = {
+  id: string;
+  startsAt: string;
+  endsAt: string;
+  patientId: string;
+  patientName: string;
+  professionalName: string;
+  status: AppointmentStatus;
+  statusLabel: string;
+};
+
+export type DashboardActivitySeries = {
+  date: string;
   count: number;
 };
 
-export type DashboardPendingBudget = {
-  id: string;
-  patientId: string;
-  patientName: string;
-  total: string;
-  updatedAt: string;
-  status: string;
-};
-
-export type DashboardFinanceSummary = {
-  received: string;
-  toReceive: string;
-  overdue: string;
-  total: string;
-};
-
-export type DashboardOverviewDTO = {
-  companyName: string;
-  kpis: {
-    patients: number | null;
-    patientsThisMonth: number | null;
-    appointmentsToday: number | null;
-    openBudgets: number | null;
-    openBudgetsTotal: string | null;
-    monthlyReceived: string | null;
-  };
-  todayAppointments: DashboardAppointmentItem[];
-  weekAppointments: DashboardAppointmentItem[];
-  recentPatients: DashboardRecentPatient[];
-  pendingBudgets: DashboardPendingBudget[];
-  financeSummary: DashboardFinanceSummary | null;
-  alerts: DashboardAlert[];
-  monthlySeries: DashboardMonthPoint[];
-  topProcedures: DashboardTopProcedure[];
+export type OperationalDashboardDTO = {
+  generatedAt: string;
+  dateLabelSp: string;
+  greeting: string;
+  clinicName: string;
+  userDisplayName: string;
+  daySummary: string | null;
+  agendaToday: {
+    kpis: {
+      total: number;
+      confirmed: number;
+      completed: number;
+      noShow: number;
+      canceled: number;
+    };
+    upcoming: DashboardUpcomingAppointment[];
+  } | null;
+  finance: {
+    receivedToday: string;
+    receivedMonth: string;
+    toReceive: string;
+  } | null;
+  patients: {
+    totalRegistered: number;
+    newInMonth: number;
+  } | null;
+  treatments: {
+    activePlans: number;
+    pendingContinuity: number;
+  } | null;
+  intelligence: {
+    totalOpen: number;
+    highlights: IntelligenceOpportunityDTO[];
+    countsByCategory: Record<IntelligenceCategory, number>;
+  } | null;
+  activity: {
+    appointmentsLast7Days: DashboardActivitySeries[];
+    newPatientsLast7Days: DashboardActivitySeries[];
+    completedToday: number;
+  } | null;
+  quickActions: DashboardQuickAction[];
 };

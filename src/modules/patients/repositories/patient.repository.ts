@@ -52,7 +52,8 @@ export type PatientCreateData = PatientWriteData & {
 export type PatientListRow = Patient & {
   _count: { appointments: number };
   returnAlerts: { id: string }[];
-  appointments: { startsAt: Date }[];
+  appointments: { startsAt: Date; procedure: string | null; title: string | null; status: string }[];
+  treatmentPlans: { id: string }[];
 };
 
 export type PatientAppointmentHistoryRow = Appointment & {
@@ -72,7 +73,7 @@ export interface IPatientRepository {
   findById(companyId: string, id: string): Promise<PatientListRow | null>;
   create(companyId: string, data: PatientCreateData): Promise<PatientListRow>;
   update(companyId: string, id: string, data: PatientWriteData): Promise<PatientListRow>;
-  softDelete(companyId: string, id: string, userId: string): Promise<void>;
+  softDelete(companyId: string, id: string, userId: string): Promise<Patient>;
   findByCpf(companyId: string, cpf: string, excludeId?: string): Promise<Patient | null>;
   listAppointmentHistory(
     companyId: string,

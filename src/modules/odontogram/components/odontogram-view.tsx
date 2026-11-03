@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
-import { AlertTriangle, RotateCcw, Save, Undo2 } from "lucide-react";
+import { AlertTriangle, Maximize2, RotateCcw, Save, Smile, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import type { ToothSurface } from "@prisma/client";
 import {
@@ -17,17 +17,33 @@ import {
   AlertDialogTrigger,
 } from "@/shared/components/ui/alert-dialog";
 import { Button } from "@/shared/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/shared/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/components/ui/select";
 import { PageSkeleton } from "@/shared/components/page-skeleton";
 import { applyOdontogramChangesAction, getOdontogramAction, listProcedureCatalogAction } from "../actions/odontogram.actions";
 import type { OdontogramDTO, OdontogramMutation, ProcedureCatalogItemDTO } from "../dto/odontogram.dto";
 import type { DentitionFilter } from "../utils/fdi-notation";
+import { mergeOdontogramTeethForDisplay } from "../utils/odontogram-chart-display";
 import {
   buildDisplayTeeth,
   selectedToothNumbers,
   type ToothSelection,
 } from "../utils/tooth-surfaces";
 import { OdontogramCanvas } from "./odontogram-canvas";
+import styles from "./odontogram-chart-tab.module.css";
 import { OdontogramPatientPicker } from "./odontogram-patient-picker";
+import { OdontogramProceduresPanel } from "./odontogram-procedures-panel";
 import { ToothPanel } from "./tooth-panel";
 
 export function OdontogramView({
@@ -44,9 +60,14 @@ export function OdontogramView({
   const [loading, setLoading] = useState(Boolean(patientId));
   const [error, setError] = useState<string | null>(null);
   const [dentition, setDentition] = useState<DentitionFilter>("PERMANENT");
+  const [chartBaseDentition, setChartBaseDentition] = useState<"PERMANENT" | "DECIDUOUS">("PERMANENT");
+  const [mixedDentition, setMixedDentition] = useState(false);
+  const [procedureEditorOpen, setProcedureEditorOpen] = useState(false);
   const [selected, setSelected] = useState<ToothSelection[]>([]);
   const [draft, setDraft] = useState<OdontogramMutation[]>([]);
   const [saving, startSaving] = useTransition();
+
+  const chartDentition: DentitionFilter = mixedDentition ? "BOTH" : chartBaseDentition;
 
   useEffect(() => {
     if (!patientId) return;
@@ -74,10 +95,13 @@ export function OdontogramView({
     };
   }, [patientId]);
 
-  const displayTeeth = useMemo(
-    () => (odontogram ? buildDisplayTeeth(odontogram.teeth, draft) : []),
-    [odontogram, draft],
-  );
+  const canvasDentition = embedded ? chartDentition : dentition;
+
+  const displayTeeth = useMemo(() => {
+    if (!odontogram) return [];
+    const merged = mergeOdontogramTeethForDisplay(odontogram.teeth, canvasDentition);
+    return buildDisplayTeeth(merged, draft);
+  }, [odontogram, draft, canvasDentition]);
 
   const selectedNumbers = useMemo(() => selectedToothNumbers(selected), [selected]);
 
@@ -232,6 +256,140 @@ export function OdontogramView({
         <Button type="button" variant="outline" className="mt-4" onClick={() => window.location.reload()}>
           Tentar novamente
         </Button>
+      </div>
+    );
+  }
+
+  function printChart() {
+    window.print();
+  }
+
+  function openProcedureEditor() {
+    if (!canManage) return;
+    if (selected.length === 0) {
+      toast.message("Selecione um dente no odontograma antes de adicionar um procedimento.");
+      return;
+    }
+    setProcedureEditorOpen(true);
+  }
+
+  function focusTooth(toothNumber: number) {
+    setSelected([{ toothNumber, surfaces: ["WHOLE"] }]);
+  }
+
+  if (embedded) {
+    return (
+      <div className={styles.chartTab}>
+        <div className={styles.mainGrid}>
+          <section id="bos-odontogram-print" className={styles.chartCard}>
+            <div className={`${styles.chartToolbar} print:hidden`}>
+              <h2 className={styles.chartTitle}>Odontograma</h2>
+              <div className={styles.chartToolbarActions}>
+                <Select
+                  value={chartBaseDentition}
+                  onValueChange={(value) => setChartBaseDentition(value as "PERMANENT" | "DECIDUOUS")}
+                >
+                  <SelectTrigger className={styles.dentitionSelect} aria-label="Dentição">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="PERMANENT">Permanente</SelectItem>
+                    <SelectItem value="DECIDUOUS">Decídua</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className={`h-9 gap-1.5 font-semibold ${styles.mixedToggle}`}
+                  data-active={mixedDentition ? "true" : "false"}
+                  onClick={() => setMixedDentition((current) => !current)}
+                >
+                  <Smile className="size-4 shrink-0" aria-hidden />
+                  Dentição mista
+                </Button>
+                <Button type="button" variant="ghost" size="icon" className="size-9 shrink-0" asChild>
+                  <Link
+                    href={`/app/odontogram?patientId=${odontogram.patient.id}`}
+                    aria-label="Abrir odontograma ampliado"
+                  >
+                    <Maximize2 className="size-4" />
+                  </Link>
+                </Button>
+              </div>
+            </div>
+
+            {canManage ? (
+              <div className={`${styles.managerBar} print:hidden`}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={draft.length === 0}
+                  onClick={() => setDraft((current) => current.slice(0, -1))}
+                >
+                  <Undo2 className="size-3.5" />
+                  Desfazer
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={draft.length === 0 || saving}
+                  onClick={save}
+                >
+                  <Save className="size-3.5" />
+                  {saving ? "Salvando..." : `Salvar${draft.length ? ` (${draft.length})` : ""}`}
+                </Button>
+                {draft.length > 0 ? (
+                  <span className="self-center text-xs text-[var(--warning-foreground)]">
+                    {draft.length} alteração(ões) pendente(s)
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
+
+            <div className={styles.chartBody}>
+              <OdontogramCanvas
+                teeth={displayTeeth}
+                dentition={chartDentition}
+                selected={selected}
+                variant="chart"
+                onSelectFace={selectFace}
+                onSelectWhole={selectWhole}
+              />
+            </div>
+          </section>
+
+          <OdontogramProceduresPanel
+            odontogram={odontogram}
+            canManage={canManage}
+            onPrint={printChart}
+            onAddProcedure={openProcedureEditor}
+            onFocusTooth={focusTooth}
+          />
+        </div>
+
+        <Dialog open={procedureEditorOpen} onOpenChange={setProcedureEditorOpen}>
+          <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl print:hidden">
+            <DialogHeader>
+              <DialogTitle>Adicionar procedimento</DialogTitle>
+            </DialogHeader>
+            {selected.length > 0 ? (
+              <ToothPanel
+                odontogram={odontogram}
+                displayTeeth={displayTeeth}
+                selected={selected}
+                catalog={catalog}
+                canManage={canManage}
+                onDraft={(change) => {
+                  setDraft((current) => [...current, change]);
+                  setProcedureEditorOpen(false);
+                }}
+                onPrimarySurfacesChange={updatePrimarySurfaces}
+              />
+            ) : null}
+          </DialogContent>
+        </Dialog>
       </div>
     );
   }

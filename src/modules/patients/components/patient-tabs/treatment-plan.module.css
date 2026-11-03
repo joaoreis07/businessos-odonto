@@ -1,0 +1,65 @@
+/* Escopo da aba Plano e Ficha Clínica (tela 18) — impressão da ficha */
+@media print {
+  .root :global(.print\\:hidden) {
+    display: none !important;
+  }
+}
+
+/* Corpo da Ficha Clínica — espaçamento alinhado à referência (S15 / tela_18) */
+.chartBody {
+  padding: 14px 18px 16px;
+}
+
+.chartToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 8px;
+}
+
+.chartFilterTrigger {
+  width: min(100%, 272px);
+  min-width: 200px;
+  height: 36px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.chartActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px 4px;
+  margin-left: auto;
+}
+
+.chartTableWrap {
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  margin-top: 2px;
+}
+
+.chartTable thead tr {
+  border-bottom: 2px solid color-mix(in srgb, var(--foreground) 82%, transparent);
+}
+
+.chartTable th,
+.chartTable td {
+  vertical-align: middle;
+}
+
+.chartTable thead th {
+  padding: 6px 8px 9px;
+  font-size: 13px;
+  line-height: 1.25;
+}
+
+.chartTable tbody tr.chartEmptyRow td {
+  height: 36px;
+  padding: 0 8px;
+}

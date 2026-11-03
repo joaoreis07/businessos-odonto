@@ -49,7 +49,7 @@ export function PatientToolbar({
           <Input
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Buscar por nome, CPF ou telefone"
+            placeholder="Buscar por nome, CPF, telefone ou e-mail"
             className="h-10 pl-9 md:h-8"
           />
         </div>

@@ -22,6 +22,21 @@ export class PrismaOdontogramRepository {
     });
   }
 
+  /** Odontogramas antigos podem ter sido criados sem o lote completo de FDI. */
+  async ensureAllTeeth(companyId: string, odontogramId: string): Promise<void> {
+    const existing = await this.db.odontogramTooth.findMany({
+      where: { companyId, odontogramId },
+      select: { toothNumber: true },
+    });
+    const present = new Set(existing.map((row) => row.toothNumber));
+    const missing = ALL_FDI_TEETH.filter((toothNumber) => !present.has(toothNumber));
+    if (missing.length === 0) return;
+    await this.db.odontogramTooth.createMany({
+      data: missing.map((toothNumber) => ({ companyId, odontogramId, toothNumber })),
+      skipDuplicates: true,
+    });
+  }
+
   async create(companyId: string, patientId: string, userId: string): Promise<OdontogramWithDetails> {
     return this.db.odontogram.create({
       data: {

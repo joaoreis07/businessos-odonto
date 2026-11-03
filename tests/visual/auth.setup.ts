@@ -22,11 +22,9 @@ setup("login de teste (usuário seed)", async ({ page, baseURL }) => {
   const password = process.env.E2E_USER_PASSWORD ?? "Demo@123456";
 
   await page.goto("/login", { waitUntil: "networkidle" });
-  await page.waitForFunction(() => {
-    const el = document.querySelector("#email");
-    return Boolean(el && Object.keys(el).some((key) => key.startsWith("__reactFiber")));
-  });
-  await page.locator("#email").fill(email);
+  const emailInput = page.locator("#email");
+  await emailInput.waitFor({ state: "visible", timeout: 60_000 });
+  await emailInput.fill(email);
   await page.locator("#password").fill(password);
   await page.getByRole("button", { name: "Entrar" }).click();
   await page.waitForURL(/\/app/, { timeout: 90_000 });

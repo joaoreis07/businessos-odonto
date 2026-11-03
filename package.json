@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "brand:assets": "node scripts/build-brand-assets.mjs",
     "test": "vitest run",
+    "test:integration": "vitest run tests/integration",
     "test:watch": "vitest",
     "test:visual": "playwright test",
     "test:visual:agenda": "playwright test --grep agenda-freeze",

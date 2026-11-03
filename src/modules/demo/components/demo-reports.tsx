@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { CalendarDays, CircleDollarSign, FileText, Users, Wallet } from "lucide-react";
+import { NivoraMainContent } from "@/modules/app-shell/components/nivora-main-content";
 import { PageHeader } from "@/shared/components/page-header";
 import { SectionCard } from "@/shared/components/section-card";
 import { StatCard } from "@/shared/components/stat-card";
@@ -47,7 +48,7 @@ export function DemoReports() {
   }
 
   return (
-    <div className="min-w-0 space-y-4">
+    <NivoraMainContent className="min-w-0">
       <PageHeader title="Relatórios" description="Acompanhe os principais indicadores da sua clínica." />
 
       <nav className="surface-card min-w-0 p-1.5">
@@ -175,6 +176,6 @@ export function DemoReports() {
           </ul>
         </SectionCard>
       ) : null}
-    </div>
+    </NivoraMainContent>
   );
 }

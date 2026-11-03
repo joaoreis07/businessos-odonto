@@ -1,0 +1,12 @@
+---
+description: Sem classes CSS globais genéricas; estilo por componente
+alwaysApply: true
+---
+
+# Sem classes globais genéricas
+
+- Estilização com Tailwind no componente ou CSS Modules (`*.module.css`). Não crie classes globais genéricas (`.btn`, `.card`, `.header`, `.title`, `.row`...).
+- Classes globais só quando inevitáveis e sempre namespaced `bos-*` (ex.: `.bos-agenda-chrome`, `.bos-fullscreen`), declaradas em `src/styles/theme.css` com comentário explicando o motivo.
+- Tokens de design (`--primary`, `--header`, `--border`...) ficam em `src/styles/theme.css`. Cores soltas em hex só quando a referência exige um valor único daquela tela; prefira o token.
+- Nunca use `!important` para vencer colisão; corrija a especificidade ou o escopo.
+- Antes de alterar um token global, procure quem o consome (`rg "var\(--nome\)"`) e verifique a agenda congelada.

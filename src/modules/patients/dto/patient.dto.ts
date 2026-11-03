@@ -56,7 +56,10 @@ export type PatientClientDTO = {
   updatedAt: string;
   upcomingAppointmentsCount: number;
   lastAppointmentAt: string | null;
+  nextAppointmentAt: string | null;
+  nextAppointmentLabel: string | null;
   hasReturnAlert: boolean;
+  activeTreatmentPlansCount: number;
 };
 
 export type PatientListParams = {

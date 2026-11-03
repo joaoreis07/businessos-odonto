@@ -125,3 +125,7 @@ export const patientListQuerySchema = z.object({
 export const patientIdSchema = z.object({
   id: z.string().min(1),
 });
+
+export const deletePatientSchema = patientIdSchema.extend({
+  confirmName: z.string().trim().min(1, "Digite o nome completo do paciente"),
+});

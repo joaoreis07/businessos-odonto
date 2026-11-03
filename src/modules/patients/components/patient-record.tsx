@@ -31,6 +31,8 @@ import { PatientOdontogramTab } from "./patient-tabs/odontogram-placeholder";
 import { PatientOverviewTab } from "./patient-tabs/overview";
 import { PatientReceiptsTab } from "./patient-tabs/receipts";
 import { PatientTreatmentPlanTab } from "./patient-tabs/treatment-plan";
+import { PatientPhotosTab } from "./patient-tabs/photos";
+import { PatientSpecialtyFormsTab } from "./patient-tabs/specialty-forms";
 
 function ChartSkeleton() {
   return (
@@ -53,6 +55,9 @@ export function PatientRecord({
   canManage,
   canDelete = false,
   canManageOdontogram,
+  canViewClinical = false,
+  canManageClinical = false,
+  canViewTreatmentPlans = false,
   canApprove = false,
   canManageFinance = false,
   canViewFinance = false,
@@ -64,7 +69,9 @@ export function PatientRecord({
   patientId: string;
   canManage: boolean;
   canDelete?: boolean;
-  canManageClinical: boolean;
+  canViewClinical?: boolean;
+  canManageClinical?: boolean;
+  canViewTreatmentPlans?: boolean;
   canManageOdontogram: boolean;
   canApprove?: boolean;
   canManageFinance?: boolean;
@@ -127,8 +134,8 @@ export function PatientRecord({
 
   const chart = patient;
 
-  async function handleDelete() {
-    const result = await deletePatientAction({ id: chart.id });
+  async function handleDelete(confirmName: string) {
+    const result = await deletePatientAction({ id: chart.id, confirmName });
     if (!result.success) {
       toast.error(result.error);
       return false;
@@ -150,7 +157,7 @@ export function PatientRecord({
 
   return (
     <div className="min-h-[calc(100dvh-4rem)] bg-[#F6F6F4]">
-      <div className="bg-white px-5 pt-4 sm:px-8">
+      <div className="bg-white pl-5 pr-5 pt-4 sm:pl-8 sm:pr-[73px]">
         <PatientChartHeader
           name={chart.fullName}
           phone={chart.whatsapp ?? chart.phone}
@@ -175,13 +182,20 @@ export function PatientRecord({
               appointments={appointments}
               canViewFinance={canViewFinance}
               canViewDocuments={canViewDocuments}
+              canManage={canManage}
+              onPatientUpdated={setPatient}
             />
           </TabsContent>
           <TabsContent value="agenda">
             <PatientAppointmentsTab patient={patient} appointments={appointments} canManage={canManage} />
           </TabsContent>
           <TabsContent value="tratamentos">
-            <PatientTreatmentPlanTab patient={patient} canManage={canManage} />
+            <PatientTreatmentPlanTab
+              patient={patient}
+              canViewTreatmentPlans={canViewTreatmentPlans}
+              canViewClinical={canViewClinical}
+              canManageClinical={canManageClinical}
+            />
           </TabsContent>
           <TabsContent value="orcamentos">
             <PatientBudgetsTab
@@ -196,6 +210,7 @@ export function PatientRecord({
               patient={patient}
               canView={canViewFinance}
               canReceive={canReceiveFinance}
+              canManage={canManageFinance}
             />
           </TabsContent>
           <TabsContent value="documentos">
@@ -206,14 +221,14 @@ export function PatientRecord({
             )}
           </TabsContent>
           <TabsContent value="fotos">
-            <EmptyState illustration="dados" title="Nenhuma foto adicionada" />
+            {canViewDocuments ? (
+              <PatientPhotosTab patient={patient} canManage={canManageDocuments} />
+            ) : (
+              <p className="text-sm text-muted-foreground">Sem permissão para fotos.</p>
+            )}
           </TabsContent>
           <TabsContent value="especialidades">
-            <EmptyState
-              illustration="dados"
-              title="Fichas Especialidades"
-              description="Nenhuma ficha cadastrada. Crie uma nova ficha para começar o acompanhamento do paciente."
-            />
+            <PatientSpecialtyFormsTab patient={patient} canManage={canManage} />
           </TabsContent>
           <TabsContent value="odontograma">
             <div className="min-w-0">

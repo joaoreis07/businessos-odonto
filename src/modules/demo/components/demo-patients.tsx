@@ -17,6 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/shared/components/ui/table";
+import { NivoraMainContent } from "@/modules/app-shell/components/nivora-main-content";
 import { PatientFormDialog } from "../dialogs";
 import { useDemoStore } from "../store";
 
@@ -57,13 +58,13 @@ export function DemoPatients() {
   }, [filter, patients, query]);
 
   return (
-    <div className="min-w-0 space-y-4">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+    <NivoraMainContent className="min-w-0">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div className="min-w-0">
-          <h2 className="text-[22px] font-semibold tracking-[-0.035em] text-foreground sm:text-[26px]">
+          <h1 className="text-xl font-bold tracking-[-0.03em] text-foreground sm:text-[1.625rem]">
             Pacientes
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
+          </h1>
+          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
             Gerencie seus pacientes de forma rápida e organizada. Plano Grátis: {patients.length} de
             100 pacientes.
           </p>
@@ -216,6 +217,6 @@ export function DemoPatients() {
         onOpenChange={setFormOpen}
         onCreated={(id) => router.push(`/demonstracao/pacientes/${id}`)}
       />
-    </div>
+    </NivoraMainContent>
   );
 }

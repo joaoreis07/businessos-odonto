@@ -5,6 +5,7 @@ import { requirePermission } from "@/shared/lib/session";
 import type {
   AnamnesisDTO,
   AnamnesisRevisionDTO,
+  CreateAnamnesisResult,
   ClinicalAttachmentDTO,
   ClinicalEvolutionDTO,
   ClinicalRecordDTO,
@@ -12,15 +13,19 @@ import type {
 } from "../dto/clinical-record.dto";
 import {
   attachmentIdSchema,
+  createAnamnesisSchema,
   createAttachmentSchema,
   createEvolutionSchema,
   evolutionIdSchema,
+  createPhotoFolderSchema,
   listAttachmentsSchema,
   patientClinicalRecordSchema,
+  patientPhotoFolderPatientSchema,
   updateEvolutionSchema,
   upsertAnamnesisSchema,
 } from "../schemas/clinical-record.schemas";
 import {
+  createAnamnesis,
   createAttachment,
   createEvolution,
   deleteAttachment,
@@ -34,6 +39,12 @@ import {
   uploadPatientAttachment,
   upsertAnamnesis,
 } from "../services/clinical-record.service";
+import {
+  createPatientPhotoFolder,
+  listPatientPhotoFolders,
+  type PatientPhotoFolderDTO,
+} from "../services/patient-photo-folder.service";
+import { isAllowedPhotoContentType, PHOTO_MAX_BYTES } from "../utils/patient-photo.utils";
 
 export type ClinicalRecordActionResult<T = undefined> =
   | { success: true; data: T; message?: string }
@@ -81,6 +92,19 @@ export async function getClinicalRecordEditorDataAction(
     };
   } catch (error) {
     return { success: false, error: message(error, "Não foi possível carregar dados auxiliares") };
+  }
+}
+
+export async function createAnamnesisAction(
+  input: unknown,
+): Promise<ClinicalRecordActionResult<CreateAnamnesisResult>> {
+  try {
+    const user = await requirePermission("anamnesis:manage");
+    const data = createAnamnesisSchema.parse(input);
+    const result = await createAnamnesis(user.companyId, user.id, data);
+    return { success: true, data: result, message: "Anamnese criada" };
+  } catch (error) {
+    return { success: false, error: message(error, "Não foi possível criar a anamnese") };
   }
 }
 
@@ -161,6 +185,29 @@ export async function createAttachmentAction(
   }
 }
 
+/** Registro textual de documento na aba Documentos (sem arquivo). */
+export async function registerPatientDocumentAction(
+  input: unknown,
+): Promise<ClinicalRecordActionResult<ClinicalAttachmentDTO>> {
+  try {
+    const user = await requirePermission("documents:manage");
+    const data = createAttachmentSchema.parse(input);
+    if (data.type !== "DOCUMENT") {
+      return { success: false, error: "Tipo de anexo inválido para documentos." };
+    }
+    const result = await createAttachment(user.companyId, user.id, {
+      ...data,
+      fileKey: null,
+      fileName: null,
+      contentType: null,
+      fileSize: null,
+    });
+    return { success: true, data: result, message: "Documento registrado" };
+  } catch (error) {
+    return { success: false, error: message(error, "Não foi possível registrar documento") };
+  }
+}
+
 export async function listPatientAttachmentsAction(
   input: unknown,
 ): Promise<ClinicalRecordActionResult<ClinicalAttachmentDTO[]>> {
@@ -199,13 +246,45 @@ export async function uploadPatientAttachmentAction(
       return { success: false, error: "Selecione um arquivo para enviar" };
     }
 
+    const photoFolderRaw = formData.get("photoFolderId");
+    const photoFolderId = photoFolderRaw ? String(photoFolderRaw) : null;
+
+    const categoryRaw = formData.get("category");
+    const category = categoryRaw ? String(categoryRaw) : undefined;
+    const contentType = file.type || "application/octet-stream";
+
+    if (photoFolderId && category !== "photo") {
+      return {
+        success: false,
+        error: "Anexos em pastas de fotos devem ser enviados como foto.",
+      };
+    }
+
+    if (category === "photo" || photoFolderId) {
+      if (file.size > PHOTO_MAX_BYTES) {
+        return { success: false, error: "A imagem deve ter no máximo 10 MB." };
+      }
+      if (!isAllowedPhotoContentType(contentType)) {
+        return { success: false, error: "Envie uma imagem JPEG, PNG ou WebP." };
+      }
+    }
+
+    const typeRaw = formData.get("type");
+    const attachmentType =
+      category === "photo"
+        ? "OTHER"
+        : typeRaw
+          ? String(typeRaw)
+          : "DOCUMENT";
+
     const parsed = createAttachmentSchema.parse({
       patientId: String(formData.get("patientId") ?? ""),
-      type: formData.get("type") || "DOCUMENT",
-      category: formData.get("category") || undefined,
+      type: attachmentType,
+      category,
       title: String(formData.get("title") ?? file.name),
       description: formData.get("description") ? String(formData.get("description")) : null,
       professionalId: formData.get("professionalId") ? String(formData.get("professionalId")) : null,
+      photoFolderId,
       occurredAt: formData.get("occurredAt")
         ? new Date(String(formData.get("occurredAt"))).toISOString()
         : new Date().toISOString(),
@@ -215,11 +294,39 @@ export async function uploadPatientAttachmentAction(
     const result = await uploadPatientAttachment(user.companyId, user.id, {
       ...parsed,
       fileName: file.name,
-      contentType: file.type || "application/octet-stream",
+      contentType,
       data: buffer,
     });
     return { success: true, data: result, message: "Arquivo enviado" };
   } catch (error) {
     return { success: false, error: message(error, "Não foi possível enviar o arquivo") };
+  }
+}
+
+export async function listPatientPhotoFoldersAction(
+  input: unknown,
+): Promise<ClinicalRecordActionResult<PatientPhotoFolderDTO[]>> {
+  try {
+    const user = await requirePermission("documents:view");
+    const data = patientPhotoFolderPatientSchema.parse(input);
+    return {
+      success: true,
+      data: await listPatientPhotoFolders(user.companyId, data.patientId),
+    };
+  } catch (error) {
+    return { success: false, error: message(error, "Não foi possível listar pastas de fotos") };
+  }
+}
+
+export async function createPatientPhotoFolderAction(
+  input: unknown,
+): Promise<ClinicalRecordActionResult<PatientPhotoFolderDTO>> {
+  try {
+    const user = await requirePermission("documents:manage");
+    const data = createPhotoFolderSchema.parse(input);
+    const folder = await createPatientPhotoFolder(user.companyId, user.id, data.patientId, data.name);
+    return { success: true, data: folder, message: "Pasta criada" };
+  } catch (error) {
+    return { success: false, error: message(error, "Não foi possível criar a pasta") };
   }
 }

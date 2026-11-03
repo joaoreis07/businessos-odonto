@@ -119,7 +119,7 @@ export function PatientFilters({
         className={stacked ? "h-10 w-full justify-start" : undefined}
         onClick={() => onMissingReturnChange(!missingReturn)}
       >
-        Sem retorno
+        Alerta de retorno
       </Button>
       <Button
         type="button"

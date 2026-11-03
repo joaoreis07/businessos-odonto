@@ -1,0 +1,13 @@
+---
+description: TypeScript estrito — sem any, ts-ignore, eslint-disable ou try/catch vazio
+alwaysApply: true
+---
+
+# Qualidade de código
+
+- Proibido: `any`, `@ts-ignore`, `@ts-expect-error` sem issue vinculada, `eslint-disable`, `try {} catch {}` vazio, `console.log` em produção.
+- Tipos vindos do Prisma/Zod (`z.infer`), nunca redeclarados à mão.
+- Gate antes de cada commit: `pnpm typecheck && pnpm lint && pnpm test && pnpm build` sem erros nem warnings novos.
+- Um commit por sub-etapa com mensagem convencional em pt-BR: `feat(paciente): aba Orçamentos (S08)`, `fix(agenda): ...`, `docs: ...`, `test: ...`. Branch por etapa (`etapa-1-fundacao`).
+- Tudo que estiver quebrado ou incompleto vai para `docs/BUGS.md` (id, tela, passos, esperado, atual, severidade, status). Honestidade acima de aparência de progresso.
+- Prefira evoluir componentes existentes a reescrever. Não apague código que você não entende sem ler quem o usa.

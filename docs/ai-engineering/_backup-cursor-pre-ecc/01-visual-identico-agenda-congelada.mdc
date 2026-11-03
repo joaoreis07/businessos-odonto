@@ -1,0 +1,13 @@
+---
+description: Visual idêntico às telas de referência; Agenda com visual congelado
+alwaysApply: true
+---
+
+# Visual idêntico + Agenda congelada
+
+- O visual alvo são as 26 imagens em `docs/referencia/telas/` (mapa S## em `docs/referencia/INVENTARIO.md`). Não interprete, não modernize, não "melhore". Onde a imagem e o texto divergem, a imagem vence.
+- Nunca afirme "pronto" ou "idêntico" sem prova: testes passando + screenshot 1917×1030 comparado com a referência.
+- **A Agenda (`/app/agenda`, `/demonstracao/agenda`) tem o VISUAL CONGELADO.** Cromo navy (`#0b1a33`, "BUSINESSOS ODONTO", 54px), botão Novo `#0066ff`, grade conforme `docs/referencia/agenda.html`. Não altere um pixel sem aprovação explícita do dono do produto. Só adicione funcionalidade.
+- Tokens congelados da agenda vivem na classe `.bos-agenda-chrome` em `src/styles/theme.css`. Mudanças globais de token não podem vazar para a agenda — rode `pnpm test:visual` (projeto `agenda-freeze`).
+- Demais telas (Home, Paciente e abas, modais) seguem o cromo laranja/chumbo (`--primary #F26A21`, `--header #1F242C`, Roboto). A coexistência está documentada em `docs/DESIGN.md`; unificar é decisão do dono (Q1 em `docs/DECISOES.md`), nunca sua.
+- Toda tela nova ou alterada atualiza `docs/referencia/STATUS-TELAS.md`.

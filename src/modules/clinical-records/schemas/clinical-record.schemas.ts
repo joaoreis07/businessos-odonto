@@ -40,6 +40,12 @@ export const upsertAnamnesisSchema = anamnesisFieldsSchema.extend({
   expectedUpdatedAt: z.string().datetime().optional(),
 });
 
+export const createAnamnesisSchema = z.object({
+  patientId: z.string().cuid(),
+  source: z.enum(["NEW", "LAST_FILLED"]),
+  responsible: z.enum(["PATIENT", "PROFESSIONAL"]),
+});
+
 export const createEvolutionSchema = z.object({
   patientId: z.string().cuid(),
   professionalId: z.string().cuid().nullable().optional(),
@@ -84,6 +90,7 @@ export const createAttachmentSchema = z.object({
   patientId: z.string().cuid(),
   evolutionId: z.string().cuid().nullable().optional(),
   professionalId: z.string().cuid().nullable().optional(),
+  photoFolderId: z.string().cuid().nullable().optional(),
   type: attachmentTypeSchema.default("DOCUMENT"),
   category: attachmentCategorySchema.optional(),
   title: z.string().min(1).max(200),
@@ -93,6 +100,23 @@ export const createAttachmentSchema = z.object({
   fileName: z.string().max(255).nullable().optional(),
   contentType: z.string().max(120).nullable().optional(),
   fileSize: z.number().int().positive().nullable().optional(),
+}).superRefine((data, ctx) => {
+  if (data.photoFolderId && data.category !== "photo") {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Anexos em pastas de fotos devem ser enviados como foto.",
+      path: ["category"],
+    });
+  }
+});
+
+export const patientPhotoFolderPatientSchema = z.object({
+  patientId: z.string().cuid(),
+});
+
+export const createPhotoFolderSchema = z.object({
+  patientId: z.string().cuid(),
+  name: z.string().min(1, "Informe o nome da pasta.").max(120),
 });
 
 export const listAttachmentsSchema = z.object({

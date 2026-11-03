@@ -26,6 +26,7 @@ type DayColumn = {
   professionalId?: string;
   professionalName?: string;
   professionalColor?: string;
+  professionalSpecialty?: string | null;
   groupKey?: string;
   groupLabel?: string;
 };
@@ -44,6 +45,8 @@ export function TimeGrid({
   focusDate,
   groupByDate = false,
   dense = false,
+  gridStartHour: gridStartHourProp,
+  gridEndHour: gridEndHourProp,
 }: {
   days: DayColumn[];
   appointments: AppointmentClientDTO[];
@@ -58,9 +61,11 @@ export function TimeGrid({
   focusDate?: Date;
   groupByDate?: boolean;
   dense?: boolean;
+  gridStartHour?: number;
+  gridEndHour?: number;
 }) {
-  const gridStartHour = groupByDate ? 8 : CLINIC_START_HOUR;
-  const gridEndHour = groupByDate ? 18 : CLINIC_END_HOUR;
+  const gridStartHour = gridStartHourProp ?? (groupByDate ? 8 : CLINIC_START_HOUR);
+  const gridEndHour = gridEndHourProp ?? (groupByDate ? 18 : CLINIC_END_HOUR);
   const gridPxPerMinute = groupByDate ? 40 / 30 : PX_PER_MINUTE;
   const totalMinutes = (gridEndHour - gridStartHour) * 60;
   const height = totalMinutes * gridPxPerMinute;
@@ -83,7 +88,17 @@ export function TimeGrid({
     return () => window.clearInterval(interval);
   }, []);
   const todayKey = now?.toDateString() ?? null;
-  const dayGroups = groupColumnsByDate(days);
+  const perProfessionalHeaders =
+    !groupByDate && !dense && days.some((day) => day.professionalId);
+  const dayGroups = perProfessionalHeaders
+    ? days.map((day) => ({
+        key: day.key,
+        date: day.date,
+        label: day.groupLabel ?? day.label,
+        count: day.count,
+        columns: [day],
+      }))
+    : groupColumnsByDate(days);
 
   useEffect(() => {
     const root = scrollerRef.current;
@@ -181,14 +196,40 @@ export function TimeGrid({
                   </>
                 ) : (
                   <>
-                    <p className="flex items-center justify-center gap-1 text-[13px] font-semibold leading-4 text-[#1b2536] first-letter:uppercase">
-                      <span className="truncate">{isToday ? group.label.replace(/, \d{2}$/, "") : group.label}</span>
-                      {isToday ? <span className="shrink-0 rounded-[11px] bg-[#0066ff] px-[7px] py-px text-[12px] leading-4 text-white">{String(group.date.getDate()).padStart(2, "0")}</span> : null}
-                    </p>
-                    <p className={cn("max-w-full truncate text-[12px] font-semibold leading-4", isUnstaffed && "text-[#8a95a8]")} style={!isUnstaffed ? { color: professionalPalette(group.columns[0].professionalColor ?? "#64748b").text } : undefined}>
-                      {staffNames.length ? staffNames.join(" · ") : "Sem atendimento"}
-                    </p>
-                    <p className="text-[11.5px] leading-4 text-[#6b778c]">{isUnstaffed ? "—" : `${group.count} pacientes`}</p>
+                    {group.columns[0]?.professionalName ? (
+                      <>
+                        <p
+                          className="max-w-full truncate text-[13px] font-semibold leading-4 text-[#1b2536]"
+                          style={{ color: professionalPalette(group.columns[0].professionalColor ?? "#64748b").text }}
+                        >
+                          {group.columns[0].professionalName}
+                        </p>
+                        <p className="max-w-full truncate text-[11.5px] leading-4 text-[#6b778c]">
+                          {group.columns[0].professionalSpecialty ?? "—"}
+                        </p>
+                        <p className="text-[11px] leading-4 text-[#8a95a8]">
+                          {group.count} {group.count === 1 ? "paciente" : "pacientes"}
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <p className="flex items-center justify-center gap-1 text-[13px] font-semibold leading-4 text-[#1b2536] first-letter:uppercase">
+                          <span className="truncate">{isToday ? group.label.replace(/, \d{2}$/, "") : group.label}</span>
+                          {isToday ? (
+                            <span className="shrink-0 rounded-[11px] bg-[#0066ff] px-[7px] py-px text-[12px] leading-4 text-white">
+                              {String(group.date.getDate()).padStart(2, "0")}
+                            </span>
+                          ) : null}
+                        </p>
+                        <p
+                          className={cn("max-w-full truncate text-[12px] font-semibold leading-4", isUnstaffed && "text-[#8a95a8]")}
+                          style={!isUnstaffed ? { color: professionalPalette(group.columns[0].professionalColor ?? "#64748b").text } : undefined}
+                        >
+                          {staffNames.length ? staffNames.join(" · ") : "Sem atendimento"}
+                        </p>
+                        <p className="text-[11.5px] leading-4 text-[#6b778c]">{isUnstaffed ? "—" : `${group.count} pacientes`}</p>
+                      </>
+                    )}
                   </>
                 )}
               </div>
@@ -421,19 +462,23 @@ export function buildProfessionalDayColumns(date: Date, professionals: { id: str
 
 export function buildProfessionalWeekColumns(
   dates: Date[],
-  professionals: { id: string; name: string; color: string }[],
+  professionals: { id: string; name: string; color: string; specialty?: string | null }[],
   appointments: AppointmentClientDTO[],
 ) {
   return dates.flatMap((date) => {
     const dailyAppointments = appointments.filter((appointment) => new Date(appointment.startsAt).toDateString() === date.toDateString());
-    const attendingIds = new Set(dailyAppointments.map((appointment) => appointment.professionalId));
     const knownProfessionalIds = new Set(professionals.map((professional) => professional.id));
     const lanes = [
-      ...professionals.filter((professional) => attendingIds.has(professional.id)),
+      ...professionals,
       ...dailyAppointments
         .filter((appointment) => !knownProfessionalIds.has(appointment.professionalId))
         .filter((appointment, index, all) => all.findIndex((candidate) => candidate.professionalId === appointment.professionalId) === index)
-        .map((appointment) => ({ id: appointment.professionalId, name: appointment.professionalName, color: appointment.professionalColor })),
+        .map((appointment) => ({
+          id: appointment.professionalId,
+          name: appointment.professionalName,
+          color: appointment.professionalColor,
+          specialty: null as string | null,
+        })),
     ];
     const key = date.toISOString().slice(0, 10);
     const label = `${new Intl.DateTimeFormat("pt-BR", { weekday: "long" }).format(date)}, ${new Intl.DateTimeFormat("pt-BR", { day: "2-digit" }).format(date)}`;
@@ -451,6 +496,7 @@ export function buildProfessionalWeekColumns(
       professionalId: professional.id,
       professionalName: professional.name,
       professionalColor: professional.color,
+      professionalSpecialty: professional.specialty ?? null,
       groupKey: key,
       groupLabel: label,
     }));

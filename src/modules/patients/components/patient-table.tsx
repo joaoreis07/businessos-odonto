@@ -24,7 +24,8 @@ import {
   TableRow,
 } from "@/shared/components/ui/table";
 import type { PatientClientDTO } from "../dto/patient.dto";
-import { ChevronLeft, ChevronRight, Eye, MoreHorizontal, Pencil, Users } from "lucide-react";
+import { ChevronLeft, ChevronRight, Eye, FileText, MoreHorizontal, Pencil, Users } from "lucide-react";
+import { cn } from "@/shared/lib/utils";
 import { formatCpf, formatPhone } from "../utils/patient.utils";
 import { PatientAvatar } from "./patient-avatar";
 import { PatientStatusBadge } from "./patient-status-badge";
@@ -44,9 +45,23 @@ function pageNumbers(page: number, totalPages: number): Array<number | "ellipsis
   return result;
 }
 
+function formatNextAppointment(patient: PatientClientDTO) {
+  if (!patient.nextAppointmentAt) return "—";
+  const date = new Intl.DateTimeFormat("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(patient.nextAppointmentAt));
+  return patient.nextAppointmentLabel ? `${date} · ${patient.nextAppointmentLabel}` : date;
+}
+
 export function PatientTable({
   items,
-  onOpen,
+  selectedId,
+  onSelect,
+  onOpenChart,
   onCreate,
   onEdit,
   canManage,
@@ -57,7 +72,9 @@ export function PatientTable({
   onPageChange,
 }: {
   items: PatientClientDTO[];
-  onOpen: (patient: PatientClientDTO) => void;
+  selectedId?: string | null;
+  onSelect: (patient: PatientClientDTO) => void;
+  onOpenChart: (patient: PatientClientDTO) => void;
   onCreate: () => void;
   onEdit?: (patient: PatientClientDTO) => void;
   canManage: boolean;
@@ -103,13 +120,31 @@ export function PatientTable({
         ),
       },
       {
+        accessorKey: "email",
+        header: "E-mail",
+        cell: ({ row }) => (
+          <span className="max-w-[12rem] truncate text-sm text-muted-foreground">
+            {row.original.email ?? "—"}
+          </span>
+        ),
+      },
+      {
         accessorKey: "lastAppointmentAt",
-        header: "Última consulta",
+        header: "Última visita",
         cell: ({ row }) => (
           <span className="text-sm text-muted-foreground">
             {row.original.lastAppointmentAt
               ? new Intl.DateTimeFormat("pt-BR").format(new Date(row.original.lastAppointmentAt))
               : "—"}
+          </span>
+        ),
+      },
+      {
+        accessorKey: "nextAppointmentAt",
+        header: "Próximo agendamento",
+        cell: ({ row }) => (
+          <span className="max-w-[14rem] truncate text-sm text-muted-foreground">
+            {formatNextAppointment(row.original)}
           </span>
         ),
       },
@@ -137,10 +172,10 @@ export function PatientTable({
               variant="ghost"
               size="icon"
               className="size-8"
-              onClick={() => onOpen(row.original)}
-              aria-label="Abrir paciente"
+              onClick={() => onOpenChart(row.original)}
+              aria-label="Abrir prontuário"
             >
-              <Eye className="size-3.5" />
+              <FileText className="size-3.5" />
             </Button>
             {onEdit ? (
               <Button
@@ -167,9 +202,13 @@ export function PatientTable({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => onOpen(row.original)}>
-                  <Eye className="size-3.5" />
+                <DropdownMenuItem onSelect={() => onOpenChart(row.original)}>
+                  <FileText className="size-3.5" />
                   Abrir ficha
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => onSelect(row.original)}>
+                  <Eye className="size-3.5" />
+                  Ver resumo
                 </DropdownMenuItem>
                 {onEdit ? (
                   <DropdownMenuItem onSelect={() => onEdit(row.original)}>
@@ -183,7 +222,7 @@ export function PatientTable({
         ),
       },
     ],
-    [onEdit, onOpen],
+    [onEdit, onOpenChart, onSelect],
   );
 
   const table = useReactTable({
@@ -219,8 +258,11 @@ export function PatientTable({
           <li key={patient.id} className="flex items-center gap-1 pr-1">
             <button
               type="button"
-              onClick={() => onOpen(patient)}
-              className="flex min-h-16 min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left"
+              onClick={() => onSelect(patient)}
+              className={cn(
+                "flex min-h-16 min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left",
+                selectedId === patient.id ? "bg-primary/5" : "",
+              )}
             >
               <PatientAvatar name={patient.fullName} photoUrl={patient.photoUrl} />
               <span className="min-w-0 flex-1">
@@ -249,9 +291,13 @@ export function PatientTable({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => onOpen(patient)}>
-                  <Eye className="size-3.5" />
+                <DropdownMenuItem onSelect={() => onOpenChart(patient)}>
+                  <FileText className="size-3.5" />
                   Abrir ficha
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => onSelect(patient)}>
+                  <Eye className="size-3.5" />
+                  Ver resumo
                 </DropdownMenuItem>
                 {onEdit ? (
                   <DropdownMenuItem onSelect={() => onEdit(patient)}>
@@ -273,11 +319,12 @@ export function PatientTable({
                 {headerGroup.headers.map((header) => (
                   <TableHead
                     key={header.id}
-                    className={
-                      header.column.id === "birthDate"
-                        ? "hidden h-9 px-4 text-[11px] font-semibold uppercase tracking-[0.06em] lg:table-cell"
-                        : "h-9 px-4 text-[11px] font-semibold uppercase tracking-[0.06em]"
-                    }
+                    className={cn(
+                      "h-9 px-4 text-[11px] font-semibold uppercase tracking-[0.06em]",
+                      header.column.id === "birthDate" && "hidden lg:table-cell",
+                      header.column.id === "email" && "hidden xl:table-cell",
+                      header.column.id === "nextAppointmentAt" && "hidden lg:table-cell",
+                    )}
                   >
                     {header.isPlaceholder
                       ? null
@@ -291,17 +338,22 @@ export function PatientTable({
             {table.getRowModel().rows.map((row) => (
               <TableRow
                 key={row.id}
-                className="cursor-pointer"
-                onClick={() => onOpen(row.original)}
+                className={cn(
+                  "cursor-pointer",
+                  selectedId === row.original.id ? "bg-primary/5 hover:bg-primary/10" : "",
+                )}
+                onClick={() => onSelect(row.original)}
+                aria-selected={selectedId === row.original.id}
               >
                 {row.getVisibleCells().map((cell) => (
                   <TableCell
                     key={cell.id}
-                    className={
-                      cell.column.id === "birthDate"
-                        ? "hidden px-4 py-2.5 lg:table-cell"
-                        : "px-4 py-2.5"
-                    }
+                    className={cn(
+                      "px-4 py-2.5",
+                      cell.column.id === "birthDate" && "hidden lg:table-cell",
+                      cell.column.id === "email" && "hidden xl:table-cell",
+                      cell.column.id === "nextAppointmentAt" && "hidden lg:table-cell",
+                    )}
                   >
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </TableCell>

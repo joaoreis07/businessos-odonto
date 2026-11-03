@@ -35,10 +35,10 @@ export function Brand({ light = false, logoOnly = false, className = "" }: Brand
 
       {!logoOnly && (
         <span className="min-w-0 leading-tight">
-          <span className="block text-[15px] font-semibold tracking-[-0.02em]">BusinessOS</span>
+          <span className="block text-[15px] font-semibold tracking-[-0.02em]">Nivora</span>
           <span
             className={`block text-[10px] font-semibold uppercase tracking-[0.16em] ${
-              light ? "text-brand-500" : "text-primary"
+              light ? "text-[#66a3ff]" : "text-primary"
             }`}
           >
             Odonto

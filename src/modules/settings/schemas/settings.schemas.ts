@@ -24,3 +24,32 @@ export const clinicPreferencesSchema = z.object({
   currency: z.string().min(3).max(8),
   notifications: z.boolean(),
 });
+
+export const operationalSettingsSchema = z.object({
+  patientRecallDays: z
+    .number()
+    .int("Informe um número inteiro")
+    .min(30, "Mínimo de 30 dias")
+    .max(730, "Máximo de 730 dias"),
+});
+
+export const agendaSettingsSchema = z.object({
+  agendaStartHour: z.number().int().min(0).max(23),
+  agendaEndHour: z.number().int().min(1).max(24),
+  workingDays: z.array(z.number().int().min(1).max(7)).min(1, "Selecione ao menos um dia"),
+});
+
+export const memberRoleSchema = z.object({
+  membershipId: z.string().cuid(),
+  role: z.enum(["ADMIN", "MANAGER", "EMPLOYEE"]),
+});
+
+export const memberGrantSchema = z.object({
+  membershipId: z.string().cuid(),
+  canManageAccess: z.boolean(),
+});
+
+export const addMemberSchema = z.object({
+  email: z.string().trim().email("E-mail inválido"),
+  role: z.enum(["ADMIN", "MANAGER", "EMPLOYEE"]),
+});

@@ -10,6 +10,7 @@ import type {
   ClinicalEvolutionDTO,
   ClinicalRecordDTO,
   ClinicalRecordEditorDataDTO,
+  CreateAnamnesisResult,
   TimelineEntryDTO,
 } from "../dto/clinical-record.dto";
 import {
@@ -19,13 +20,24 @@ import {
 } from "../repositories/prisma-clinical-record.repository";
 import type { z } from "zod";
 import type {
+  createAnamnesisSchema,
   createAttachmentSchema,
   createEvolutionSchema,
   updateEvolutionSchema,
   upsertAnamnesisSchema,
 } from "../schemas/clinical-record.schemas";
+import {
+  anamnesisFieldsFromRevisionSnapshot,
+  emptyAnamnesisFieldValues,
+  isAnamnesisFilled,
+} from "../utils/anamnesis-workflow";
+import {
+  isAllowedPhotoContentType,
+  PHOTO_MAX_BYTES,
+} from "../utils/patient-photo.utils";
 
 type UpsertAnamnesisInput = z.infer<typeof upsertAnamnesisSchema>;
+type CreateAnamnesisInput = z.infer<typeof createAnamnesisSchema>;
 type CreateEvolutionInput = z.infer<typeof createEvolutionSchema>;
 type UpdateEvolutionInput = z.infer<typeof updateEvolutionSchema>;
 type CreateAttachmentInput = z.infer<typeof createAttachmentSchema>;
@@ -41,6 +53,7 @@ function attachmentDto(
     category: row.category,
     title: row.title,
     description: row.description,
+    photoFolderId: row.photoFolderId ?? null,
     fileName: row.fileName,
     fileKey: row.fileKey,
     contentType: row.contentType,
@@ -431,6 +444,53 @@ export async function upsertAnamnesis(
   return anamnesisDto(result.row);
 }
 
+export async function createAnamnesis(
+  companyId: string,
+  userId: string,
+  input: CreateAnamnesisInput,
+): Promise<CreateAnamnesisResult> {
+  assertTenantId(companyId);
+  await assertPatient(companyId, input.patientId);
+  const repo = new PrismaClinicalRecordRepository(prisma);
+
+  const existing = await repo.findAnamnesis(companyId, input.patientId);
+  if (existing && isAnamnesisFilled(anamnesisDto(existing))) {
+    throw new Error("Este paciente já possui anamnese preenchida.");
+  }
+
+  let fieldValues = emptyAnamnesisFieldValues();
+
+  if (input.source === "LAST_FILLED") {
+    if (!existing) {
+      throw new Error("Não há anamnese anterior para reutilizar.");
+    }
+    const latest = await repo.findLatestAnamnesisRevision(companyId, existing.id);
+    if (!latest) {
+      throw new Error("Não há anamnese anterior para reutilizar.");
+    }
+    fieldValues = {
+      ...emptyAnamnesisFieldValues(),
+      ...anamnesisFieldsFromRevisionSnapshot(latest.snapshot),
+    };
+  }
+
+  if (input.responsible === "PATIENT") {
+    const anamnesis = await upsertAnamnesis(companyId, userId, {
+      patientId: input.patientId,
+      expectedUpdatedAt: existing?.updatedAt.toISOString(),
+      ...fieldValues,
+    });
+    return { anamnesis, fillMode: "PATIENT_PENDING" };
+  }
+
+  const anamnesis = await upsertAnamnesis(companyId, userId, {
+    patientId: input.patientId,
+    expectedUpdatedAt: existing?.updatedAt.toISOString(),
+    ...fieldValues,
+  });
+  return { anamnesis, fillMode: "PROFESSIONAL" };
+}
+
 export async function createEvolution(
   companyId: string,
   userId: string,
@@ -566,12 +626,22 @@ export async function createAttachment(
   assertTenantId(companyId);
   await assertPatient(companyId, input.patientId);
 
+  let photoFolderId: string | null = null;
+  if (input.photoFolderId) {
+    if (input.category !== "photo") {
+      throw new Error("Anexos em pastas de fotos devem ser enviados como foto.");
+    }
+    const { assertPhotoFolderForPatient } = await import("./patient-photo-folder.service");
+    photoFolderId = await assertPhotoFolderForPatient(companyId, input.patientId, input.photoFolderId);
+  }
+
   const row = await prisma.clinicalAttachment.create({
     data: {
       companyId,
       patientId: input.patientId,
       evolutionId: input.evolutionId ?? null,
       professionalId: input.professionalId ?? null,
+      photoFolderId,
       type: input.type,
       category: input.category ?? (input.type === "EXAM" ? "exam" : "document"),
       title: input.title,
@@ -643,11 +713,22 @@ export async function uploadPatientAttachment(
   userId: string,
   input: CreateAttachmentInput & { fileName: string; contentType: string; data: Buffer },
 ): Promise<ClinicalAttachmentDTO> {
-  if (input.data.byteLength > MAX_FILE_BYTES) {
-    throw new Error("Arquivo excede o limite de 15 MB");
-  }
   const contentType = input.contentType || "application/octet-stream";
-  if (!ALLOWED_CONTENT_TYPES.has(contentType) && !contentType.startsWith("image/")) {
+  const isPhotoUpload = input.category === "photo" || Boolean(input.photoFolderId);
+
+  if (isPhotoUpload) {
+    if (input.category !== "photo") {
+      throw new Error("Anexos em pastas de fotos devem ser enviados como foto.");
+    }
+    if (input.data.byteLength > PHOTO_MAX_BYTES) {
+      throw new Error("A imagem deve ter no máximo 10 MB.");
+    }
+    if (!isAllowedPhotoContentType(contentType)) {
+      throw new Error("Envie uma imagem JPEG, PNG ou WebP.");
+    }
+  } else if (input.data.byteLength > MAX_FILE_BYTES) {
+    throw new Error("Arquivo excede o limite de 15 MB");
+  } else if (!ALLOWED_CONTENT_TYPES.has(contentType) && !contentType.startsWith("image/")) {
     throw new Error("Tipo de arquivo não permitido. Envie PDF, imagem ou documento Word.");
   }
 

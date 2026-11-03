@@ -2,6 +2,7 @@ import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/shared/lib/prisma";
 import { assertTenantId } from "@/shared/lib/tenant";
+import { nextReceivableCode } from "./finance-serial.service";
 import type { z } from "zod";
 import type { generateFromBudgetSchema, registerPaymentSchema } from "../schemas/finance.schemas";
 
@@ -32,7 +33,7 @@ export async function generateFromBudget(companyId: string, userId: string, inpu
     if (entry.gt(subtotal)) throw new Error("A entrada não pode exceder o valor financeiro");
     const portions = entry.gt(0) ? [entry, ...split(subtotal.minus(entry), input.installmentCount - 1)] : split(subtotal, input.installmentCount);
     if (portions.some((value) => value.lte(0))) throw new Error("A entrada exige pelo menos duas parcelas");
-    const code = `REC-${new Date().getFullYear()}-${String((await tx.receivable.count({ where: { companyId } })) + 1).padStart(4, "0")}`;
+    const code = await nextReceivableCode(tx, companyId);
     const receivable = await tx.receivable.create({ data: { companyId, patientId: budget.patientId, budgetId: budget.id, code, title: budget.title, notes: input.notes ?? budget.notes, subtotal, discount: 0, total: subtotal, receivedAmount: 0, balance: subtotal, createdById: userId, updatedById: userId, items: { create: budget.items.map((item) => ({ companyId, budgetItemId: item.id, description: item.description, code: item.code, professionalId: item.professionalId, quantity: item.quantity, unitPrice: item.unitPrice, discount: item.discount, total: item.total, teeth: { create: item.teeth.map((tooth) => ({ toothNumber: tooth.toothNumber, surfaces: tooth.surfaces })) } })) }, installments: { create: portions.map((amount, index) => { const dueDate = new Date(input.firstDueDate); dueDate.setMonth(dueDate.getMonth() + index); return { companyId, patientId: budget.patientId, sequence: index + 1, dueDate, amount, balance: amount }; }) } } });
     await tx.financeEvent.createMany({ data: [{ companyId, receivableId: receivable.id, actorId: userId, type: "RECEIVABLE_CREATED", after: { budgetId: budget.id, total: subtotal.toFixed(2) } }, { companyId, receivableId: receivable.id, actorId: userId, type: "INSTALLMENTS_CREATED", after: { count: portions.length, method: input.paymentMethod } }] });
     return receivable;
@@ -40,6 +41,38 @@ export async function generateFromBudget(companyId: string, userId: string, inpu
   await audit(companyId, userId, "generated_from_budget", "Receivable", result.id, { budgetId: input.budgetId });
   revalidatePath("/app/finance"); revalidatePath("/app/budgets"); revalidatePath("/app/patients");
   return result;
+}
+
+export async function updateInstallmentDueDate(
+  companyId: string,
+  userId: string,
+  input: { installmentId: string; dueDate: string },
+) {
+  assertTenantId(companyId);
+  const dueDate = new Date(input.dueDate);
+  if (Number.isNaN(dueDate.getTime())) throw new Error("Data de vencimento inválida");
+
+  const updated = await prisma.$transaction(async (tx) => {
+    const installment = await tx.installment.findFirst({
+      where: { id: input.installmentId, companyId, deletedAt: null, receivable: { deletedAt: null } },
+    });
+    if (!installment) throw new Error("Parcela não encontrada");
+    if (installment.status === "CANCELLED") throw new Error("Parcela cancelada");
+    if (installment.receivedAmount.gt(0)) {
+      throw new Error("Não é possível alterar o vencimento de parcela com pagamento registrado.");
+    }
+    return tx.installment.update({
+      where: { id: installment.id },
+      data: { dueDate },
+    });
+  });
+
+  await audit(companyId, userId, "installment_due_date_updated", "Installment", updated.id, {
+    dueDate: dueDate.toISOString(),
+  });
+  revalidatePath("/app/patients");
+  revalidatePath("/app/finance");
+  return updated;
 }
 
 export async function registerPayment(companyId: string, userId: string, input: PaymentInput) {

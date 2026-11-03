@@ -27,11 +27,16 @@ export function PageHeader({
             {eyebrow}
           </p>
         ) : null}
-        <h1 className={cn("scroll-mt-[calc(var(--app-header-height)+0.75rem)] text-lg font-semibold tracking-[-0.03em] text-foreground sm:text-xl", eyebrow && "mt-1")}>
+        <h1
+          className={cn(
+            "scroll-mt-[calc(var(--nivora-header-height)+0.75rem)] text-xl font-bold tracking-[-0.03em] text-foreground sm:text-[1.625rem]",
+            eyebrow && "mt-1",
+          )}
+        >
           {title}
         </h1>
         {description ? (
-          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{description}</p>
+          <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">{description}</p>
         ) : null}
       </div>
       {actions ? (

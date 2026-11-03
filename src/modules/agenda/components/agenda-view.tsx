@@ -34,6 +34,7 @@ import {
   startOfWeek,
 } from "../utils/agenda.utils";
 import { AgendaSidebar } from "./agenda-sidebar";
+import { AgendaPageHeader } from "./agenda-page-header";
 import { AgendaToolbar } from "./agenda-toolbar";
 import { AgendaFrame } from "./agenda-frame";
 import { AppointmentFormDialog } from "./appointment-form-dialog";
@@ -53,7 +54,7 @@ export function AgendaView({
   const [bootstrap, setBootstrap] = useState<AgendaBootstrapDTO | null>(null);
   const [appointments, setAppointments] = useState<AppointmentClientDTO[]>([]);
   const [blocks, setBlocks] = useState<ScheduleBlockClientDTO[]>([]);
-  const [view, setView] = useState<AgendaViewMode>("week");
+  const [view, setView] = useState<AgendaViewMode>("day");
   const [anchor, setAnchor] = useState(() => new Date());
   const [search, setSearch] = useState("");
   const [includeCanceled, setIncludeCanceled] = useState(false);
@@ -73,6 +74,10 @@ export function AgendaView({
   const [draftStart, setDraftStart] = useState(() => new Date());
   const [draftEnd, setDraftEnd] = useState(() => new Date(Date.now() + 30 * 60_000));
   const [draftProfessionalId, setDraftProfessionalId] = useState<string | undefined>();
+  const [draftDefaultPatient, setDraftDefaultPatient] = useState<
+    { id: string; name: string; phone?: string | null } | undefined
+  >();
+  const [draftWaitingListEntryId, setDraftWaitingListEntryId] = useState<string | undefined>();
   const [, startTransition] = useTransition();
 
   const loadRange = useCallback(async () => {
@@ -175,6 +180,29 @@ export function AgendaView({
     setDraftStart(startsAt);
     setDraftEnd(endsAt);
     setDraftProfessionalId(professionalId);
+    setDraftDefaultPatient(undefined);
+    setDraftWaitingListEntryId(undefined);
+    setFormOpen(true);
+  }
+
+  function scheduleFromWaiting(item: {
+    id: string;
+    patientId: string;
+    patientName: string;
+    professionalId: string | null;
+    preferredDate: string | null;
+  }) {
+    if (!canManage) return;
+    const start = item.preferredDate
+      ? floorPreferredStart(new Date(item.preferredDate))
+      : floorPreferredStart(anchor);
+    const end = new Date(start.getTime() + 30 * 60_000);
+    setAnchor(start);
+    setDraftStart(start);
+    setDraftEnd(end);
+    setDraftProfessionalId(item.professionalId ?? undefined);
+    setDraftDefaultPatient({ id: item.patientId, name: item.patientName });
+    setDraftWaitingListEntryId(item.id);
     setFormOpen(true);
   }
 
@@ -223,12 +251,21 @@ export function AgendaView({
             }
           : prev,
       ),
+    onScheduleFromWaiting: scheduleFromWaiting,
+    canManage,
   };
+
+  const legendAppointments = appointments.filter(
+    (appt) => new Date(appt.startsAt).toDateString() === anchor.toDateString(),
+  );
 
   return (
     <AgendaFrame variant="app">
+      <AgendaPageHeader
+        canCreate={canManage}
+        onCreate={() => openCreate(new Date(), new Date(Date.now() + 30 * 60_000))}
+      />
       <header className="shrink-0">
-        <h1 className="sr-only">Agenda</h1>
         <AgendaToolbar
           view={view}
           onViewChange={setView}
@@ -255,16 +292,12 @@ export function AgendaView({
         />
       </header>
 
-      <div className={cn("grid min-h-0 min-w-0 flex-1 grid-cols-1 overflow-hidden", sidebarVisible ? "lg:grid-cols-[270px_minmax(0,1fr)]" : "lg:grid-cols-1")}>
-        {sidebarVisible ? <aside className="hidden min-h-0 flex-col border-r border-[#e3e8f0] bg-[#fbfcfe] lg:flex">
-          <AgendaSidebar
-            {...sidebarShared}
-            touch
-            showWaitingList={showWaitingList}
-            className="min-h-0 flex-1 overflow-y-auto px-3"
-          />
-        </aside> : null}
-
+      <div
+        className={cn(
+          "grid min-h-0 min-w-0 flex-1 grid-cols-1 overflow-hidden",
+          sidebarVisible ? "lg:grid-cols-[minmax(0,1fr)_280px]" : "lg:grid-cols-1",
+        )}
+      >
         <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
           {bootstrap.professionals.length === 0 ? (
             <div className="rounded-lg border border-dashed border-border bg-card px-4 py-3 text-sm text-muted-foreground">
@@ -285,6 +318,8 @@ export function AgendaView({
               }
               dense={view === "week"}
               groupByDate={view === "week"}
+              gridStartHour={view === "day" ? 8 : undefined}
+              gridEndHour={view === "day" ? 18 : undefined}
               appointments={appointments}
               blocks={blocks}
               dimPast={dimPastAppointments}
@@ -326,6 +361,20 @@ export function AgendaView({
             />
           )}
         </div>
+
+        {sidebarVisible ? (
+          <aside className="hidden min-h-0 flex-col border-l border-[#e3e8f0] bg-[#fbfcfe] lg:flex">
+            <AgendaSidebar
+              {...sidebarShared}
+              touch
+              showWaitingList={showWaitingList}
+              includeCanceled={includeCanceled}
+              onIncludeCanceledChange={setIncludeCanceled}
+              appointmentsForLegend={legendAppointments}
+              className="min-h-0 flex-1 overflow-y-auto px-3"
+            />
+          </aside>
+        ) : null}
       </div>
 
       <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
@@ -345,6 +394,7 @@ export function AgendaView({
             showWaitingList={showWaitingList}
             includeCanceled={includeCanceled}
             onIncludeCanceledChange={setIncludeCanceled}
+            appointmentsForLegend={legendAppointments}
           />
         </SheetContent>
       </Sheet>
@@ -376,13 +426,31 @@ export function AgendaView({
         initialProfessionalId={draftProfessionalId}
         appointments={appointments}
         blocks={blocks}
+        defaultPatient={draftDefaultPatient}
+        waitingListEntryId={draftWaitingListEntryId}
         onCreated={(created) => {
           setAppointments((prev) => [...prev, ...created]);
+          setDraftDefaultPatient(undefined);
+          setDraftWaitingListEntryId(undefined);
+          setBootstrap((prev) =>
+            prev && draftWaitingListEntryId
+              ? {
+                  ...prev,
+                  waitingList: prev.waitingList.filter((w) => w.id !== draftWaitingListEntryId),
+                }
+              : prev,
+          );
           void loadRange();
         }}
       />
     </AgendaFrame>
   );
+}
+
+function floorPreferredStart(date: Date) {
+  const next = new Date(date);
+  next.setHours(9, 0, 0, 0);
+  return next;
 }
 
 function MonthView({

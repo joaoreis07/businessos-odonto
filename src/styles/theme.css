@@ -1,10 +1,23 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  /* Referência visual oficial — laranja primário + header cinza-chumbo */
-  --primary: #f26a21;
-  --primary-hover: #e05a12;
-  --primary-tint: #fde9dd;
+  /* Nivora Odonto — shell claro (Grupo 1). */
+  --nivora-marine: #0d1b2a;
+  --nivora-primary: #0066ff;
+  --nivora-surface: #ffffff;
+  --nivora-border: #e5eaf0;
+  --nivora-page: #f5f7fa;
+  --nivora-sidebar-width: 15rem;
+  --nivora-sidebar-width-collapsed: 4rem;
+  --nivora-sidebar-current: var(--nivora-sidebar-width);
+  --nivora-header-height: calc(3.5rem + env(safe-area-inset-top, 0px));
+  --nivora-radius-card: 0.75rem;
+  --nivora-radius-pill: 624.9375rem;
+  --nivora-shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+
+  --primary: #0066ff;
+  --primary-hover: #0052cc;
+  --primary-tint: #e6f0ff;
   --primary-foreground: #ffffff;
 
   /* Medidos em docs/referencia/telas/tela_1.png (a imagem vence o texto da especificação). */
@@ -26,13 +39,13 @@
   /* Brand aliases (compatibilidade com classes existentes) */
   --brand: var(--primary);
   --brand-foreground: #ffffff;
-  --brand-50: #fff4ed;
+  --brand-50: #eef4ff;
   --brand-100: var(--primary-tint);
-  --brand-200: #fcd9c4;
-  --brand-500: #f4843f;
+  --brand-200: #cce0ff;
+  --brand-500: #3385ff;
   --brand-600: var(--primary);
   --brand-700: var(--primary-hover);
-  --brand-800: #c44a0f;
+  --brand-800: #004099;
 
   --navy: var(--header);
   --navy-600: #181c22;
@@ -40,9 +53,9 @@
 
   --font-size: 16px;
   --app-header-height: calc(64px + env(safe-area-inset-top, 0px));
-  --background: #f5f5f4;
-  --foreground: #111111;
-  --card: #ffffff;
+  --background: var(--nivora-page);
+  --foreground: #111827;
+  --card: var(--nivora-surface);
   --card-foreground: #111111;
   --popover: #ffffff;
   --popover-foreground: #111111;
@@ -51,11 +64,11 @@
   --muted: #ececea;
   --muted-foreground: #6b6b6b;
   --accent: var(--primary-tint);
-  --accent-foreground: #7a3410;
+  --accent-foreground: #003d99;
   --destructive: #d32f2f;
   --destructive-foreground: #ffffff;
-  --border: #eceae6;
-  --border-strong: #d8d6d2;
+  --border: var(--nivora-border);
+  --border-strong: #d1d9e6;
   --input: #cbd5e1;
   --input-background: #ffffff;
   --switch-background: #cbd5e1;
@@ -69,14 +82,14 @@
   --chart-5: #38bdf8;
   --radius: 0.5rem;
 
-  --sidebar: #142338;
-  --sidebar-foreground: #c4cedb;
+  --sidebar: var(--nivora-marine);
+  --sidebar-foreground: #e2e8f0;
   --sidebar-primary: #0066ff;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #0756c9;
+  --sidebar-accent: rgba(255, 255, 255, 0.08);
   --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: rgba(148, 163, 184, 0.18);
-  --sidebar-ring: #3b82f6;
+  --sidebar-border: rgba(255, 255, 255, 0.08);
+  --sidebar-ring: #0066ff;
 
   --success: #1fa24a;
   --success-dark: #137a3a;
@@ -90,8 +103,8 @@
   --info-surface: #dbeafe;
   --info-foreground: #1d4ed8;
 
-  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-raised: 0 8px 24px rgba(15, 23, 42, 0.12);
+  --shadow-card: var(--nivora-shadow-card);
+  --shadow-raised: 0 8px 24px rgba(15, 23, 42, 0.1);
 }
 
 @theme inline {
@@ -172,7 +185,7 @@
   .surface-card {
     background: var(--card);
     border: 1px solid var(--border);
-    border-radius: var(--radius);
+    border-radius: var(--nivora-radius-card);
     box-shadow: var(--shadow-card);
   }
 
@@ -227,11 +240,7 @@
   }
 }
 
-/*
- * Agenda — visual CONGELADO (aprovado). Este escopo devolve à agenda os tokens
- * que ela usava antes da adoção do cromo laranja nas demais telas.
- * Não altere estes valores sem aprovação explícita do dono do produto.
- */
+/* Tokens da área de conteúdo da agenda (grade, sidebar interna, cards). */
 .bos-agenda-chrome {
   --primary: #0066ff;
   --primary-hover: #0056d6;

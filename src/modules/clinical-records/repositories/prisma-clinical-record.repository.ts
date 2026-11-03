@@ -48,6 +48,13 @@ export class PrismaClinicalRecordRepository {
     });
   }
 
+  findLatestAnamnesisRevision(companyId: string, anamnesisId: string) {
+    return this.db.anamnesisRevision.findFirst({
+      where: { companyId, anamnesisId },
+      orderBy: { createdAt: "desc" },
+    });
+  }
+
   listEvolutions(companyId: string, patientId: string) {
     return this.db.clinicalEvolution.findMany({
       where: { companyId, patientId, deletedAt: null },

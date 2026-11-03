@@ -7,12 +7,14 @@ import { Button } from "@/shared/components/ui/button";
 import { Checkbox } from "@/shared/components/ui/checkbox";
 import { cn } from "@/shared/lib/utils";
 import type {
+  AppointmentClientDTO,
   ChairDTO,
   ProfessionalDTO,
   ReturnAlertClientDTO,
   RoomDTO,
   WaitingListClientDTO,
 } from "../dto/agenda.dto";
+import type { AppointmentStatus } from "@prisma/client";
 import {
   STATUS_META,
   eachDayOfInterval,
@@ -48,6 +50,9 @@ export function AgendaSidebar({
   onShowWeekendsChange,
   includeCanceled,
   onIncludeCanceledChange,
+  appointmentsForLegend = [],
+  onScheduleFromWaiting,
+  canManage = false,
 }: {
   anchor: Date;
   onAnchorChange: (date: Date) => void;
@@ -70,7 +75,17 @@ export function AgendaSidebar({
   onShowWeekendsChange?: (value: boolean) => void;
   includeCanceled?: boolean;
   onIncludeCanceledChange?: (value: boolean) => void;
+  appointmentsForLegend?: AppointmentClientDTO[];
+  onScheduleFromWaiting?: (item: WaitingListClientDTO) => void;
+  canManage?: boolean;
 }) {
+  const statusCounts = useMemo(() => {
+    const counts = {} as Record<AppointmentStatus, number>;
+    for (const appt of appointmentsForLegend) {
+      counts[appt.status] = (counts[appt.status] ?? 0) + 1;
+    }
+    return counts;
+  }, [appointmentsForLegend]);
   const [monthCursor, setMonthCursor] = useState(startOfMonth(anchor));
   const [returnSearch, setReturnSearch] = useState("");
   const daySize = touch ? "h-9 w-full" : "size-8 w-full";
@@ -247,23 +262,40 @@ export function AgendaSidebar({
       ) : null}
 
       <FilterGroup title="Status">
-        <div className="flex flex-wrap gap-1.5 px-0.5">
-          {Object.entries(STATUS_META).map(([key, meta]) => (
-            <span key={key} className={cn("status-pill", meta.tone)}>
-              {meta.label}
-            </span>
-          ))}
+        <div className="flex flex-col gap-1 px-0.5">
+          {Object.entries(STATUS_META).map(([key, meta]) => {
+            const count = statusCounts[key as AppointmentStatus] ?? 0;
+            return (
+              <div key={key} className="flex items-center justify-between gap-2">
+                <span className={cn("status-pill shrink-0", meta.tone)}>{meta.label}</span>
+                <span className="text-xs tabular-nums text-muted-foreground">{count}</span>
+              </div>
+            );
+          })}
         </div>
       </FilterGroup>
 
       {showWaitingList ? <FilterGroup title="Lista de espera">
         {waitingList.length === 0 && <EmptyHint text="Vazia" />}
         {waitingList.map((item) => (
-          <div key={item.id} className="rounded-md px-1 py-1.5">
-            <p className="truncate text-sm font-medium">{item.patientName}</p>
-            <p className="text-[11px] text-muted-foreground">
-              {item.professionalName ?? "Qualquer profissional"}
-            </p>
+          <div key={item.id} className="flex items-start gap-2 rounded-md px-1 py-1.5">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium">{item.patientName}</p>
+              <p className="text-[11px] text-muted-foreground">
+                {item.professionalName ?? "Qualquer profissional"}
+              </p>
+            </div>
+            {canManage && onScheduleFromWaiting ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-7 shrink-0 px-2 text-xs"
+                onClick={() => onScheduleFromWaiting(item)}
+              >
+                Agendar
+              </Button>
+            ) : null}
           </div>
         ))}
       </FilterGroup> : null}

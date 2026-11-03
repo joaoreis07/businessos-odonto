@@ -63,8 +63,15 @@ function publicAppointmentError(error: unknown, fallback: string) {
       "Selecione o profissional",
       "Horário final deve ser após o início",
       "Você não tem permissão para esta ação",
+      "Conflito de horário: o profissional já possui outro agendamento neste intervalo",
+      "Horário bloqueado ou indisponível para este profissional",
+      "Profissional não encontrado",
+      "Entrada da lista de espera não está disponível para agendamento",
+      "Paciente não corresponde à entrada da lista de espera",
+      "Profissional não corresponde à preferência da lista de espera",
     ]);
     if (allowed.has(error.message)) return error.message;
+    if (error.message.includes("expediente")) return error.message;
   }
   return fallback;
 }
