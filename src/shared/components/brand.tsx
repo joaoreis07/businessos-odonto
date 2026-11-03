@@ -23,7 +23,7 @@ export function Brand({ light = false, logoOnly = false, className = "" }: Brand
       } ${className}`}
     >
       {light ? (
-        <ToothIcon className="size-7 shrink-0 text-white" />
+        <ToothIcon className="size-7 shrink-0 text-sky-400" />
       ) : (
         <span
           className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary text-white"

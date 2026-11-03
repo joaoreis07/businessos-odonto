@@ -10,7 +10,7 @@
   --nivora-sidebar-width: 15rem;
   --nivora-sidebar-width-collapsed: 4rem;
   --nivora-sidebar-current: var(--nivora-sidebar-width);
-  --nivora-header-height: calc(3.5rem + env(safe-area-inset-top, 0px));
+  --nivora-header-height: calc(4.375rem + env(safe-area-inset-top, 0px));
   --nivora-radius-card: 0.75rem;
   --nivora-radius-pill: 624.9375rem;
   --nivora-shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);

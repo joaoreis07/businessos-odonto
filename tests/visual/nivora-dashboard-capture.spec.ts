@@ -22,6 +22,18 @@ test.describe("nivora-dashboard-capture (/app autenticado)", () => {
     });
   });
 
+  test("referência 1536x1024", async ({ page }) => {
+    await page.setViewportSize({ width: 1536, height: 1024 });
+    await page.goto("/app", { waitUntil: "networkidle" });
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 120_000 });
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(300);
+    await page.screenshot({
+      path: path.join(OUT_DIR, "app-dashboard-reference-1536x1024.png"),
+      fullPage: false,
+    });
+  });
+
   test("tablet 834x1194", async ({ page }) => {
     await page.setViewportSize({ width: 834, height: 1194 });
     await page.goto("/app", { waitUntil: "networkidle" });

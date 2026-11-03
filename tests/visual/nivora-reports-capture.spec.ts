@@ -21,6 +21,15 @@ test.describe("nivora-reports-capture (/app/reports autenticado)", () => {
     });
   });
 
+  test("referência 1536x1024", async ({ page }) => {
+    await page.setViewportSize({ width: 1536, height: 1024 });
+    await page.goto("/app/reports", { waitUntil: "networkidle" });
+    await expect(page.getByRole("heading", { name: /^Relatórios$/ })).toBeVisible({ timeout: 120_000 });
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(OUT_DIR, "app-reports-reference-1536x1024.png"), fullPage: false });
+  });
+
   test("tablet 834x1194", async ({ page }) => {
     await page.setViewportSize({ width: 834, height: 1194 });
     await page.goto("/app/reports", { waitUntil: "networkidle" });

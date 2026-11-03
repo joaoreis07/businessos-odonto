@@ -77,6 +77,7 @@ export function DemoAppFrame({
           userAvatarUrl={DEMO_CLINIC.userImageSrc}
           demoMode
           onProfileClick={onProfileClick}
+          onToggleSidebar={toggleCollapsed}
           navItemsOverride={DEMO_SIDEBAR_NAV}
         />
         <main

@@ -23,6 +23,15 @@ test.describe("nivora-intelligence-capture (/app/intelligence autenticado)", () 
     });
   });
 
+  test("referência 1536x1024", async ({ page }) => {
+    await page.setViewportSize({ width: 1536, height: 1024 });
+    await page.goto("/app/intelligence", { waitUntil: "networkidle" });
+    await expect(page.getByRole("heading", { name: /Central de Inteligência/i })).toBeVisible({ timeout: 120_000 });
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(OUT_DIR, "app-intelligence-reference-1536x1024.png"), fullPage: false });
+  });
+
   test("mobile 390x844", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/app/intelligence", { waitUntil: "networkidle" });

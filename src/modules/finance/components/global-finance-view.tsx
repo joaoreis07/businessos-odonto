@@ -3,14 +3,11 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  AlertCircle,
   ArrowDownCircle,
   ArrowUpCircle,
   CheckCircle2,
-  Clock,
   Plus,
   Search,
-  Wallet,
 } from "lucide-react";
 import { NivoraMainContent } from "@/modules/app-shell/components/nivora-main-content";
 import { PageSkeleton } from "@/shared/components/page-skeleton";
@@ -145,7 +142,7 @@ export function GlobalFinanceView({
         </div>
       </header>
 
-      <section className="grid grid-cols-1 gap-3 min-[390px]:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
+      <section className="grid grid-cols-1 gap-3 min-[390px]:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Recebido no período"
           value={moneyBrl.format(Number(data.kpis.receivedInPeriod))}
@@ -156,28 +153,10 @@ export function GlobalFinanceView({
           className="p-3.5"
         />
         <StatCard
-          label="A receber"
-          value={moneyBrl.format(Number(data.kpis.toReceive))}
-          hint="Saldo em aberto"
-          icon={Clock}
-          tone="warning"
-          size="compact"
-          className="p-3.5"
-        />
-        <StatCard
           label="Despesas pagas"
           value={moneyBrl.format(Number(data.kpis.expensesPaidInPeriod))}
           hint="Saídas efetivas"
           icon={ArrowUpCircle}
-          tone="neutral"
-          size="compact"
-          className="p-3.5"
-        />
-        <StatCard
-          label="Contas a pagar"
-          value={moneyBrl.format(Number(data.kpis.payablesPending))}
-          hint="Pendente"
-          icon={Wallet}
           tone="neutral"
           size="compact"
           className="p-3.5"
@@ -192,11 +171,11 @@ export function GlobalFinanceView({
           className="p-3.5"
         />
         <StatCard
-          label="Vencidos (receber)"
-          value={moneyBrl.format(Number(data.kpis.overdueReceivables))}
-          hint={`Inadimplência ${data.kpis.delinquencyRate}%`}
-          icon={AlertCircle}
-          tone="danger"
+          label="A receber (futuro)"
+          value={moneyBrl.format(Number(data.kpis.toReceive))}
+          hint="Saldo em aberto"
+          icon={ArrowDownCircle}
+          tone="primary"
           size="compact"
           className="p-3.5"
         />
@@ -224,7 +203,9 @@ export function GlobalFinanceView({
         <section className="surface-card min-w-0 overflow-hidden">
           <div className="border-b border-border px-4 py-3">
             <h2 className="text-sm font-semibold text-foreground">Contas a receber</h2>
-            <p className="text-xs text-muted-foreground">Parcelas e saldos — origem rastreável por orçamento.</p>
+            <p className="text-xs text-muted-foreground">
+              Parcelas e saldos — origem rastreável por orçamento. {moneyBrl.format(Number(data.kpis.overdueReceivables))} vencidos ({data.kpis.delinquencyRate}%).
+            </p>
           </div>
           <div className="max-h-[28rem] overflow-auto">
             <table className="w-full min-w-[640px] text-left text-xs">
@@ -268,7 +249,9 @@ export function GlobalFinanceView({
         <section className="surface-card min-w-0 overflow-hidden">
           <div className="border-b border-border px-4 py-3">
             <h2 className="text-sm font-semibold text-foreground">Contas a pagar</h2>
-            <p className="text-xs text-muted-foreground">Obrigações e despesas — saída só após pagamento registrado.</p>
+            <p className="text-xs text-muted-foreground">
+              {moneyBrl.format(Number(data.kpis.payablesPending))} pendentes — saída só após pagamento registrado.
+            </p>
           </div>
           <div className="max-h-[28rem] overflow-auto">
             <table className="w-full min-w-[640px] text-left text-xs">

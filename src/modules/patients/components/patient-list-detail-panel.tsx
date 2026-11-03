@@ -54,7 +54,7 @@ export function PatientListDetailPanel({
 
   return (
     <aside
-      className={`surface-card flex w-full shrink-0 flex-col overflow-hidden xl:w-[min(22rem,32vw)] ${className ?? ""}`}
+      className={`surface-card flex w-full shrink-0 flex-col overflow-hidden xl:w-[min(20rem,26vw)] ${className ?? ""}`}
       aria-label="Detalhes do paciente"
     >
       <div className="flex items-start justify-between gap-2 border-b border-border px-4 py-3">

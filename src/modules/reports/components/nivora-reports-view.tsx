@@ -300,6 +300,20 @@ export function NivoraReportsView() {
 
 function OverviewTab({ data }: { data: ReportsDashboardDTO }) {
   const o = data.overview;
+  const budgetStatus = data.budgets
+    ? [
+        { name: "Aprovados", value: data.budgets.approvedInPeriod },
+        { name: "Pendentes", value: data.budgets.pendingInPeriod },
+        { name: "Recusados", value: data.budgets.rejectedInPeriod },
+      ].filter((item) => item.value > 0)
+    : [];
+  const treatmentStatus = data.treatments
+    ? [
+        { name: "Em andamento", value: data.treatments.active },
+        { name: "Concluídos", value: data.treatments.completedPortfolio },
+        { name: "Interrompidos", value: data.treatments.cancelled },
+      ].filter((item) => item.value > 0)
+    : [];
   return (
     <section className="space-y-4">
       <div className="grid grid-cols-1 gap-3 min-[390px]:grid-cols-2 xl:grid-cols-4">
@@ -312,39 +326,21 @@ function OverviewTab({ data }: { data: ReportsDashboardDTO }) {
             tone="primary"
           />
         ) : null}
-        {o.attendedPatients != null ? (
+        {o.returningPatients != null ? (
           <StatCard
             size="compact"
-            label="Pacientes atendidos"
-            value={String(o.attendedPatients)}
-            hint={
-              o.returningPatients != null
-                ? `${o.returningPatients} recorrentes`
-                : undefined
-            }
+            label="Pacientes em retorno"
+            value={String(o.returningPatients)}
             icon={Users}
             tone="info"
           />
         ) : null}
-        {o.totalPatients != null ? (
+        {o.appointmentsCompleted != null ? (
           <StatCard
             size="compact"
-            label="Pacientes cadastrados"
-            value={String(o.totalPatients)}
-            icon={Users}
-            tone="primary"
-          />
-        ) : null}
-        {o.appointmentsTotal != null ? (
-          <StatCard
-            size="compact"
-            label="Agendamentos"
-            value={String(o.appointmentsTotal)}
-            hint={
-              o.attendanceRate != null
-                ? `Comparecimento ${o.attendanceRate.toLocaleString("pt-BR")}%`
-                : undefined
-            }
+            label="Atendimentos realizados"
+            value={String(o.appointmentsCompleted)}
+            hint={o.attendanceRate != null ? `Comparecimento ${o.attendanceRate.toLocaleString("pt-BR")}%` : undefined}
             icon={CalendarDays}
             tone="info"
           />
@@ -358,56 +354,80 @@ function OverviewTab({ data }: { data: ReportsDashboardDTO }) {
             tone="success"
           />
         ) : null}
-        {o.treatmentsActive != null ? (
-          <StatCard
-            size="compact"
-            label="Tratamentos em andamento"
-            value={String(o.treatmentsActive)}
-            icon={ClipboardList}
-            tone="warning"
-          />
+      </div>
+      <div className="grid min-w-0 gap-3 xl:grid-cols-12">
+        {data.appointments ? (
+          <div className="xl:col-span-7">
+            <ChartCard empty={!data.appointments.evolutionSeries.some((point) => point.value > 0)} title="Evolução de atendimentos" subtitle="Agendamentos por dia no período selecionado.">
+              <LineSeries data={data.appointments.evolutionSeries} />
+            </ChartCard>
+          </div>
         ) : null}
-        {o.budgetsSent != null ? (
-          <StatCard
-            size="compact"
-            label="Orçamentos enviados"
-            value={String(o.budgetsSent)}
-            hint={
-              o.budgetApprovalRate != null
-                ? `Aprovação ${o.budgetApprovalRate.toLocaleString("pt-BR")}% (cohorte)`
-                : undefined
-            }
-            icon={FileText}
-            tone="warning"
-          />
+        {data.procedures ? (
+          <div className="xl:col-span-5">
+            <ChartCard empty={!data.procedures.top.some((point) => point.count > 0)} title="Procedimentos mais realizados" subtitle="Procedimentos concluídos no período.">
+              <BarSeries data={data.procedures.top.map((row) => ({ name: row.name, value: row.count }))} layout="vertical" />
+            </ChartCard>
+          </div>
+        ) : null}
+        {data.patients ? (
+          <div className="xl:col-span-4">
+            <ChartCard title="Novos pacientes" subtitle="Cadastros por data de criação.">
+              <LineSeries data={data.patients.registrationsSeries} />
+            </ChartCard>
+          </div>
+        ) : null}
+        {data.budgets ? (
+          <div className="xl:col-span-4">
+            <ChartCard empty={!budgetStatus.length} title="Situação dos orçamentos" subtitle="Orçamentos enviados no período.">
+              <PieSeries data={budgetStatus} />
+            </ChartCard>
+          </div>
+        ) : null}
+        {data.treatments ? (
+          <div className="xl:col-span-4">
+            <ChartCard title="Status dos tratamentos" subtitle="Carteira atual de tratamentos.">
+              <PieSeries data={treatmentStatus} />
+            </ChartCard>
+          </div>
+        ) : null}
+        {data.appointments ? (
+          <div className="xl:col-span-6">
+            <ChartCard empty={data.appointments.heatmapMax <= 0} title="Horários de maior movimento" subtitle="Distribuição dos atendimentos por dia e horário.">
+              {data.appointments.heatmapMax > 0 ? (
+                <ReportsHeatmap cells={data.appointments.heatmap} max={data.appointments.heatmapMax} />
+              ) : <p className="flex h-full items-center justify-center text-sm text-muted-foreground">Sem dados de movimento no período.</p>}
+            </ChartCard>
+          </div>
+        ) : null}
+        {data.team ? (
+          <div className="xl:col-span-6">
+            <ChartCard empty={!data.team.rows.length} title="Atendimentos por profissional" subtitle="Concluídos, faltas e cancelamentos no período.">
+              {data.team.rows.length ? (
+                <div className="h-full overflow-auto">
+                  <table className="w-full text-sm">
+                    <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="py-2 font-medium">Profissional</th><th className="px-2 py-2 text-right font-medium">Atendidos</th><th className="px-2 py-2 text-right font-medium">Faltas</th><th className="py-2 text-right font-medium">Cancelados</th></tr></thead>
+                    <tbody>{data.team.rows.slice(0, 6).map((row) => <tr key={row.professionalId} className="border-b last:border-0"><td className="truncate py-2 font-medium">{row.name}</td><td className="px-2 py-2 text-right tabular-nums">{row.completed}</td><td className="px-2 py-2 text-right tabular-nums">{row.noShow}</td><td className="py-2 text-right tabular-nums">{row.canceled}</td></tr>)}</tbody>
+                  </table>
+                </div>
+              ) : <p className="flex h-full items-center justify-center text-sm text-muted-foreground">Sem atendimentos para comparar no período.</p>}
+            </ChartCard>
+          </div>
         ) : null}
       </div>
       {o.comparisons.length > 0 ? (
         <div className="surface-card border border-[#E5EAF0] bg-white p-4">
           <h3 className="text-sm font-semibold text-[#0D1B2A]">Comparação com período anterior</h3>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            Mesma duração imediatamente antes do intervalo selecionado.
-          </p>
-          <ul className="mt-3 space-y-2 text-sm">
+          <p className="mt-0.5 text-xs text-muted-foreground">Mesma duração imediatamente antes do intervalo selecionado.</p>
+          <ul className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 xl:grid-cols-4">
             {o.comparisons.map((row) => (
-              <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5EAF0]/80 pb-2 last:border-0">
-                <span className="text-muted-foreground">{row.label}</span>
-                <span className="font-medium text-[#0D1B2A]">
-                  {row.current}{" "}
-                  <span className="text-xs font-normal text-muted-foreground">
-                    (anterior: {row.previous}; Δ {row.delta >= 0 ? "+" : ""}
-                    {row.delta})
-                  </span>
-                </span>
+              <li key={row.id} className="flex items-center justify-between gap-2 border-b border-[#E5EAF0]/80 pb-2">
+                <span className="truncate text-muted-foreground">{row.label}</span>
+                <span className="shrink-0 font-medium text-[#0D1B2A]">{row.current} <span className="text-xs font-normal text-muted-foreground">({row.delta >= 0 ? "+" : ""}{row.delta})</span></span>
               </li>
             ))}
           </ul>
         </div>
-      ) : null}
-      {data.appointments?.evolutionSeries ? (
-        <ChartCard title="Volume de agendamentos" subtitle="Consultas por dia no período (exceto cancelados no mapa).">
-          <LineSeries data={data.appointments.evolutionSeries} />
-        </ChartCard>
       ) : null}
     </section>
   );
@@ -692,17 +712,19 @@ function MiniKpi({ label, value }: { label: string; value: number }) {
 function ChartCard({
   title,
   subtitle,
+  empty = false,
   children,
 }: {
   title: string;
   subtitle: string;
+  empty?: boolean;
   children: ReactNode;
 }) {
   return (
     <div className="surface-card min-w-0 border border-[#E5EAF0] bg-white p-4">
       <h3 className="text-sm font-semibold text-[#0D1B2A]">{title}</h3>
       <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>
-      <div className="mt-4 h-52 min-w-0">{children}</div>
+      <div className={cn("mt-4 min-w-0", empty ? "min-h-10" : "h-52")}>{children}</div>
     </div>
   );
 }
@@ -710,7 +732,7 @@ function ChartCard({
 function LineSeries({ data }: { data: { label: string; value: number }[] }) {
   if (data.every((d) => d.value === 0)) {
     return (
-      <p className="flex h-full items-center justify-center text-sm text-muted-foreground">
+      <p className="py-3 text-center text-sm text-muted-foreground">
         Sem dados no período.
       </p>
     );
@@ -735,9 +757,9 @@ function BarSeries({
   data: { name: string; value: number }[];
   layout?: "horizontal" | "vertical";
 }) {
-  if (data.length === 0) {
+  if (data.length === 0 || data.every((point) => point.value === 0)) {
     return (
-      <p className="flex h-full items-center justify-center text-sm text-muted-foreground">
+      <p className="py-3 text-center text-sm text-muted-foreground">
         Sem dados no período.
       </p>
     );
@@ -770,6 +792,9 @@ function BarSeries({
 }
 
 function PieSeries({ data }: { data: { name: string; value: number }[] }) {
+  if (data.length === 0 || data.every((item) => item.value === 0)) {
+    return <p className="py-3 text-center text-sm text-muted-foreground">Sem dados no período.</p>;
+  }
   return (
     <ResponsiveContainer width="100%" height="100%">
       <PieChart>

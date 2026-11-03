@@ -10,6 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
+import { Menu } from "lucide-react";
 import { logoutAction } from "@/modules/auth/actions/auth.actions";
 import type { DashboardAlert } from "@/modules/dashboard/dto/dashboard.dto";
 import { ROLE_LABELS } from "../labels";
@@ -35,6 +36,7 @@ export function AppHeader({
   onProfileClick,
   navItemsOverride,
   companySubtitle,
+  onToggleSidebar,
 }: {
   role: Role;
   flags: Record<FeatureKey, boolean>;
@@ -51,6 +53,7 @@ export function AppHeader({
   onProfileClick?: () => void;
   navItemsOverride?: AppNavItem[];
   companySubtitle?: string;
+  onToggleSidebar?: () => void;
 }) {
   const displayName = userName ?? "Usuário";
 
@@ -109,6 +112,11 @@ export function AppHeader({
   return (
     <>
       <NivoraAppHeader
+        desktopMenuButton={onToggleSidebar ? (
+          <button type="button" onClick={onToggleSidebar} className="hidden size-10 shrink-0 place-items-center rounded-lg text-muted-foreground outline-none transition hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring lg:grid" aria-label="Recolher ou expandir menu lateral">
+            <Menu className="size-5" />
+          </button>
+        ) : null}
         menuButton={
           <MobileNav
             role={role}

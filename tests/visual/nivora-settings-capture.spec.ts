@@ -93,6 +93,15 @@ test.describe("nivora-settings-capture (/app/settings autenticado)", () => {
     });
   });
 
+  test("referência 1536x1024 — geral", async ({ page }) => {
+    await page.setViewportSize({ width: 1536, height: 1024 });
+    await page.goto("/app/settings", { waitUntil: "networkidle" });
+    await expect(page.getByRole("heading", { level: 1, name: "Configurações" })).toBeVisible({ timeout: 120_000 });
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(OUT_DIR, "app-settings-geral-reference-1536x1024.png"), fullPage: false });
+  });
+
   test("desktop — clínica", async ({ page }) => {
     await page.setViewportSize({ width: 1917, height: 1030 });
     await page.goto("/app/settings?tab=clinica", { waitUntil: "networkidle" });

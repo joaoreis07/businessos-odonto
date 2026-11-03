@@ -17,6 +17,7 @@ const SEARCH_PLACEHOLDER = "Buscar pacientes, agendamentos, orçamentos...";
 
 export function NivoraAppHeader({
   menuButton,
+  desktopMenuButton,
   backLink,
   companyName,
   onSearchClick,
@@ -26,6 +27,7 @@ export function NivoraAppHeader({
   className,
 }: {
   menuButton?: ReactNode;
+  desktopMenuButton?: ReactNode;
   backLink?: { href: string; label: string };
   companyName: string;
   onSearchClick: () => void;
@@ -37,11 +39,12 @@ export function NivoraAppHeader({
   return (
     <header
       className={cn(
-        "sticky top-0 z-30 flex h-[var(--nivora-header-height)] min-w-0 items-center gap-2 border-b border-[var(--nivora-border)] bg-[var(--nivora-surface)] px-3 pt-[env(safe-area-inset-top)] sm:gap-3 sm:px-5 lg:px-6",
+        "sticky top-0 z-30 flex h-[var(--nivora-header-height)] min-w-0 items-center gap-2 border-b border-[var(--nivora-border)] bg-[var(--nivora-surface)] px-3 pt-[env(safe-area-inset-top)] sm:gap-3 sm:px-5 lg:px-4",
         className,
       )}
     >
       {menuButton}
+      {desktopMenuButton}
 
       {backLink ? (
         <Link
@@ -65,7 +68,7 @@ export function NivoraAppHeader({
       <button
         type="button"
         onClick={onSearchClick}
-        className="relative hidden h-10 min-w-0 flex-1 items-center gap-2.5 rounded-[var(--nivora-radius-pill)] border border-[var(--nivora-border)] bg-[#f8fafc] px-4 text-left text-sm text-muted-foreground transition hover:border-primary/25 hover:bg-white lg:flex lg:max-w-[min(44rem,54vw)]"
+        className="relative hidden h-10 min-w-0 flex-1 items-center gap-2.5 rounded-[var(--nivora-radius-pill)] border border-[var(--nivora-border)] bg-[#f8fafc] px-4 text-left text-sm text-muted-foreground transition hover:border-primary/25 hover:bg-white lg:flex lg:max-w-[min(40rem,41vw)]"
       >
         <Search className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} />
         <span className="truncate">{SEARCH_PLACEHOLDER}</span>

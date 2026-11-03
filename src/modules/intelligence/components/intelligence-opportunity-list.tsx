@@ -54,8 +54,8 @@ export function IntelligenceOpportunityList({
     <div className="surface-card divide-y divide-border overflow-hidden">
       <ul className="divide-y divide-border">
         {items.map((item) => (
-          <li key={item.dedupeKey} className="flex flex-col gap-3 p-4 lg:flex-row lg:items-start">
-            <div className="min-w-0 flex-1 space-y-2">
+          <li key={item.dedupeKey} className="flex flex-col gap-2.5 px-3 py-3 lg:flex-row lg:items-center lg:gap-3 lg:px-4 lg:py-2.5">
+            <div className="min-w-0 flex-1 space-y-1.5 lg:space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-sm font-semibold text-foreground">{item.patientName}</p>
                 <IntelligencePriorityBadge priority={item.priority} />
@@ -63,7 +63,7 @@ export function IntelligenceOpportunityList({
                 <span className="text-[11px] text-muted-foreground">{item.categoryLabel}</span>
               </div>
               <p className="text-sm text-foreground">{item.reason}</p>
-              <dl className="grid gap-1 text-xs text-muted-foreground sm:grid-cols-2">
+              <dl className="grid gap-x-5 gap-y-0.5 text-xs text-muted-foreground sm:grid-cols-2 lg:text-[11px]">
                 <div>
                   <dt className="inline font-medium">Contexto: </dt>
                   <dd className="inline">
@@ -71,7 +71,7 @@ export function IntelligenceOpportunityList({
                     {item.contextLabel ? ` · ${item.contextLabel}` : ""}
                   </dd>
                 </div>
-                <div>
+                <div className="hidden lg:block">
                   <dt className="inline font-medium">Fonte: </dt>
                   <dd className="inline">{item.dataSource}</dd>
                 </div>
@@ -87,13 +87,13 @@ export function IntelligenceOpportunityList({
                     <dd className="inline">{item.professionalName}</dd>
                   </div>
                 ) : null}
-                <div>
+                <div className="hidden lg:block">
                   <dt className="inline font-medium">Prioridade: </dt>
                   <dd className="inline">{INTELLIGENCE_PRIORITY_LABELS[item.priority]}</dd>
                 </div>
               </dl>
             </div>
-            <div className="flex shrink-0 flex-wrap items-center gap-1.5 lg:max-w-[16rem] lg:justify-end">
+            <div className="flex shrink-0 flex-wrap items-center gap-1.5 lg:max-w-none lg:justify-end">
               {item.actions
                 .filter((action) => Boolean(action.href))
                 .map((action) => (

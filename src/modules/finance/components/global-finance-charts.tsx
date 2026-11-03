@@ -62,8 +62,8 @@ export function GlobalFinanceCharts({
                 <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => moneyBrl.format(Number(v))} width={72} />
                 <Tooltip formatter={(value: number) => moneyBrl.format(value)} />
                 <Legend />
-                <Bar dataKey="receitas" name="Recebido" fill="#0066FF" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="despesas" name="Pago" fill="#0D1B2A" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="receitas" name="Recebido" fill="#48AC89" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="despesas" name="Pago" fill="#F05A64" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           )}

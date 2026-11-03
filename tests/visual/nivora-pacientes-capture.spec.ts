@@ -37,6 +37,23 @@ test.describe("nivora-pacientes-capture (/app/patients autenticado)", () => {
     });
   });
 
+  test("referência 1536x1024 — listagem e painel lateral", async ({ page }) => {
+    await page.setViewportSize({ width: 1536, height: 1024 });
+    await page.goto("/app/patients", { waitUntil: "networkidle" });
+    await expect(page.getByRole("heading", { name: "Pacientes", exact: true })).toBeVisible({
+      timeout: 90_000,
+    });
+    await expect(page.getByRole("complementary", { name: "Detalhes do paciente" })).toBeVisible({
+      timeout: 30_000,
+    });
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(300);
+    await page.screenshot({
+      path: path.join(OUT_DIR, "app-pacientes-reference-1536x1024.png"),
+      fullPage: false,
+    });
+  });
+
   test("tablet 834x1112", async ({ page }) => {
     await page.setViewportSize({ width: 834, height: 1112 });
     await page.goto("/app/patients", { waitUntil: "networkidle" });

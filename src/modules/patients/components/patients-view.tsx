@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { AlertCircle, UserCheck, UserPlus, Users } from "lucide-react";
@@ -77,6 +77,7 @@ export function PatientsView({
   const [selectedPatient, setSelectedPatient] = useState<PatientClientDTO | null>(null);
   const [panelLoading, setPanelLoading] = useState(false);
   const [panelOpenMobile, setPanelOpenMobile] = useState(false);
+  const initialSelectionDone = useRef(false);
   const [, startTransition] = useTransition();
 
   const extraFilterCount = [
@@ -160,6 +161,12 @@ export function PatientsView({
       if (result.success) setSelectedPatient(result.data);
     });
   }, []);
+
+  useEffect(() => {
+    if (!isDesktop || initialSelectionDone.current || items.length === 0) return;
+    initialSelectionDone.current = true;
+    selectPatient(items[0]);
+  }, [isDesktop, items, selectPatient]);
 
   const closePanel = useCallback(() => {
     setSelectedId(null);

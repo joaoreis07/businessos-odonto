@@ -23,6 +23,15 @@ test.describe("nivora-agenda-final-capture (/app/agenda autenticado)", () => {
     });
   });
 
+  test("referência 1536x1024", async ({ page }) => {
+    await page.setViewportSize({ width: 1536, height: 1024 });
+    await page.goto("/app/agenda", { waitUntil: "networkidle" });
+    await expect(page.getByRole("heading", { name: "Agenda", exact: true })).toBeVisible({ timeout: 90_000 });
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: path.join(OUT_DIR, "app-agenda-reference-1536x1024.png"), fullPage: false });
+  });
+
   test("tablet 834x1112", async ({ page }) => {
     await page.setViewportSize({ width: 834, height: 1112 });
     await page.goto("/app/agenda", { waitUntil: "networkidle" });

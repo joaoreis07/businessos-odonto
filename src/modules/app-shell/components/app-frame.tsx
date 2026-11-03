@@ -71,6 +71,7 @@ export function AppFrame({
           chart={chart}
           userAvatarUrl={userAvatarUrl}
           userGender={userGender}
+          onToggleSidebar={toggleCollapsed}
         />
         <main
           className={

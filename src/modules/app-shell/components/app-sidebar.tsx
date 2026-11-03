@@ -41,7 +41,7 @@ function SidebarNavLink({
       onClick={onNavigate}
       title={collapsed ? item.label : undefined}
       className={cn(
-        "group relative flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors",
+        "group relative flex min-h-12 items-center gap-2.5 rounded-lg px-2.5 py-3 text-sm font-medium transition-colors",
         active
           ? "bg-primary text-primary-foreground"
           : "text-sidebar-foreground/85 hover:bg-white/10 hover:text-white",
@@ -76,6 +76,7 @@ function SidebarContents({
   mode = "app",
   onProfileClick,
   navItemsOverride,
+  showBrand = true,
 }: {
   role: Role;
   flags: Record<FeatureKey, boolean>;
@@ -89,6 +90,7 @@ function SidebarContents({
   mode?: "app" | "demo";
   onProfileClick?: () => void;
   navItemsOverride?: AppNavItem[];
+  showBrand?: boolean;
 }) {
   const pathname = usePathname();
   const visibleItems = useMemo(
@@ -109,29 +111,21 @@ function SidebarContents({
     <div
       className={cn(
         "flex h-full min-h-0 flex-col bg-[var(--nivora-marine)] text-sidebar-foreground",
-        collapsed ? "px-2 py-3" : "px-3 py-4",
+        collapsed ? "px-2 py-3" : "px-3 pb-16 pt-4",
       )}
     >
-      <div
-        className={cn(
-          "border-b border-white/10 pb-3",
-          collapsed ? "flex flex-col items-center gap-2" : "flex items-center justify-between gap-1",
-        )}
-      >
-        <Brand light logoOnly={collapsed} />
-        {onToggleCollapsed ? (
-          <button
-            type="button"
-            onClick={onToggleCollapsed}
-            className="grid size-8 shrink-0 place-items-center rounded-lg text-sidebar-foreground/70 transition hover:bg-white/10 hover:text-white"
-            aria-label={collapsed ? "Expandir menu" : "Recolher menu"}
-          >
-            {collapsed ? <ChevronRight className="size-4" /> : <ChevronLeft className="size-4" />}
-          </button>
-        ) : null}
-      </div>
+      {showBrand ? (
+        <div className={cn("border-b border-white/10 pb-4", collapsed ? "flex flex-col items-center gap-2" : "flex items-center justify-between gap-1")}>
+          <Brand light logoOnly={collapsed} />
+          {onToggleCollapsed ? (
+            <button type="button" onClick={onToggleCollapsed} className="grid size-8 shrink-0 place-items-center rounded-lg text-sidebar-foreground/70 transition hover:bg-white/10 hover:text-white" aria-label={collapsed ? "Expandir menu" : "Recolher menu"}>
+              {collapsed ? <ChevronRight className="size-4" /> : <ChevronLeft className="size-4" />}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
 
-      <nav aria-label="Módulos principais" className="mt-3 min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain">
+      <nav aria-label="Módulos principais" className={cn("min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain", showBrand ? "mt-6" : "mt-2")}>
         {visibleItems
           .filter((item) => item.href !== settingsHref)
           .map((item) => (
@@ -146,7 +140,7 @@ function SidebarContents({
           ))}
       </nav>
 
-      <div className="mt-auto space-y-2 border-t border-white/10 pt-3">
+      <div className="mt-auto space-y-8 border-t border-white/10 pt-3">
         {settingsItem ? (
           <SidebarNavLink
             item={settingsItem}
@@ -267,6 +261,7 @@ export function AppSidebar({
         mode={mode}
         onProfileClick={onProfileClick}
         navItemsOverride={navItemsOverride}
+        showBrand
       />
     </aside>
   );
