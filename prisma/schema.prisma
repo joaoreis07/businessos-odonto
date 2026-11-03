@@ -90,6 +90,9 @@ model User {
   receivablesCreated  Receivable[]          @relation("ReceivableCreatedBy")
   receivablesUpdated  Receivable[]          @relation("ReceivableUpdatedBy")
   paymentsRegistered  Payment[]             @relation("PaymentRegisteredBy")
+  payablesCreated     Payable[]             @relation("PayableCreatedBy")
+  payablesUpdated     Payable[]             @relation("PayableUpdatedBy")
+  payablePaymentsRegistered PayablePayment[] @relation("PayablePaymentRegisteredBy")
   financeEvents       FinanceEvent[]        @relation("FinanceEventActor")
   anamnesesCreated    PatientAnamnesis[]    @relation("AnamnesisCreatedBy")
   anamnesesUpdated    PatientAnamnesis[]    @relation("AnamnesisUpdatedBy")
@@ -98,7 +101,10 @@ model User {
   evolutionsUpdated   ClinicalEvolution[]   @relation("EvolutionUpdatedBy")
   evolutionEvents     ClinicalEvolutionEvent[] @relation("EvolutionEventActor")
   attachmentsCreated  ClinicalAttachment[]  @relation("AttachmentCreatedBy")
+  photoFoldersCreated PatientPhotoFolder[]  @relation("PhotoFolderCreatedBy")
   patientNotes        PatientNote[]         @relation("PatientNoteAuthor")
+  intelligenceDispositionsCreated IntelligenceOpportunityDisposition[] @relation("IntelligenceDispositionCreatedBy")
+  intelligenceDispositionsUpdated IntelligenceOpportunityDisposition[] @relation("IntelligenceDispositionUpdatedBy")
 }
 
 model Account {
@@ -187,6 +193,10 @@ model Company {
   installments         Installment[]
   payments             Payment[]
   financeEvents        FinanceEvent[]
+  expenseCategories    ExpenseCategory[]
+  payables             Payable[]
+  payablePayments      PayablePayment[]
+  financeSerialCounters FinanceSerialCounter[]
   treatmentPlans       TreatmentPlan[]
   treatmentPlanItems   TreatmentPlanItem[]
   treatmentPlanEvents  TreatmentPlanEvent[]
@@ -196,6 +206,8 @@ model Company {
   clinicalEvolutionEvents ClinicalEvolutionEvent[]
   clinicalAttachments  ClinicalAttachment[]
   patientNotes         PatientNote[]
+  patientPhotoFolders  PatientPhotoFolder[]
+  intelligenceDispositions IntelligenceOpportunityDisposition[]
 
   @@index([deletedAt])
   @@index([cnpj])
@@ -208,6 +220,8 @@ model Membership {
   userId    String
   companyId String
   role      Role      @default(EMPLOYEE)
+  /// Líder autorizado a gerenciar acessos (sem elevar a ADMIN).
+  canManageAccess Boolean @default(false)
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   deletedAt DateTime?
@@ -228,11 +242,39 @@ model CompanySettings {
   currency      String   @default("BRL")
   timezone      String   @default("America/Sao_Paulo")
   dateFormat    String   @default("dd/MM/yyyy")
-  notifications Boolean  @default(true)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  notifications      Boolean @default(true)
+  patientRecallDays  Int     @default(180)
+  agendaStartHour    Int     @default(7)
+  agendaEndHour      Int     @default(20)
+  /// Dias úteis (1=seg … 7=dom), separados por vírgula.
+  workingDays        String  @default("1,2,3,4,5")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+}
+
+model IntelligenceOpportunityDisposition {
+  id         String                        @id @default(cuid())
+  companyId  String
+  dedupeKey  String
+  category   IntelligenceCategory
+  status     IntelligenceOpportunityStatus @default(PENDING)
+  patientId  String?
+  note       String?                       @db.Text
+  createdById String?
+  updatedById String?
+  createdAt  DateTime                      @default(now())
+  updatedAt  DateTime                      @updatedAt
+
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  patient   Patient? @relation(fields: [patientId], references: [id], onDelete: SetNull)
+  createdBy User?    @relation("IntelligenceDispositionCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy User?    @relation("IntelligenceDispositionUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@unique([companyId, dedupeKey])
+  @@index([companyId, category, status])
+  @@index([patientId])
 }
 
 model Notification {
@@ -368,6 +410,23 @@ enum ScheduleBlockType {
   HOLIDAY
 }
 
+enum IntelligenceCategory {
+  LONG_ABSENCE
+  COMMERCIAL_OPPORTUNITY
+  BUDGET_NO_RESPONSE
+  NO_NEXT_APPOINTMENT
+  MISSED_OR_CANCELED
+  FINANCE_OVERDUE
+  NEEDS_CONTACT
+}
+
+enum IntelligenceOpportunityStatus {
+  PENDING
+  IN_PROGRESS
+  RESOLVED
+  DISMISSED
+}
+
 enum WaitingListStatus {
   WAITING
   SCHEDULED
@@ -475,6 +534,13 @@ enum FinanceEventType {
   RECEIVABLE_CANCELLED
 }
 
+enum PayableStatus {
+  OPEN
+  PARTIALLY_PAID
+  PAID
+  CANCELLED
+}
+
 enum TreatmentPlanStatus {
   ACTIVE
   COMPLETED
@@ -555,9 +621,11 @@ model Patient {
   clinicalEvolutions ClinicalEvolution[]
   clinicalAttachments ClinicalAttachment[]
   patientNotes        PatientNote[]
+  photoFolders        PatientPhotoFolder[]
   receivables   Receivable[]
   installments  Installment[]
   payments      Payment[]
+  intelligenceDispositions IntelligenceOpportunityDisposition[]
 
   @@index([companyId, deletedAt])
   @@index([companyId, name])
@@ -1223,6 +1291,92 @@ model FinanceEvent {
   @@index([installmentId, createdAt])
 }
 
+model ExpenseCategory {
+  id        String    @id @default(cuid())
+  companyId String
+  name      String
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  company  Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  payables Payable[]
+
+  @@unique([companyId, name])
+  @@index([companyId, deletedAt])
+}
+
+model Payable {
+  id              String         @id @default(cuid())
+  companyId       String
+  code            String
+  description     String
+  beneficiary     String
+  categoryId      String?
+  competenceDate  DateTime
+  dueDate         DateTime
+  total           Decimal        @db.Decimal(12, 2)
+  paidAmount      Decimal        @default(0) @db.Decimal(12, 2)
+  balance         Decimal        @db.Decimal(12, 2)
+  preferredMethod PaymentMethod?
+  status          PayableStatus  @default(OPEN)
+  notes           String?        @db.Text
+  createdById     String?
+  updatedById     String?
+  canceledAt      DateTime?
+  deletedAt       DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  company   Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  category  ExpenseCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  createdBy User?            @relation("PayableCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy User?            @relation("PayableUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  payments  PayablePayment[]
+
+  @@unique([companyId, code])
+  @@index([companyId, dueDate, status, deletedAt])
+  @@index([companyId, categoryId, deletedAt])
+}
+
+model PayablePayment {
+  id              String        @id @default(cuid())
+  companyId       String
+  payableId       String
+  amount          Decimal       @db.Decimal(12, 2)
+  method          PaymentMethod
+  paidAt          DateTime
+  notes           String?       @db.Text
+  registeredById  String?
+  clientRequestId String?
+  deletedAt       DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  company      Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  payable      Payable @relation(fields: [payableId], references: [id], onDelete: Cascade)
+  registeredBy User?   @relation("PayablePaymentRegisteredBy", fields: [registeredById], references: [id], onDelete: SetNull)
+
+  @@unique([companyId, clientRequestId])
+  @@index([companyId, paidAt, deletedAt])
+  @@index([payableId, deletedAt])
+}
+
+/// Sequência atômica por tenant/tipo/ano para códigos financeiros (ex.: REC-2026-0001).
+model FinanceSerialCounter {
+  id        String   @id @default(cuid())
+  companyId String
+  kind      String
+  year      Int
+  value     Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([companyId, kind, year])
+  @@index([companyId, kind])
+}
+
 model TreatmentPlan {
   id                        String              @id @default(cuid())
   companyId                 String
@@ -1447,12 +1601,31 @@ model ClinicalEvolutionEvent {
   @@index([companyId, evolutionId, createdAt])
 }
 
+model PatientPhotoFolder {
+  id        String    @id @default(cuid())
+  companyId String
+  patientId String
+  name      String
+  createdById String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  company     Company              @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  patient     Patient              @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  createdBy   User?                @relation("PhotoFolderCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  attachments ClinicalAttachment[]
+
+  @@index([companyId, patientId, deletedAt])
+}
+
 model ClinicalAttachment {
   id             String                 @id @default(cuid())
   companyId      String
   patientId      String
   evolutionId    String?
   professionalId String?
+  photoFolderId  String?
   type           ClinicalAttachmentType @default(DOCUMENT)
   title          String
   description    String?                @db.Text
@@ -1469,13 +1642,16 @@ model ClinicalAttachment {
 
   company      Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
   patient      Patient            @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  photoFolder  PatientPhotoFolder? @relation(fields: [photoFolderId], references: [id], onDelete: SetNull)
   evolution    ClinicalEvolution? @relation(fields: [evolutionId], references: [id], onDelete: SetNull)
   professional Professional?      @relation(fields: [professionalId], references: [id], onDelete: SetNull)
   createdBy    User?              @relation("AttachmentCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
 
   @@index([companyId, patientId, deletedAt])
   @@index([companyId, patientId, type, deletedAt])
+  @@index([companyId, patientId, photoFolderId, deletedAt])
   @@index([evolutionId])
+  @@index([photoFolderId])
 }
 
 model PatientNote {
